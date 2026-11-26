@@ -56,7 +56,7 @@ internal static class CapturaTelas
 
             servicos.GetRequiredService<DashboardViewModel>().Mes = mesExtrato;
             servicos.GetRequiredService<TransacoesViewModel>().Mes = mesExtrato;
-            servicos.GetRequiredService<GraficosViewModel>().MesFinal = mesExtrato.AddMonths(2);
+            servicos.GetRequiredService<GraficosViewModel>().DefinirPeriodo(mesExtrato.AddMonths(-1), mesExtrato.AddMonths(2));
         }
 
         main.NavegarPara<DashboardViewModel>();

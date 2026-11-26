@@ -7,16 +7,30 @@
         <StackPanel Margin="0,0,14,0">
             <DockPanel Margin="0,0,0,20">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,52,0">
-                    <ComboBox ItemsSource="{Binding Periodos}" SelectedItem="{Binding Meses}" Width="130" Margin="0,0,12,0">
+                    <!-- Período livre: mês inicial e mês final. As setas deslocam o período inteiro. -->
+                    <TextBlock Text="De" VerticalAlignment="Center" Margin="0,0,8,0" Style="{StaticResource Rotulo}" FontSize="13" />
+                    <ComboBox ItemsSource="{Binding MesesDisponiveis}" SelectedItem="{Binding MesInicial}" Width="130"
+                              MaxDropDownHeight="320" ToolTip="Mês inicial">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock><Run Text="{Binding Mode=OneWay}" /><Run Text=" meses" /></TextBlock>
+                                <TextBlock Text="{Binding StringFormat={}{0:MMM/yyyy}}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <ui:Button Icon="{ui:SymbolIcon ChevronLeft24}" Appearance="Transparent" Command="{Binding PeriodoAnteriorCommand}" />
-                    <TextBlock Text="{Binding PeriodoDescricao}" MinWidth="170" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
-                    <ui:Button Icon="{ui:SymbolIcon ChevronRight24}" Appearance="Transparent" Command="{Binding ProximoPeriodoCommand}" />
+                    <TextBlock Text="até" VerticalAlignment="Center" Margin="10,0,8,0" Style="{StaticResource Rotulo}" FontSize="13" />
+                    <ComboBox ItemsSource="{Binding MesesDisponiveis}" SelectedItem="{Binding MesFinal}" Width="130"
+                              MaxDropDownHeight="320" ToolTip="Mês final">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding StringFormat={}{0:MMM/yyyy}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ui:Button Icon="{ui:SymbolIcon ChevronLeft24}" Appearance="Transparent" Margin="12,0,0,0"
+                               Command="{Binding PeriodoAnteriorCommand}" ToolTip="Período anterior" />
+                    <TextBlock Text="{Binding PeriodoDescricao}" MinWidth="70" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    <ui:Button Icon="{ui:SymbolIcon ChevronRight24}" Appearance="Transparent"
+                               Command="{Binding ProximoPeriodoCommand}" ToolTip="Próximo período" />
                 </StackPanel>
                 <StackPanel>
                     <TextBlock Text="Gráficos" Style="{StaticResource TituloPagina}" />

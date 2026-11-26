@@ -9,15 +9,27 @@ namespace ControleFinanceiro.App.ViewModels;
 
 public partial class GraficosViewModel(INotificacao notificacao, IRelatorioService relatorios) : PaginaViewModel(notificacao)
 {
-    public IReadOnlyList<int> Periodos { get; } = [3, 6, 12];
+    private static readonly DateOnly MesAtual = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+    /// <summary>Meses oferecidos nos seletores "De" e "Até": de janeiro, 10 anos atrás, a dezembro do ano que vem.</summary>
+    public IReadOnlyList<DateOnly> MesesDisponiveis { get; } = Enumerable
+        .Range(0, 13 * 12)
+        .Select(i => new DateOnly(MesAtual.Year - 10, 1, 1).AddMonths(i))
+        .ToList();
+
+    /// <summary>Evita recarregar duas vezes quando início e fim mudam juntos (setas ou ajuste automático).</summary>
+    private bool _ajustandoPeriodo;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PeriodoDescricao))]
-    private DateOnly _mesFinal = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    [NotifyPropertyChangedFor(nameof(Meses), nameof(PeriodoDescricao))]
+    private DateOnly _mesInicial = MesAtual.AddMonths(-5);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PeriodoDescricao))]
-    private int _meses = 6;
+    [NotifyPropertyChangedFor(nameof(Meses), nameof(PeriodoDescricao))]
+    private DateOnly _mesFinal = MesAtual;
+
+    /// <summary>Quantidade de meses do período, contando o inicial e o final.</summary>
+    public int Meses => (MesFinal.Year - MesInicial.Year) * 12 + MesFinal.Month - MesInicial.Month + 1;
 
     [ObservableProperty] private ISeries[] _seriesMensal = [];
     [ObservableProperty] private ISeries[] _seriesSaldo = [];
@@ -32,13 +44,43 @@ public partial class GraficosViewModel(INotificacao notificacao, IRelatorioServi
     [ObservableProperty] private decimal _mediaDespesas;
 
     public decimal Resultado => TotalReceitas - TotalDespesas;
-    public string PeriodoDescricao => $"{MesFinal.AddMonths(-(Meses - 1)):MMM/yyyy} a {MesFinal:MMM/yyyy}";
+    public string PeriodoDescricao => Meses == 1 ? "1 mês" : $"{Meses} meses";
 
-    partial void OnMesesChanged(int value) => _ = CarregarAsync();
+    // Se o usuário escolher um início depois do fim (ou o contrário), o outro extremo acompanha.
+    partial void OnMesInicialChanged(DateOnly value)
+    {
+        if (_ajustandoPeriodo) return;
+        if (value > MesFinal) DefinirPeriodo(value, value);
+        else _ = CarregarAsync();
+    }
+
+    partial void OnMesFinalChanged(DateOnly value)
+    {
+        if (_ajustandoPeriodo) return;
+        if (value < MesInicial) DefinirPeriodo(value, value);
+        else _ = CarregarAsync();
+    }
+
+    /// <summary>Define início e fim juntos e recarrega uma única vez.</summary>
+    public void DefinirPeriodo(DateOnly inicio, DateOnly fim)
+    {
+        _ajustandoPeriodo = true;
+        try
+        {
+            MesInicial = new DateOnly(inicio.Year, inicio.Month, 1);
+            MesFinal = new DateOnly(fim.Year, fim.Month, 1);
+        }
+        finally
+        {
+            _ajustandoPeriodo = false;
+        }
+
+        _ = CarregarAsync();
+    }
 
     public override Task CarregarAsync() => ExecutarAsync(async () =>
     {
-        var inicio = MesFinal.AddMonths(-(Meses - 1));
+        var inicio = MesInicial;
         var fim = MesFinal.AddMonths(1).AddDays(-1);
 
         var evolucao = await relatorios.EvolucaoMensalAsync(MesFinal, Meses);
@@ -74,18 +116,21 @@ public partial class GraficosViewModel(INotificacao notificacao, IRelatorioServi
     }
 
 
+    /// <summary>Desloca o período inteiro para trás, mantendo a mesma quantidade de meses.</summary>
     [RelayCommand]
-    private Task PeriodoAnterior()
-    {
-        MesFinal = MesFinal.AddMonths(-Meses);
-        return CarregarAsync();
-    }
+    private void PeriodoAnterior() => Deslocar(-Meses);
 
+    /// <summary>Desloca o período inteiro para frente, mantendo a mesma quantidade de meses.</summary>
     [RelayCommand]
-    private Task ProximoPeriodo()
+    private void ProximoPeriodo() => Deslocar(Meses);
+
+    private void Deslocar(int meses)
     {
-        MesFinal = MesFinal.AddMonths(Meses);
-        return CarregarAsync();
+        var inicio = MesInicial.AddMonths(meses);
+        var fim = MesFinal.AddMonths(meses);
+        // Não sai da faixa oferecida nos seletores.
+        if (inicio < MesesDisponiveis[0] || fim > MesesDisponiveis[^1]) return;
+        DefinirPeriodo(inicio, fim);
     }
 }
 
