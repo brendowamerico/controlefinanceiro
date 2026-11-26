@@ -27,7 +27,18 @@ public sealed record LancamentoExtrato
     /// <summary>Texto bruto, exatamente como aparece no extrato.</summary>
     public required string TextoOriginal { get; init; }
 
-    public string Descricao => string.IsNullOrWhiteSpace(Complemento) ? Historico : $"{Historico} - {Complemento}";
+    /// <summary>
+    /// Descrição exibida no aplicativo: apenas o estabelecimento/favorecido (ex.: "MP*RIBEIROSHAMBU").
+    /// Quando o extrato não traz complemento, usa o histórico.
+    /// </summary>
+    public string Descricao => string.IsNullOrWhiteSpace(Complemento) ? Historico : Complemento;
+
+    /// <summary>
+    /// Texto usado para sugerir a categoria: o texto completo do extrato, que inclui o tipo da operação
+    /// ("PIX RECEBIDO", "COMPRA CARTAO VISA") — várias palavras-chave dependem dele.
+    /// É o mesmo texto guardado em <c>ItemImportacao.DescricaoOriginal</c>, usado depois no aprendizado.
+    /// </summary>
+    public string TextoCategorizacao => string.IsNullOrWhiteSpace(TextoOriginal) ? Historico : TextoOriginal;
 
     public string GerarChave() => ChaveLancamento.Gerar(Data, Valor, Documento, IdentificadorOrigem, TextoOriginal);
 }

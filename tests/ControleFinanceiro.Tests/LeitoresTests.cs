@@ -116,18 +116,20 @@ public class LayoutBradescoNextPdfTests
             l =>
             {
                 Assert.Equal(new DateOnly(2026, 1, 2), l.Data);
-                Assert.Equal("PIX RECEBIDO - MARIA EXEMPLO", l.Descricao);
+                Assert.Equal("MARIA EXEMPLO", l.Descricao);
+                Assert.Equal("PIX RECEBIDO", l.Historico);
                 Assert.Equal("706129", l.Documento);
                 Assert.Equal(150m, l.Valor);
             },
             l =>
             {
-                Assert.Equal("COMPRA CARTAO VISA - MP*DIEYME", l.Descricao);
+                Assert.Equal("MP*DIEYME", l.Descricao);
+                Assert.Contains("COMPRA CARTAO VISA", l.TextoCategorizacao);
                 Assert.Equal(-30.05m, l.Valor);
             },
             l =>
             {
-                Assert.Equal("COMPRA CARTAO VISA - COMERCIAL VITORIA", l.Descricao);
+                Assert.Equal("COMERCIAL VITORIA", l.Descricao);
                 Assert.Equal(-58.23m, l.Valor);
             });
     }

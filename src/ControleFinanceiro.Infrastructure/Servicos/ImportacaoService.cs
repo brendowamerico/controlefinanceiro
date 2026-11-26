@@ -154,7 +154,7 @@ public sealed class ImportacaoService(
             // Lançamento manual correspondente já tem categoria definida pelo usuário: ela prevalece sobre a sugestão.
             var sugestao = correspondente?.CategoriaId is { } categoriaManual
                 ? new SugestaoCategoria(categoriaManual, correspondente.SubcategoriaId)
-                : categorizador.Sugerir(lancamento.Descricao, tipo);
+                : categorizador.Sugerir(lancamento.TextoCategorizacao, tipo);
 
             importacao.Itens.Add(new ItemImportacao
             {
@@ -324,7 +324,7 @@ public sealed class ImportacaoService(
     {
         if (item.CategoriaId is not { } categoriaId || string.IsNullOrWhiteSpace(item.Complemento)) return;
 
-        var sugestao = categorizador.Sugerir(item.Descricao, item.Tipo);
+        var sugestao = categorizador.Sugerir(string.IsNullOrWhiteSpace(item.DescricaoOriginal) ? item.Descricao : item.DescricaoOriginal, item.Tipo);
         if (sugestao?.CategoriaId == categoriaId && sugestao.SubcategoriaId == item.SubcategoriaId) return;
 
         var categoria = categorias.FirstOrDefault(c => c.Id == categoriaId);

@@ -359,6 +359,17 @@ public partial class ItemConferenciaViewModel : ObservableObject
     public DateOnly Data => _item.Data;
     public string? Documento => _item.Documento;
     public string DescricaoOriginal => _item.DescricaoOriginal;
+
+    /// <summary>Tipo da operação no extrato (ex.: "COMPRA CARTAO VISA", "PIX RECEBIDO"), exibido como apoio à descrição.</summary>
+    public string? TipoOperacao
+    {
+        get
+        {
+            var primeiraLinha = _item.DescricaoOriginal.Split(" / ")[0];
+            var tipo = System.Text.RegularExpressions.Regex.Replace(primeiraLinha, @"^\d+-", string.Empty).Trim();
+            return tipo.Length == 0 || string.Equals(tipo, Descricao, StringComparison.OrdinalIgnoreCase) ? null : tipo;
+        }
+    }
     public decimal Valor => _item.Valor;
     public decimal? SaldoApos => _item.SaldoApos;
     public StatusItemImportacao Status => _item.Status;

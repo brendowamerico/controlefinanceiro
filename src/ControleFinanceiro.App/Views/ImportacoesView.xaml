@@ -340,7 +340,7 @@
 
             <!-- Lançamentos -->
             <Border Style="{StaticResource Painel}" Padding="8">
-                <DataGrid Style="{StaticResource Grade}" ItemsSource="{Binding ItensView}" IsReadOnly="True" RowHeight="46"
+                <DataGrid Style="{StaticResource Grade}" ItemsSource="{Binding ItensView}" IsReadOnly="True" RowHeight="56"
                           VirtualizingPanel.IsVirtualizing="True" EnableRowVirtualization="True">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Width="44" MinWidth="44">
@@ -364,8 +364,13 @@
                         <DataGridTemplateColumn Header="Descrição" Width="*" MinWidth="160">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <ui:TextBox Text="{Binding Descricao, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Editavel}"
-                                                ToolTip="{Binding Dica}" VerticalAlignment="Center" Margin="0,0,8,0" Padding="8,4" />
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                        <ui:TextBox Text="{Binding Descricao, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Editavel}"
+                                                    ToolTip="{Binding Dica}" Padding="8,3" />
+                                        <TextBlock Text="{Binding TipoOperacao}" Style="{StaticResource Rotulo}" FontSize="11"
+                                                   Margin="9,1,0,0" TextTrimming="CharacterEllipsis"
+                                                   Visibility="{Binding TipoOperacao, Converter={StaticResource VisivelSe}}" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
