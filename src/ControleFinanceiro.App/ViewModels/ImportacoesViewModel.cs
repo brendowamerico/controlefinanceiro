@@ -1,0 +1,384 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Windows.Data;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using ControleFinanceiro.App.Servicos;
+using ControleFinanceiro.Core.Abstracoes;
+using ControleFinanceiro.Core.Entities;
+using ControleFinanceiro.Core.Enums;
+
+namespace ControleFinanceiro.App.ViewModels;
+
+public enum EtapaImportacao { Historico, Previa, Conferencia }
+
+public sealed record ResumoImportacao(Importacao Importacao, int Total, int Aprovados, int Ignorados, int Pendentes)
+{
+    public double Progresso => Total == 0 ? 0 : (Aprovados + Ignorados) * 100.0 / Total;
+}
+
+public partial class ImportacoesViewModel(
+    INotificacao notificacao,
+    IDialogos dialogos,
+    IImportacaoService importacoes,
+    IContaService contas,
+    ICategoriaService categorias) : PaginaViewModel(notificacao)
+{
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EmHistorico), nameof(EmPrevia), nameof(EmConferencia))]
+    private EtapaImportacao _etapa = EtapaImportacao.Historico;
+
+    public bool EmHistorico => Etapa == EtapaImportacao.Historico;
+    public bool EmPrevia => Etapa == EtapaImportacao.Previa;
+    public bool EmConferencia => Etapa == EtapaImportacao.Conferencia;
+
+    // ---------- Histórico ----------
+    [ObservableProperty] private IReadOnlyList<ResumoImportacao> _historico = [];
+
+    // ---------- Prévia ----------
+    [ObservableProperty] private ArquivoLido? _arquivo;
+    [ObservableProperty] private string _nomeArquivo = string.Empty;
+    [ObservableProperty] private IReadOnlyList<Conta> _contas = [];
+    [ObservableProperty] private Conta? _contaDestino;
+    [ObservableProperty] private bool _contaReconhecida;
+    [ObservableProperty] private bool _criarNovaConta;
+    [ObservableProperty] private string _nomeNovaConta = string.Empty;
+    private string _caminhoArquivo = string.Empty;
+
+    // ---------- Conferência ----------
+    [ObservableProperty] private Importacao? _importacao;
+    [ObservableProperty] private ConferenciaSaldo? _conferenciaSaldo;
+    [ObservableProperty] private string _filtroStatus = "Pendentes";
+    [ObservableProperty] private int _qtdPendentes;
+    [ObservableProperty] private int _qtdAprovados;
+    [ObservableProperty] private int _qtdIgnorados;
+    [ObservableProperty] private int _qtdSelecionados;
+    [ObservableProperty] private bool _extratoConsistente;
+
+    public ObservableCollection<ItemConferenciaViewModel> Itens { get; } = new();
+    public ICollectionView ItensView => _itensView ??= CriarView();
+    private ICollectionView? _itensView;
+
+    public override async Task CarregarAsync()
+    {
+        if (EmConferencia && Importacao is not null)
+        {
+            await AbrirConferenciaAsync(Importacao.Id);
+            return;
+        }
+
+        await CarregarHistoricoAsync();
+    }
+
+    private Task CarregarHistoricoAsync() => ExecutarAsync(async () =>
+    {
+        var lista = await importacoes.ListarAsync();
+        Historico = lista.Select(i => new ResumoImportacao(i,
+                i.Itens.Count,
+                i.Itens.Count(x => x.Status == StatusItemImportacao.Aprovado),
+                i.Itens.Count(x => x.Status == StatusItemImportacao.Ignorado),
+                i.Itens.Count(x => x.Status == StatusItemImportacao.Pendente)))
+            .ToList();
+    });
+
+    // ===================== Etapa 1: selecionar e ler o arquivo =====================
+
+    [RelayCommand]
+    private async Task SelecionarArquivo()
+    {
+        var caminho = dialogos.SelecionarArquivo("Selecione o extrato bancário",
+            "Extratos (*.pdf;*.ofx)|*.pdf;*.ofx|PDF (*.pdf)|*.pdf|OFX (*.ofx)|*.ofx");
+        if (caminho is null) return;
+        await AbrirArquivoAsync(caminho);
+    }
+
+    /// <summary>Lê o arquivo e mostra a prévia com os dados do extrato e a conta de destino.</summary>
+    public async Task AbrirArquivoAsync(string caminho)
+    {
+        await ExecutarAsync(async () =>
+        {
+            var lido = await importacoes.LerArquivoAsync(caminho);
+            Contas = await contas.ListarAsync();
+
+            var encontrada = await importacoes.LocalizarContaAsync(lido.Extrato);
+            ContaReconhecida = encontrada is not null;
+            ContaDestino = Contas.FirstOrDefault(c => c.Id == encontrada?.Id) ?? Contas.FirstOrDefault();
+            CriarNovaConta = encontrada is null && !string.IsNullOrWhiteSpace(lido.Extrato.NumeroConta) || Contas.Count == 0;
+            NomeNovaConta = SugerirNomeConta(lido);
+
+            _caminhoArquivo = caminho;
+            NomeArquivo = Path.GetFileName(caminho);
+            Arquivo = lido;
+            Etapa = EtapaImportacao.Previa;
+        });
+    }
+
+    private static string SugerirNomeConta(ArquivoLido lido)
+    {
+        var banco = lido.Extrato.Banco?.Split('(')[0].Trim();
+        if (string.IsNullOrWhiteSpace(banco)) banco = "Conta";
+        return string.IsNullOrWhiteSpace(lido.Extrato.NumeroConta) ? banco : $"{banco} {lido.Extrato.NumeroConta}";
+    }
+
+    [RelayCommand]
+    private void CancelarPrevia()
+    {
+        Arquivo = null;
+        Etapa = EtapaImportacao.Historico;
+    }
+
+    [RelayCommand]
+    private async Task IniciarConferencia()
+    {
+        if (Arquivo is null) return;
+        int? id = null;
+
+        var ok = await ExecutarAsync(async () =>
+        {
+            var conta = CriarNovaConta
+                ? await importacoes.CriarContaDoExtratoAsync(Arquivo.Extrato, NomeNovaConta)
+                : ContaDestino ?? throw new Core.RegraNegocioException("Selecione a conta de destino ou crie uma nova.");
+
+            id = await importacoes.CriarImportacaoAsync(Arquivo, Path.GetFileName(_caminhoArquivo), conta.Id);
+        });
+
+        if (ok && id is not null)
+        {
+            Arquivo = null;
+            FiltroStatus = "Pendentes";
+            await AbrirConferenciaAsync(id.Value);
+        }
+    }
+
+    // ===================== Etapa 2: conferência e aprovação =====================
+
+    [RelayCommand]
+    private Task Abrir(ResumoImportacao? resumo)
+    {
+        if (resumo is null) return Task.CompletedTask;
+        FiltroStatus = resumo.Pendentes > 0 ? "Pendentes" : "Todos";
+        return AbrirConferenciaAsync(resumo.Importacao.Id);
+    }
+
+    private Task AbrirConferenciaAsync(int id) => ExecutarAsync(async () =>
+    {
+        var importacao = await importacoes.ObterAsync(id) ?? throw new Core.RegraNegocioException("Importação não encontrada.");
+        var correspondentes = await importacoes.ObterCorrespondentesAsync(id);
+        var todasCategorias = await categorias.ListarAsync();
+        var receitas = todasCategorias.Where(c => c.Tipo == TipoTransacao.Receita && !c.Sistema).ToList();
+        var despesas = todasCategorias.Where(c => c.Tipo == TipoTransacao.Despesa && !c.Sistema).ToList();
+
+        foreach (var item in Itens) item.PropertyChanged -= AoAlterarItem;
+        Itens.Clear();
+
+        foreach (var item in importacao.Itens)
+        {
+            var vm = new ItemConferenciaViewModel(item,
+                item.Tipo == TipoTransacao.Receita ? receitas : despesas,
+                item.TransacaoCorrespondenteId is { } c && correspondentes.TryGetValue(c, out var t) ? t : null);
+            vm.PropertyChanged += AoAlterarItem;
+            Itens.Add(vm);
+        }
+
+        Importacao = importacao;
+        ExtratoConsistente = importacao.SaldoAnterior is null || importacao.SaldoFinal is null ||
+                             importacao.SaldoAnterior + importacao.TotalCreditos + importacao.TotalDebitos == importacao.SaldoFinal;
+        ConferenciaSaldo = await importacoes.ConferirSaldoAsync(id);
+        AtualizarContadores();
+        ItensView.Refresh();
+        Etapa = EtapaImportacao.Conferencia;
+    });
+
+    private ICollectionView CriarView()
+    {
+        var view = CollectionViewSource.GetDefaultView(Itens);
+        view.Filter = o => o is ItemConferenciaViewModel item && FiltroStatus switch
+        {
+            "Pendentes" => item.Status == StatusItemImportacao.Pendente,
+            "Aprovados" => item.Status == StatusItemImportacao.Aprovado,
+            "Ignorados" => item.Status == StatusItemImportacao.Ignorado,
+            _ => true,
+        };
+        return view;
+    }
+
+    partial void OnFiltroStatusChanged(string value)
+    {
+        foreach (var item in Itens) item.Selecionado = false;
+        _itensView?.Refresh();
+    }
+
+    private void AoAlterarItem(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ItemConferenciaViewModel.Selecionado))
+            QtdSelecionados = Itens.Count(i => i.Selecionado);
+    }
+
+    private void AtualizarContadores()
+    {
+        QtdPendentes = Itens.Count(i => i.Status == StatusItemImportacao.Pendente);
+        QtdAprovados = Itens.Count(i => i.Status == StatusItemImportacao.Aprovado);
+        QtdIgnorados = Itens.Count(i => i.Status == StatusItemImportacao.Ignorado);
+        QtdSelecionados = Itens.Count(i => i.Selecionado);
+    }
+
+    [RelayCommand]
+    private void SelecionarTodos()
+    {
+        var visiveis = ItensView.Cast<ItemConferenciaViewModel>().Where(i => i.Editavel).ToList();
+        var marcar = visiveis.Any(i => !i.Selecionado);
+        foreach (var item in visiveis) item.Selecionado = marcar;
+    }
+
+    [RelayCommand]
+    private Task AprovarSelecionados() => AplicarAsync(AcaoItem.Aprovar);
+
+    [RelayCommand]
+    private Task IgnorarSelecionados() => AplicarAsync(AcaoItem.Ignorar);
+
+    [RelayCommand]
+    private Task VoltarParaPendente() => AplicarAsync(AcaoItem.Manter);
+
+    [RelayCommand]
+    private Task SalvarConferencia() => AplicarAsync(null);
+
+    [RelayCommand]
+    private async Task AprovarItem(ItemConferenciaViewModel? item)
+    {
+        if (item is null) return;
+        foreach (var i in Itens) i.Selecionado = ReferenceEquals(i, item);
+        await AplicarAsync(AcaoItem.Aprovar);
+    }
+
+    /// <summary>
+    /// Aplica a ação aos itens selecionados e grava as edições (categoria/descrição) dos demais,
+    /// preservando o status atual de cada um.
+    /// </summary>
+    private async Task AplicarAsync(AcaoItem? acaoSelecionados)
+    {
+        if (Importacao is null) return;
+
+        var selecionados = Itens.Where(i => i.Selecionado && i.Editavel).ToList();
+        if (acaoSelecionados is not null && selecionados.Count == 0)
+        {
+            Notificacao.Aviso("Marque os lançamentos que deseja processar.");
+            return;
+        }
+
+        if (acaoSelecionados == AcaoItem.Aprovar && selecionados.Any(i => i.Duplicado))
+        {
+            if (!await dialogos.ConfirmarAsync("Lançamentos já importados",
+                    "Alguns lançamentos selecionados já existem no sistema e podem ficar duplicados. Deseja aprovar mesmo assim?",
+                    "Aprovar mesmo assim"))
+                return;
+        }
+
+        var decisoes = Itens.Where(i => i.Editavel).Select(i => new DecisaoItem(
+                i.Id,
+                i.Selecionado && acaoSelecionados is { } acao
+                    ? acao
+                    : i.Status == StatusItemImportacao.Ignorado ? AcaoItem.Ignorar : AcaoItem.Manter,
+                i.Categoria?.Id,
+                i.Descricao))
+            .ToList();
+
+        ResultadoAprovacao? resultado = null;
+        var id = Importacao.Id;
+        if (!await ExecutarAsync(async () => resultado = await importacoes.AplicarDecisoesAsync(id, decisoes))) return;
+
+        var mensagem = acaoSelecionados switch
+        {
+            AcaoItem.Aprovar => $"{resultado!.Criadas} lançamento(s) criado(s)" +
+                                (resultado.Conciliadas > 0 ? $" e {resultado.Conciliadas} conciliado(s) com lançamentos existentes." : "."),
+            AcaoItem.Ignorar => $"{selecionados.Count} lançamento(s) ignorado(s).",
+            AcaoItem.Manter => $"{selecionados.Count} lançamento(s) voltaram para pendente.",
+            _ => "Conferência salva. Você pode continuar depois.",
+        };
+
+        if (resultado!.ImportacaoConcluida) mensagem += " Importação concluída!";
+        Notificacao.Sucesso(mensagem);
+        await AbrirConferenciaAsync(id);
+    }
+
+    [RelayCommand]
+    private async Task VoltarAoHistorico()
+    {
+        Importacao = null;
+        Itens.Clear();
+        Etapa = EtapaImportacao.Historico;
+        await CarregarHistoricoAsync();
+    }
+
+    [RelayCommand]
+    private async Task Excluir(ResumoImportacao? resumo)
+    {
+        if (resumo is null) return;
+
+        int escolha;
+        if (resumo.Aprovados > 0)
+        {
+            escolha = await dialogos.EscolherAsync("Excluir importação",
+                $"A importação \"{resumo.Importacao.NomeArquivo}\" já gerou {resumo.Aprovados} lançamento(s).\n\n" +
+                "Deseja também desfazer esses lançamentos? Lançamentos manuais que foram conciliados voltam a ficar pendentes.",
+                "Excluir e desfazer lançamentos", "Excluir só a importação", destrutivo: true);
+        }
+        else
+        {
+            escolha = await dialogos.ConfirmarAsync("Excluir importação",
+                $"Deseja excluir a importação \"{resumo.Importacao.NomeArquivo}\"?", "Excluir", destrutivo: true) ? 1 : 0;
+        }
+
+        if (escolha == 0) return;
+
+        if (await ExecutarAsync(() => importacoes.ExcluirAsync(resumo.Importacao.Id, desfazerTransacoes: escolha == 1)))
+        {
+            Notificacao.Sucesso("Importação excluída.");
+            await CarregarHistoricoAsync();
+        }
+    }
+}
+
+/// <summary>Uma linha da conferência do extrato.</summary>
+public partial class ItemConferenciaViewModel : ObservableObject
+{
+    private readonly ItemImportacao _item;
+
+    public ItemConferenciaViewModel(ItemImportacao item, IReadOnlyList<Categoria> categorias, Transacao? correspondente)
+    {
+        _item = item;
+        Categorias = categorias;
+        Correspondente = correspondente;
+        Descricao = item.Descricao;
+        Categoria = categorias.FirstOrDefault(c => c.Id == item.CategoriaId);
+    }
+
+    public int Id => _item.Id;
+    public DateOnly Data => _item.Data;
+    public string? Documento => _item.Documento;
+    public string DescricaoOriginal => _item.DescricaoOriginal;
+    public decimal Valor => _item.Valor;
+    public decimal? SaldoApos => _item.SaldoApos;
+    public StatusItemImportacao Status => _item.Status;
+    public bool Duplicado => _item.Duplicado;
+    public bool Editavel => Status != StatusItemImportacao.Aprovado;
+    public IReadOnlyList<Categoria> Categorias { get; }
+    public Transacao? Correspondente { get; }
+
+    public string Situacao => Status switch
+    {
+        StatusItemImportacao.Aprovado => "Aprovado",
+        StatusItemImportacao.Ignorado when Duplicado => "Já importado",
+        StatusItemImportacao.Ignorado => "Ignorado",
+        _ when Correspondente is not null => "Conciliar",
+        _ => "Pendente",
+    };
+
+    public string? Dica => Correspondente is not null && Status == StatusItemImportacao.Pendente
+        ? $"Será conciliado com o lançamento manual \"{Correspondente.Descricao}\" de {Correspondente.Data:dd/MM/yyyy}"
+        : Duplicado ? "Este lançamento já existe no sistema (importado anteriormente)." : DescricaoOriginal;
+
+    [ObservableProperty] private bool _selecionado;
+    [ObservableProperty] private string _descricao = string.Empty;
+    [ObservableProperty] private Categoria? _categoria;
+}

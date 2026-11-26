@@ -1,0 +1,36 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:ControleFinanceiro.App.ViewModels"
+                    xmlns:v="clr-namespace:ControleFinanceiro.App.Views">
+
+    <!-- Cada ViewModel de página é exibido pela sua View correspondente -->
+    <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ContasViewModel}"><v:ContasView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:TransacoesViewModel}"><v:TransacoesView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:CartoesViewModel}"><v:CartoesView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:GraficosViewModel}"><v:GraficosView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:CategoriasViewModel}"><v:CategoriasView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ImportacoesViewModel}"><v:ImportacoesView /></DataTemplate>
+
+    <!-- Seletor de cor reutilizado nos formulários (DataContext = página com Cores e DefinirCorCommand) -->
+    <DataTemplate x:Key="SeletorCor">
+        <ItemsControl ItemsSource="{Binding Cores}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Width="24" Height="24" Margin="0,0,6,6" Padding="0" Cursor="Hand" BorderThickness="0"
+                            Command="{Binding DataContext.DefinirCorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            CommandParameter="{Binding}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border CornerRadius="12" Background="{Binding Converter={StaticResource HexParaBrush}}" />
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </DataTemplate>
+</ResourceDictionary>

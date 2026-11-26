@@ -1,0 +1,169 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                    xmlns:conv="clr-namespace:ControleFinanceiro.App.Conversores">
+
+    <!-- Conversores -->
+    <conv:ValorParaCorConverter x:Key="ValorParaCor" />
+    <conv:HexParaBrushConverter x:Key="HexParaBrush" />
+    <conv:DescricaoEnumConverter x:Key="DescricaoEnum" />
+    <conv:VisivelSeConverter x:Key="VisivelSe" />
+    <conv:IgualAoParametroConverter x:Key="IgualAoParametro" />
+    <conv:NegarConverter x:Key="Negar" />
+
+    <!-- Paleta -->
+    <SolidColorBrush x:Key="CorPrimaria" Color="#2563EB" />
+    <SolidColorBrush x:Key="CorPrimariaSuave" Color="#1A2563EB" />
+    <SolidColorBrush x:Key="CorReceita" Color="#15803D" />
+    <SolidColorBrush x:Key="CorReceitaSuave" Color="#1A16A34A" />
+    <SolidColorBrush x:Key="CorDespesa" Color="#DC2626" />
+    <SolidColorBrush x:Key="CorDespesaSuave" Color="#1ADC2626" />
+    <SolidColorBrush x:Key="CorAviso" Color="#B45309" />
+    <SolidColorBrush x:Key="CorAvisoSuave" Color="#1AF59E0B" />
+    <SolidColorBrush x:Key="CorRoxo" Color="#7C3AED" />
+    <SolidColorBrush x:Key="CorRoxoSuave" Color="#1A7C3AED" />
+
+    <!-- Tipografia -->
+    <Style x:Key="TituloPagina" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
+
+    <Style x:Key="SubtituloPagina" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Margin" Value="0,2,0,0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Style>
+
+    <Style x:Key="TituloSecao" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
+
+    <Style x:Key="Rotulo" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Style>
+
+    <Style x:Key="RotuloCampo" TargetType="TextBlock" BasedOn="{StaticResource Rotulo}">
+        <Setter Property="Margin" Value="0,12,0,4" />
+    </Style>
+
+    <Style x:Key="ValorDestaque" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Style>
+
+    <!-- Superfícies -->
+    <Style x:Key="Painel" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="20" />
+    </Style>
+
+    <Style x:Key="PainelEditor" TargetType="Border" BasedOn="{StaticResource Painel}">
+        <Setter Property="Width" Value="360" />
+        <Setter Property="Margin" Value="16,0,0,0" />
+        <Setter Property="Padding" Value="20,18" />
+    </Style>
+
+    <Style x:Key="IconeCirculo" TargetType="Border">
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="Background" Value="{StaticResource CorPrimariaSuave}" />
+    </Style>
+
+    <Style x:Key="Etiqueta" TargetType="Border">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Menu lateral -->
+    <Style x:Key="ItemMenu" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="GroupName" Value="Menu" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Fundo" CornerRadius="6" Padding="12,9" Background="Transparent">
+                        <Grid>
+                            <Border x:Name="Indicador" Width="3" Height="16" CornerRadius="2" Margin="-12,0,0,0"
+                                    HorizontalAlignment="Left" Background="{StaticResource CorPrimaria}" Visibility="Collapsed" />
+                            <ContentPresenter />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                            <Setter TargetName="Indicador" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Abas de filtro (pílulas) -->
+    <Style x:Key="Pilula" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Fundo" CornerRadius="14" Padding="14,5" Background="Transparent"
+                            BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                        <ContentPresenter HorizontalAlignment="Center" TextElement.FontSize="13" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Fundo" Property="Background" Value="{StaticResource CorPrimaria}" />
+                            <Setter TargetName="Fundo" Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Grade de dados -->
+    <Style x:Key="Grade" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+        <Setter Property="AutoGenerateColumns" Value="False" />
+        <Setter Property="CanUserAddRows" Value="False" />
+        <Setter Property="CanUserDeleteRows" Value="False" />
+        <Setter Property="CanUserResizeRows" Value="False" />
+        <Setter Property="HeadersVisibility" Value="Column" />
+        <Setter Property="GridLinesVisibility" Value="None" />
+        <Setter Property="SelectionMode" Value="Single" />
+        <Setter Property="RowHeight" Value="40" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style x:Key="CelulaDireita" TargetType="TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+
+    <Style x:Key="CelulaTexto" TargetType="TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+</ResourceDictionary>

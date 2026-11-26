@@ -1,0 +1,49 @@
+using System.ComponentModel;
+
+namespace ControleFinanceiro.Core.Enums;
+
+public enum TipoConta
+{
+    [Description("Conta Corrente")] Corrente = 0,
+    [Description("Poupança")] Poupanca = 1,
+    [Description("Carteira")] Carteira = 2,
+    [Description("Investimento")] Investimento = 3,
+}
+
+public enum TipoTransacao
+{
+    [Description("Receita")] Receita = 0,
+    [Description("Despesa")] Despesa = 1,
+}
+
+public enum SituacaoTransacao
+{
+    /// <summary>Lançamento previsto/agendado, ainda não confirmado.</summary>
+    [Description("Pendente")] Pendente = 0,
+
+    /// <summary>Lançamento confirmado manualmente pelo usuário.</summary>
+    [Description("Efetivada")] Efetivada = 1,
+
+    /// <summary>Lançamento conferido e aprovado a partir de um extrato bancário.</summary>
+    [Description("Conciliada")] Conciliada = 2,
+}
+
+public enum FormatoImportacao
+{
+    [Description("PDF")] Pdf = 0,
+    [Description("OFX")] Ofx = 1,
+}
+
+public enum StatusImportacao
+{
+    [Description("Em conferência")] EmConferencia = 0,
+    [Description("Concluída")] Concluida = 1,
+    [Description("Cancelada")] Cancelada = 2,
+}
+
+public enum StatusItemImportacao
+{
+    [Description("Pendente")] Pendente = 0,
+    [Description("Aprovado")] Aprovado = 1,
+    [Description("Ignorado")] Ignorado = 2,
+}

@@ -1,0 +1,96 @@
+#if DEBUG
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using ControleFinanceiro.App.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ControleFinanceiro.App.Diagnostico;
+
+/// <summary>
+/// Apenas em Debug: percorre as telas e salva capturas PNG (variável CF_CAPTURA = pasta de saída).
+/// Com CF_CAPTURA_PDF, executa também o fluxo completo de importação e aprovação do extrato.
+/// Usado para validar o layout e o fluxo sem interação manual.
+/// </summary>
+internal static class CapturaTelas
+{
+    public static async Task ExecutarAsync(Window janela, IServiceProvider servicos, string pasta, string? pdf)
+    {
+        Directory.CreateDirectory(pasta);
+        var main = servicos.GetRequiredService<MainViewModel>();
+        var mesExtrato = new DateOnly(2026, 1, 1);
+
+        async Task Capturar(string nome)
+        {
+            await Task.Delay(1800);
+            Salvar(janela, Path.Combine(pasta, nome + ".png"));
+        }
+
+        if (pdf is not null)
+        {
+            main.NavegarPara<ImportacoesViewModel>();
+            var importacoes = servicos.GetRequiredService<ImportacoesViewModel>();
+            await importacoes.AbrirArquivoAsync(pdf);
+            await Capturar("01-importacao-previa");
+
+            await importacoes.IniciarConferenciaCommand.ExecuteAsync(null);
+            await Capturar("02-importacao-conferencia");
+
+            // Ignora o primeiro lançamento e aprova todos os demais.
+            importacoes.Itens[0].Selecionado = true;
+            await importacoes.IgnorarSelecionadosCommand.ExecuteAsync(null);
+            importacoes.SelecionarTodosCommand.Execute(null);
+            await importacoes.AprovarSelecionadosCommand.ExecuteAsync(null);
+            importacoes.FiltroStatus = "Todos";
+            await Capturar("03-importacao-aprovada");
+
+            await importacoes.VoltarAoHistoricoCommand.ExecuteAsync(null);
+            await Capturar("04-importacao-historico");
+
+            servicos.GetRequiredService<DashboardViewModel>().Mes = mesExtrato;
+            servicos.GetRequiredService<TransacoesViewModel>().Mes = mesExtrato;
+            servicos.GetRequiredService<GraficosViewModel>().MesFinal = mesExtrato.AddMonths(2);
+        }
+
+        main.NavegarPara<DashboardViewModel>();
+        await Capturar("10-dashboard");
+        main.NavegarPara<ContasViewModel>();
+        await Capturar("11-contas");
+        main.NavegarPara<TransacoesViewModel>();
+        await Capturar("12-transacoes");
+        main.NavegarPara<CartoesViewModel>();
+        await Capturar("13-cartoes");
+        main.NavegarPara<GraficosViewModel>();
+        await Capturar("14-graficos");
+        main.NavegarPara<CategoriasViewModel>();
+        await Capturar("15-categorias");
+
+        Application.Current.Shutdown();
+    }
+
+    private static void Salvar(Window janela, string arquivo)
+    {
+        var conteudo = (FrameworkElement)janela.Content;
+        var dpi = VisualTreeHelper.GetDpi(janela);
+        var largura = (int)(conteudo.ActualWidth * dpi.DpiScaleX);
+        var altura = (int)(conteudo.ActualHeight * dpi.DpiScaleY);
+
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0xF3, 0xF3, 0xF3)), null,
+                new Rect(0, 0, conteudo.ActualWidth, conteudo.ActualHeight));
+            dc.DrawRectangle(new VisualBrush(conteudo), null, new Rect(0, 0, conteudo.ActualWidth, conteudo.ActualHeight));
+        }
+
+        var bitmap = new RenderTargetBitmap(largura, altura, dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var stream = File.Create(arquivo);
+        encoder.Save(stream);
+    }
+}
+#endif

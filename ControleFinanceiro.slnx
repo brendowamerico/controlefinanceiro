@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ControleFinanceiro.App/ControleFinanceiro.App.csproj" />
+    <Project Path="src/ControleFinanceiro.Core/ControleFinanceiro.Core.csproj" />
+    <Project Path="src/ControleFinanceiro.Infrastructure/ControleFinanceiro.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ControleFinanceiro.Tests/ControleFinanceiro.Tests.csproj" />
+  </Folder>
+</Solution>
