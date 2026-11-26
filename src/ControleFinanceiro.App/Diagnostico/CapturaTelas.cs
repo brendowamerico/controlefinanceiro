@@ -45,6 +45,12 @@ internal static class CapturaTelas
             importacoes.FiltroStatus = "Todos";
             await Capturar("03-importacao-aprovada");
 
+            // Aprovados continuam selecionáveis (para voltar a pendente). Só marca; não executa, pois pediria confirmação.
+            importacoes.FiltroStatus = "Aprovados";
+            importacoes.Itens.First(i => i.Status == Core.Enums.StatusItemImportacao.Aprovado).Selecionado = true;
+            await Capturar("03b-importacao-aprovados-selecao");
+            importacoes.FiltroStatus = "Todos";
+
             await importacoes.VoltarAoHistoricoCommand.ExecuteAsync(null);
             await Capturar("04-importacao-historico");
 

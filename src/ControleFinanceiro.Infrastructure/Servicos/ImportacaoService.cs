@@ -229,11 +229,19 @@ public sealed class ImportacaoService(
         var subcategorias = categorias.SelectMany(c => c.Subcategorias).ToDictionary(s => s.Id);
         var itens = importacao.Itens.ToDictionary(i => i.Id);
         var novas = new List<(ItemImportacao Item, Transacao Transacao)>();
-        int criadas = 0, conciliadas = 0, ignoradas = 0;
+        int criadas = 0, conciliadas = 0, ignoradas = 0, reabertas = 0;
 
         foreach (var decisao in decisoes)
         {
-            if (!itens.TryGetValue(decisao.ItemId, out var item) || item.Status == StatusItemImportacao.Aprovado) continue;
+            if (!itens.TryGetValue(decisao.ItemId, out var item)) continue;
+
+            if (item.Status == StatusItemImportacao.Aprovado)
+            {
+                // Um item aprovado só sai dessa situação quando o usuário pede para reabri-lo ou ignorá-lo.
+                if (decisao.Acao is not (AcaoItem.Reabrir or AcaoItem.Ignorar)) continue;
+                await DesfazerAprovacaoAsync(db, item);
+                reabertas++;
+            }
 
             item.CategoriaId = decisao.CategoriaId;
             // A subcategoria só é aceita se pertencer à categoria escolhida.
@@ -250,6 +258,7 @@ public sealed class ImportacaoService(
                     break;
 
                 case AcaoItem.Manter:
+                case AcaoItem.Reabrir:
                     item.Status = StatusItemImportacao.Pendente;
                     break;
 
@@ -313,7 +322,32 @@ public sealed class ImportacaoService(
         await db.SaveChangesAsync();
         await tx.CommitAsync();
 
-        return new ResultadoAprovacao(criadas, conciliadas, ignoradas, concluida);
+        return new ResultadoAprovacao(criadas, conciliadas, ignoradas, concluida, reabertas);
+    }
+
+    /// <summary>
+    /// Desfaz a aprovação de um item: a transação criada pela importação é excluída; um lançamento manual que tinha sido
+    /// conciliado volta a ficar pendente (e continua vinculado ao item, para ser conciliado de novo na próxima aprovação).
+    /// </summary>
+    private static async Task DesfazerAprovacaoAsync(AppDbContext db, ItemImportacao item)
+    {
+        if (item.TransacaoId is { } transacaoId &&
+            await db.Transacoes.FirstOrDefaultAsync(t => t.Id == transacaoId) is { } transacao)
+        {
+            if (item.TransacaoCorrespondenteId == transacao.Id)
+            {
+                transacao.Situacao = SituacaoTransacao.Pendente;
+                transacao.ChaveImportacao = null;
+                transacao.ImportacaoId = null;
+            }
+            else
+            {
+                db.Transacoes.Remove(transacao);
+            }
+        }
+
+        item.TransacaoId = null;
+        item.Status = StatusItemImportacao.Pendente;
     }
 
     /// <summary>

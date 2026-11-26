@@ -172,6 +172,85 @@ public sealed class ServicosTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ItemAprovadoVoltaParaPendenteEDesfazATransacao()
+    {
+        var importacoes = S<IImportacaoService>();
+        var transacoes = S<ITransacaoService>();
+        var janeiro = new DateOnly(2026, 1, 1);
+        var arquivo = Extrato(janeiro,
+            (5, "PIX RECEBIDO", "Fulano", 80m),
+            (6, "COMPRA CARTAO VISA", "OFERTAO SUPERMERCADO", -30m));
+        var conta = await importacoes.CriarContaDoExtratoAsync(arquivo.Extrato, "next");
+        var id = await importacoes.CriarImportacaoAsync(arquivo, "a.pdf", conta.Id);
+        var itens = (await importacoes.ObterAsync(id))!.Itens.OrderBy(i => i.Ordem).ToList();
+
+        await importacoes.AplicarDecisoesAsync(id, itens.Select(i => new DecisaoItem(i.Id, AcaoItem.Aprovar, i.CategoriaId, i.Descricao)).ToList());
+        var periodo = new FiltroTransacoes(janeiro, janeiro.AddMonths(1));
+        Assert.Equal(2, (await transacoes.ListarAsync(periodo)).Count);
+
+        // "Manter" (salvar a conferência) não mexe em itens aprovados.
+        await importacoes.AplicarDecisoesAsync(id, [new DecisaoItem(itens[0].Id, AcaoItem.Manter, null, "Outro nome")]);
+        Assert.Equal(StatusItemImportacao.Aprovado, (await importacoes.ObterAsync(id))!.Itens.Single(i => i.Id == itens[0].Id).Status);
+
+        // Reabrir o primeiro: volta a pendente, a transação some e a importação deixa de estar concluída.
+        var resultado = await importacoes.AplicarDecisoesAsync(id, [new DecisaoItem(itens[0].Id, AcaoItem.Reabrir, null, itens[0].Descricao)]);
+        Assert.Equal(1, resultado.Reabertas);
+        Assert.False(resultado.ImportacaoConcluida);
+
+        var importacao = (await importacoes.ObterAsync(id))!;
+        var reaberto = importacao.Itens.Single(i => i.Id == itens[0].Id);
+        Assert.Equal(StatusItemImportacao.Pendente, reaberto.Status);
+        Assert.Null(reaberto.TransacaoId);
+        Assert.Equal(StatusImportacao.EmConferencia, importacao.Status);
+        Assert.Equal(30m, Assert.Single(await transacoes.ListarAsync(periodo)).Valor);
+
+        // Corrigido e aprovado de novo: gera uma nova transação, sem duplicar.
+        var lazer = (await S<ICategoriaService>().ListarAsync()).Single(c => c.Nome == "Lazer");
+        await importacoes.AplicarDecisoesAsync(id, [new DecisaoItem(itens[0].Id, AcaoItem.Aprovar, lazer.Id, "Fulano corrigido")]);
+        var lista = await transacoes.ListarAsync(periodo);
+        Assert.Equal(2, lista.Count);
+        Assert.Equal(lazer.Id, lista.Single(t => t.Valor == 80m).CategoriaId);
+
+        // Ignorar um item aprovado também desfaz a transação.
+        await importacoes.AplicarDecisoesAsync(id, [new DecisaoItem(itens[1].Id, AcaoItem.Ignorar, itens[1].CategoriaId, itens[1].Descricao)]);
+        Assert.Equal(80m, Assert.Single(await transacoes.ListarAsync(periodo)).Valor);
+        Assert.Equal(StatusItemImportacao.Ignorado, (await importacoes.ObterAsync(id))!.Itens.Single(i => i.Id == itens[1].Id).Status);
+    }
+
+    [Fact]
+    public async Task ReabrirItemConciliadoDevolveOLancamentoManualParaPendente()
+    {
+        var importacoes = S<IImportacaoService>();
+        var transacoes = S<ITransacaoService>();
+        var janeiro = new DateOnly(2026, 1, 1);
+        var arquivo = Extrato(janeiro, (12, "PIX QR CODE DINAMICO", "SIMPLES INTERNET", -149.90m));
+        var conta = await importacoes.CriarContaDoExtratoAsync(arquivo.Extrato, "next");
+        var manual = new Transacao
+        {
+            Data = janeiro.AddDays(11), Descricao = "Internet", Valor = 149.90m, Tipo = TipoTransacao.Despesa,
+            Situacao = SituacaoTransacao.Pendente, ContaId = conta.Id,
+        };
+        await transacoes.SalvarAsync(manual);
+
+        var id = await importacoes.CriarImportacaoAsync(arquivo, "a.pdf", conta.Id);
+        var item = (await importacoes.ObterAsync(id))!.Itens.Single();
+        await importacoes.AplicarDecisoesAsync(id, [new DecisaoItem(item.Id, AcaoItem.Aprovar, null, item.Descricao)]);
+        await importacoes.AplicarDecisoesAsync(id, [new DecisaoItem(item.Id, AcaoItem.Reabrir, null, item.Descricao)]);
+
+        // O lançamento manual não é excluído: volta a ficar pendente, desvinculado da importação.
+        var periodo = new FiltroTransacoes(janeiro, janeiro.AddMonths(1));
+        var depois = Assert.Single(await transacoes.ListarAsync(periodo));
+        Assert.Equal(manual.Id, depois.Id);
+        Assert.Equal(SituacaoTransacao.Pendente, depois.Situacao);
+        Assert.Null(depois.ImportacaoId);
+
+        // Aprovado de novo, concilia com o mesmo lançamento manual.
+        var resultado = await importacoes.AplicarDecisoesAsync(id, [new DecisaoItem(item.Id, AcaoItem.Aprovar, null, item.Descricao)]);
+        Assert.Equal(1, resultado.Conciliadas);
+        Assert.Equal(SituacaoTransacao.Conciliada, Assert.Single(await transacoes.ListarAsync(periodo)).Situacao);
+    }
+
+    [Fact]
     public async Task AprovacaoConciliaComLancamentoManualPendente()
     {
         var importacoes = S<IImportacaoService>();

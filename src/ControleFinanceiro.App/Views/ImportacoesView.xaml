@@ -346,7 +346,8 @@
                         <DataGridTemplateColumn Width="44" MinWidth="44">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <CheckBox IsChecked="{Binding Selecionado, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Editavel}"
+                                    <!-- Sempre selecionável: um item aprovado pode voltar para pendente ou ser ignorado (a aprovação é desfeita). -->
+                                    <CheckBox IsChecked="{Binding Selecionado, UpdateSourceTrigger=PropertyChanged}"
                                               HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>

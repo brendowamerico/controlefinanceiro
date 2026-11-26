@@ -94,11 +94,16 @@ public interface IRelatorioService
 
 public sealed record ArquivoLido(ExtratoImportado Extrato, FormatoImportacao Formato, string Layout, IReadOnlyList<string> Inconsistencias);
 
-public enum AcaoItem { Manter, Aprovar, Ignorar }
+/// <summary>
+/// Ação sobre um item da conferência. <see cref="Manter"/> grava as edições sem mudar a situação de um item aprovado;
+/// <see cref="Reabrir"/> devolve o item para pendente — se já estava aprovado, desfaz a transação gerada.
+/// <see cref="Ignorar"/> sobre um item aprovado também desfaz a transação.
+/// </summary>
+public enum AcaoItem { Manter, Aprovar, Ignorar, Reabrir }
 
 public sealed record DecisaoItem(int ItemId, AcaoItem Acao, int? CategoriaId, string Descricao, int? SubcategoriaId = null);
 
-public sealed record ResultadoAprovacao(int Criadas, int Conciliadas, int Ignoradas, bool ImportacaoConcluida);
+public sealed record ResultadoAprovacao(int Criadas, int Conciliadas, int Ignoradas, bool ImportacaoConcluida, int Reabertas = 0);
 
 public sealed record ConferenciaSaldo(decimal SaldoSistema, decimal? SaldoExtrato)
 {

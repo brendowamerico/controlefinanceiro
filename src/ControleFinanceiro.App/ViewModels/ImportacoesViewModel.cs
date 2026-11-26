@@ -226,7 +226,7 @@ public partial class ImportacoesViewModel(
     [RelayCommand]
     private void SelecionarTodos()
     {
-        var visiveis = ItensView.Cast<ItemConferenciaViewModel>().Where(i => i.Editavel).ToList();
+        var visiveis = ItensView.Cast<ItemConferenciaViewModel>().ToList();
         var marcar = visiveis.Any(i => !i.Selecionado);
         foreach (var item in visiveis) item.Selecionado = marcar;
     }
@@ -238,7 +238,7 @@ public partial class ImportacoesViewModel(
     private Task IgnorarSelecionados() => AplicarAsync(AcaoItem.Ignorar);
 
     [RelayCommand]
-    private Task VoltarParaPendente() => AplicarAsync(AcaoItem.Manter);
+    private Task VoltarParaPendente() => AplicarAsync(AcaoItem.Reabrir);
 
     [RelayCommand]
     private Task SalvarConferencia() => AplicarAsync(null);
@@ -253,17 +253,37 @@ public partial class ImportacoesViewModel(
 
     /// <summary>
     /// Aplica a ação aos itens selecionados e grava as edições (categoria/descrição) dos demais,
-    /// preservando o status atual de cada um.
+    /// preservando o status atual de cada um. Itens aprovados só mudam quando selecionados para
+    /// voltar a pendente ou ser ignorados — nesse caso a transação gerada por eles é desfeita.
     /// </summary>
     private async Task AplicarAsync(AcaoItem? acaoSelecionados)
     {
         if (Importacao is null) return;
 
-        var selecionados = Itens.Where(i => i.Selecionado && i.Editavel).ToList();
+        var selecionados = Itens.Where(i => i.Selecionado).ToList();
+        if (acaoSelecionados == AcaoItem.Aprovar)
+            selecionados = selecionados.Where(i => i.Editavel).ToList();
+
         if (acaoSelecionados is not null && selecionados.Count == 0)
         {
-            Notificacao.Aviso("Marque os lançamentos que deseja processar.");
+            Notificacao.Aviso(acaoSelecionados == AcaoItem.Aprovar && Itens.Any(i => i.Selecionado)
+                ? "Os lançamentos selecionados já estão aprovados."
+                : "Marque os lançamentos que deseja processar.");
             return;
+        }
+
+        var aprovadosAReabrir = acaoSelecionados is AcaoItem.Reabrir or AcaoItem.Ignorar
+            ? selecionados.Count(i => i.Status == StatusItemImportacao.Aprovado)
+            : 0;
+        if (aprovadosAReabrir > 0)
+        {
+            var destino = acaoSelecionados == AcaoItem.Ignorar ? "ser ignorado(s)" : "voltar para pendente";
+            if (!await dialogos.ConfirmarAsync("Desfazer aprovação",
+                    $"{aprovadosAReabrir} lançamento(s) já aprovado(s) vão {destino}.\n\n" +
+                    "Os lançamentos que a importação criou em Transações serão excluídos (alterações feitas neles serão perdidas). " +
+                    "Lançamentos manuais que tinham sido conciliados voltam a ficar pendentes.",
+                    "Desfazer aprovação"))
+                return;
         }
 
         if (acaoSelecionados == AcaoItem.Aprovar && selecionados.Any(i => i.Duplicado))
@@ -274,9 +294,9 @@ public partial class ImportacoesViewModel(
                 return;
         }
 
-        var decisoes = Itens.Where(i => i.Editavel).Select(i => new DecisaoItem(
+        var decisoes = Itens.Where(i => i.Editavel || selecionados.Contains(i)).Select(i => new DecisaoItem(
                 i.Id,
-                i.Selecionado && acaoSelecionados is { } acao
+                selecionados.Contains(i) && acaoSelecionados is { } acao
                     ? acao
                     : i.Status == StatusItemImportacao.Ignorado ? AcaoItem.Ignorar : AcaoItem.Manter,
                 i.Categoria?.Id,
@@ -293,7 +313,8 @@ public partial class ImportacoesViewModel(
             AcaoItem.Aprovar => $"{resultado!.Criadas} lançamento(s) criado(s)" +
                                 (resultado.Conciliadas > 0 ? $" e {resultado.Conciliadas} conciliado(s) com lançamentos existentes." : "."),
             AcaoItem.Ignorar => $"{selecionados.Count} lançamento(s) ignorado(s).",
-            AcaoItem.Manter => $"{selecionados.Count} lançamento(s) voltaram para pendente.",
+            AcaoItem.Reabrir => $"{selecionados.Count} lançamento(s) voltaram para pendente." +
+                                (resultado!.Reabertas > 0 ? $" {resultado.Reabertas} aprovação(ões) desfeita(s)." : ""),
             _ => "Conferência salva. Você pode continuar depois.",
         };
 
