@@ -34,13 +34,14 @@ public partial class CartoesViewModel(
 
     // Cadastro
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Editando), nameof(TituloEditor))]
+    [NotifyPropertyChangedFor(nameof(Editando), nameof(TituloEditor), nameof(EditandoExistente))]
     private CartaoCredito? _emEdicao;
 
     [ObservableProperty] private Conta? _contaPagamentoEdicao;
 
     public bool TemSelecionado => Selecionado is not null;
     public bool Editando => EmEdicao is not null;
+    public bool EditandoExistente => EmEdicao?.Id > 0;
     public string TituloEditor => EmEdicao?.Id > 0 ? "Editar cartão" : "Novo cartão";
     public bool PodePagar => FaturaSelecionada is { Paga: false, Total: > 0 };
     public IReadOnlyList<string> Cores => Paleta.Cores;
@@ -143,6 +144,9 @@ public partial class CartoesViewModel(
 
     [RelayCommand]
     private void Cancelar() => EmEdicao = null;
+
+    [RelayCommand]
+    private Task ExcluirEmEdicao() => Excluir(Cartoes.FirstOrDefault(c => c.Cartao.Id == EmEdicao?.Id));
 
     [RelayCommand]
     private void DefinirCor(string cor)

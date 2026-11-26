@@ -14,10 +14,11 @@ public partial class ContasViewModel(INotificacao notificacao, IDialogos dialogo
     [ObservableProperty] private decimal _saldoPrevistoTotal;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Editando), nameof(TituloEditor))]
+    [NotifyPropertyChangedFor(nameof(Editando), nameof(TituloEditor), nameof(EditandoExistente))]
     private Conta? _emEdicao;
 
     public bool Editando => EmEdicao is not null;
+    public bool EditandoExistente => EmEdicao?.Id > 0;
     public string TituloEditor => EmEdicao?.Id > 0 ? "Editar conta" : "Nova conta";
     public IReadOnlyList<OpcaoEnum<TipoConta>> Tipos => OpcaoEnum<TipoConta>.Todas;
     public IReadOnlyList<string> Cores => Paleta.Cores;
@@ -46,6 +47,9 @@ public partial class ContasViewModel(INotificacao notificacao, IDialogos dialogo
 
     [RelayCommand]
     private void Cancelar() => EmEdicao = null;
+
+    [RelayCommand]
+    private Task ExcluirEmEdicao() => Excluir(Contas.FirstOrDefault(c => c.Conta.Id == EmEdicao?.Id));
 
     [RelayCommand]
     private void DefinirCor(string cor)

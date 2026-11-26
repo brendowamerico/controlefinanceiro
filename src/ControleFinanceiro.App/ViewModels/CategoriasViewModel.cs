@@ -13,10 +13,11 @@ public partial class CategoriasViewModel(INotificacao notificacao, IDialogos dia
     [ObservableProperty] private IReadOnlyList<Categoria> _receitas = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Editando), nameof(TituloEditor))]
+    [NotifyPropertyChangedFor(nameof(Editando), nameof(TituloEditor), nameof(PodeExcluirEmEdicao))]
     private Categoria? _emEdicao;
 
     public bool Editando => EmEdicao is not null;
+    public bool PodeExcluirEmEdicao => EmEdicao is { Id: > 0, Sistema: false };
     public string TituloEditor => EmEdicao?.Id > 0 ? "Editar categoria" : "Nova categoria";
     public IReadOnlyList<OpcaoEnum<TipoTransacao>> Tipos => OpcaoEnum<TipoTransacao>.Todas;
     public IReadOnlyList<string> Cores => Paleta.Cores;
@@ -48,6 +49,9 @@ public partial class CategoriasViewModel(INotificacao notificacao, IDialogos dia
 
     [RelayCommand]
     private void Cancelar() => EmEdicao = null;
+
+    [RelayCommand]
+    private Task ExcluirEmEdicao() => Excluir(Despesas.Concat(Receitas).FirstOrDefault(c => c.Id == EmEdicao?.Id));
 
     [RelayCommand]
     private void DefinirCor(string cor)

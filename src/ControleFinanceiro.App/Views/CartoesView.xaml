@@ -13,11 +13,23 @@
         </DockPanel>
 
         <!-- Editor de cartão -->
-        <Border DockPanel.Dock="Right" Style="{StaticResource PainelEditor}" VerticalAlignment="Top"
+        <Border DockPanel.Dock="Right" Style="{StaticResource PainelEditor}"
                 Visibility="{Binding Editando, Converter={StaticResource VisivelSe}}">
-            <StackPanel>
-                <TextBlock Text="{Binding TituloEditor}" Style="{StaticResource TituloSecao}" />
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding TituloEditor}" Style="{StaticResource TituloSecao}" />
 
+                <DockPanel DockPanel.Dock="Bottom" Style="{StaticResource RodapeEditor}">
+                    <ui:Button DockPanel.Dock="Left" Content="Excluir" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger"
+                               Command="{Binding ExcluirEmEdicaoCommand}"
+                               Visibility="{Binding EditandoExistente, Converter={StaticResource VisivelSe}}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <ui:Button Content="Cancelar" Command="{Binding CancelarCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Salvar" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SalvarCommand}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <ScrollViewer Style="{StaticResource RolagemEditor}">
+                <StackPanel>
                 <TextBlock Text="Nome" Style="{StaticResource RotuloCampo}" Margin="0,0,0,4" />
                 <ui:TextBox Text="{Binding EmEdicao.Nome}" PlaceholderText="Ex.: Nubank" />
 
@@ -55,12 +67,9 @@
                 </DockPanel>
 
                 <CheckBox Content="Cartão ativo" IsChecked="{Binding EmEdicao.Ativo}" Margin="0,10,0,0" />
-
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                    <ui:Button Content="Cancelar" Command="{Binding CancelarCommand}" Margin="0,0,8,0" />
-                    <ui:Button Content="Salvar" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SalvarCommand}" />
                 </StackPanel>
-            </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
         </Border>
 
         <Grid>
@@ -199,7 +208,7 @@
                                 </StackPanel>
                                 <StackPanel Width="160">
                                     <TextBlock Text="Data do pagamento" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
-                                    <DatePicker SelectedDate="{Binding DataPagamento}" />
+                                    <DatePicker SelectedDate="{Binding DataPagamento}" SelectedDateFormat="Short" />
                                 </StackPanel>
                             </StackPanel>
                         </DockPanel>

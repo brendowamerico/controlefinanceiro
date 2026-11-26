@@ -142,6 +142,9 @@ public partial class TransacoesViewModel(
     private void Cancelar() => Editor = null;
 
     [RelayCommand]
+    private Task ExcluirEmEdicao() => Excluir(Lista.FirstOrDefault(t => t.Id == Editor?.Id));
+
+    [RelayCommand]
     private async Task Salvar()
     {
         if (Editor is null) return;
@@ -207,6 +210,7 @@ public partial class TransacaoEditorViewModel : ObservableObject
         Categoria = Categorias.FirstOrDefault(c => c.Id == original.CategoriaId);
     }
 
+    public int Id => _original.Id;
     public bool Novo => _original.Id == 0;
     public string Titulo => Novo ? (Tipo == TipoTransacao.Receita ? "Nova receita" : "Nova despesa") : "Editar transação";
     public IReadOnlyList<OrigemLancamento> Origens { get; }

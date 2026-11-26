@@ -112,3 +112,21 @@ public sealed class NegarConverter : IValueConverter
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is not true;
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => value is not true;
 }
+
+/// <summary>
+/// Expõe o DataContext para elementos fora da árvore visual (ex.: colunas de DataGrid),
+/// permitindo bindings como a visibilidade de uma coluna.
+/// </summary>
+public sealed class ProxyBinding : Freezable
+{
+    public static readonly DependencyProperty DadosProperty =
+        DependencyProperty.Register(nameof(Dados), typeof(object), typeof(ProxyBinding));
+
+    public object? Dados
+    {
+        get => GetValue(DadosProperty);
+        set => SetValue(DadosProperty, value);
+    }
+
+    protected override Freezable CreateInstanceCore() => new ProxyBinding();
+}

@@ -66,6 +66,43 @@ internal static class CapturaTelas
         main.NavegarPara<CategoriasViewModel>();
         await Capturar("15-categorias");
 
+        // Painéis de edição numa janela baixa (como em notebooks): os botões precisam continuar visíveis.
+        janela.WindowState = WindowState.Normal;
+        janela.Width = 1365;
+        janela.Height = 760;
+
+        var contas = servicos.GetRequiredService<ContasViewModel>();
+        main.NavegarPara<ContasViewModel>();
+        await Task.Delay(800);
+        contas.NovaCommand.Execute(null);
+        await Capturar("20-editor-conta-nova");
+        contas.EditarCommand.Execute(contas.Contas.FirstOrDefault());
+        await Capturar("21-editor-conta-existente");
+        contas.CancelarCommand.Execute(null);
+
+        var transacoes = servicos.GetRequiredService<TransacoesViewModel>();
+        main.NavegarPara<TransacoesViewModel>();
+        await Task.Delay(800);
+        transacoes.NovaCommand.Execute("Despesa");
+        await Capturar("22-editor-transacao-nova");
+        transacoes.EditarCommand.Execute(transacoes.Lista.FirstOrDefault());
+        await Capturar("23-editor-transacao-existente");
+        transacoes.CancelarCommand.Execute(null);
+
+        var cartoes = servicos.GetRequiredService<CartoesViewModel>();
+        main.NavegarPara<CartoesViewModel>();
+        await Task.Delay(800);
+        cartoes.NovoCommand.Execute(null);
+        await Capturar("24-editor-cartao-novo");
+        cartoes.CancelarCommand.Execute(null);
+
+        var categorias = servicos.GetRequiredService<CategoriasViewModel>();
+        main.NavegarPara<CategoriasViewModel>();
+        await Task.Delay(800);
+        categorias.EditarCommand.Execute(categorias.Despesas.FirstOrDefault());
+        await Capturar("25-editor-categoria-existente");
+        categorias.CancelarCommand.Execute(null);
+
         Application.Current.Shutdown();
     }
 
