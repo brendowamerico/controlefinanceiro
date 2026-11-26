@@ -4,8 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:vm="clr-namespace:ControleFinanceiro.App.ViewModels"
                  Title="Controle Financeiro"
-                 Width="1360" Height="860" MinWidth="1100" MinHeight="680"
-                 WindowStartupLocation="CenterScreen"
+                 Width="1360" Height="800"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
                  WindowCornerPreference="Round">

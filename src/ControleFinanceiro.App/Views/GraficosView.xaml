@@ -4,7 +4,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel>
+        <StackPanel Margin="0,0,14,0">
             <DockPanel Margin="0,0,0,20">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,52,0">
                     <ComboBox ItemsSource="{Binding Periodos}" SelectedItem="{Binding Meses}" Width="130" Margin="0,0,12,0">
@@ -68,7 +68,7 @@
                 <Border Grid.Column="1" Style="{StaticResource Painel}" Margin="8,0,0,0">
                     <StackPanel>
                         <TextBlock Text="Evolução do saldo (fim de cada mês)" Style="{StaticResource TituloSecao}" />
-                        <lvc:CartesianChart Height="300" Series="{Binding SeriesSaldo}" XAxes="{Binding EixoMeses}" YAxes="{Binding EixoValores}" />
+                        <lvc:CartesianChart Height="300" Series="{Binding SeriesSaldo}" XAxes="{Binding EixoMeses}" YAxes="{Binding EixoSaldo}" />
                     </StackPanel>
                 </Border>
             </Grid>

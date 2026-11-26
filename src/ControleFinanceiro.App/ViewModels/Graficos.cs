@@ -91,10 +91,14 @@ public static class Graficos
         },
     ];
 
-    public static Axis[] EixoValores() =>
+    /// <param name="iniciarEmZero">Receitas/despesas nunca são negativas; o saldo pode ser.</param>
+    public static Axis[] EixoValores(bool iniciarEmZero = true) =>
     [
         new Axis
         {
+            // Sem dados, o eixo iria de -1 a 1 e os rótulos arredondados se repetiriam ("R$ 0", "-R$ 0").
+            MinLimit = iniciarEmZero ? 0 : null,
+            MinStep = 1,
             Labeler = Moeda,
             LabelsPaint = new SolidColorPaint(CorTexto),
             TextSize = 12,

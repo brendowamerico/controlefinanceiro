@@ -25,6 +25,7 @@ public partial class GraficosViewModel(INotificacao notificacao, IRelatorioServi
     [ObservableProperty] private ISeries[] _seriesReceitas = [];
     [ObservableProperty] private Axis[] _eixoMeses = [];
     [ObservableProperty] private Axis[] _eixoValores = Graficos.EixoValores();
+    [ObservableProperty] private Axis[] _eixoSaldo = Graficos.EixoValores(iniciarEmZero: false);
     [ObservableProperty] private IReadOnlyList<ItemRanking> _rankingDespesas = [];
     [ObservableProperty] private decimal _totalReceitas;
     [ObservableProperty] private decimal _totalDespesas;
