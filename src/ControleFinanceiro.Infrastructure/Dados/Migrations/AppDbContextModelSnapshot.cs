@@ -261,6 +261,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("SubcategoriaId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("TransacaoCorrespondenteId")
                         .HasColumnType("INTEGER");
 
@@ -276,7 +279,39 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
 
                     b.HasIndex("ImportacaoId");
 
+                    b.HasIndex("SubcategoriaId");
+
                     b.ToTable("ItensImportacao");
+                });
+
+            modelBuilder.Entity("ControleFinanceiro.Core.Entities.Subcategoria", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CategoriaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PalavrasChave")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoriaId", "Nome")
+                        .IsUnique();
+
+                    b.ToTable("Subcategorias");
                 });
 
             modelBuilder.Entity("ControleFinanceiro.Core.Entities.Transacao", b =>
@@ -335,6 +370,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int>("Situacao")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("SubcategoriaId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Tipo")
                         .HasColumnType("INTEGER");
 
@@ -349,6 +387,8 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.HasIndex("CategoriaId");
 
                     b.HasIndex("Data");
+
+                    b.HasIndex("SubcategoriaId");
 
                     b.HasIndex("CartaoCreditoId", "MesFatura");
 
@@ -391,9 +431,27 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("ControleFinanceiro.Core.Entities.Subcategoria", "Subcategoria")
+                        .WithMany()
+                        .HasForeignKey("SubcategoriaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Categoria");
 
                     b.Navigation("Importacao");
+
+                    b.Navigation("Subcategoria");
+                });
+
+            modelBuilder.Entity("ControleFinanceiro.Core.Entities.Subcategoria", b =>
+                {
+                    b.HasOne("ControleFinanceiro.Core.Entities.Categoria", "Categoria")
+                        .WithMany("Subcategorias")
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Categoria");
                 });
 
             modelBuilder.Entity("ControleFinanceiro.Core.Entities.Transacao", b =>
@@ -413,16 +471,28 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                         .HasForeignKey("ContaId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("ControleFinanceiro.Core.Entities.Subcategoria", "Subcategoria")
+                        .WithMany()
+                        .HasForeignKey("SubcategoriaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("CartaoCredito");
 
                     b.Navigation("Categoria");
 
                     b.Navigation("Conta");
+
+                    b.Navigation("Subcategoria");
                 });
 
             modelBuilder.Entity("ControleFinanceiro.Core.Entities.CartaoCredito", b =>
                 {
                     b.Navigation("Transacoes");
+                });
+
+            modelBuilder.Entity("ControleFinanceiro.Core.Entities.Categoria", b =>
+                {
+                    b.Navigation("Subcategorias");
                 });
 
             modelBuilder.Entity("ControleFinanceiro.Core.Entities.Conta", b =>

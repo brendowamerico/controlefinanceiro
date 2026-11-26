@@ -343,7 +343,7 @@
                 <DataGrid Style="{StaticResource Grade}" ItemsSource="{Binding ItensView}" IsReadOnly="True" RowHeight="46"
                           VirtualizingPanel.IsVirtualizing="True" EnableRowVirtualization="True">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Width="56">
+                        <DataGridTemplateColumn Width="44" MinWidth="44">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <CheckBox IsChecked="{Binding Selecionado, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Editavel}"
@@ -351,8 +351,17 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Data" Width="92" Binding="{Binding Data, StringFormat=dd/MM/yyyy}" ElementStyle="{StaticResource CelulaTexto}" />
-                        <DataGridTemplateColumn Header="Descrição" Width="*">
+                        <DataGridTemplateColumn Header="Data / Docto." Width="100" MinWidth="100">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Data, StringFormat=dd/MM/yyyy}" />
+                                        <TextBlock Text="{Binding Documento}" Style="{StaticResource Rotulo}" FontSize="11" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Descrição" Width="*" MinWidth="160">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <ui:TextBox Text="{Binding Descricao, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Editavel}"
@@ -360,8 +369,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Docto." Width="86" Binding="{Binding Documento}" ElementStyle="{StaticResource CelulaTexto}" />
-                        <DataGridTemplateColumn Header="Valor" Width="116">
+                        <DataGridTemplateColumn Header="Valor" Width="108" MinWidth="108">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Valor, StringFormat=C}" Style="{StaticResource CelulaDireita}" FontWeight="SemiBold"
@@ -369,7 +377,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Saldo" Width="110">
+                        <DataGridTemplateColumn Header="Saldo" Width="104" MinWidth="104">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding SaldoApos, StringFormat=C}" Style="{StaticResource CelulaDireita}"
@@ -377,15 +385,29 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Categoria" Width="200">
+                        <DataGridTemplateColumn Header="Categoria" Width="170" MinWidth="150">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <ComboBox ItemsSource="{Binding Categorias}" SelectedItem="{Binding Categoria, UpdateSourceTrigger=PropertyChanged}"
-                                              DisplayMemberPath="Nome" IsEnabled="{Binding Editavel}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                              DisplayMemberPath="Nome" IsEnabled="{Binding Editavel}" VerticalAlignment="Center" Margin="0,0,6,0" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Situação" Width="112">
+                        <DataGridTemplateColumn Header="Subcategoria" Width="160" MinWidth="140">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Grid VerticalAlignment="Center" Margin="0,0,6,0">
+                                        <ComboBox ItemsSource="{Binding Subcategorias}" SelectedItem="{Binding Subcategoria, UpdateSourceTrigger=PropertyChanged}"
+                                                  DisplayMemberPath="Nome" IsEnabled="{Binding Editavel}"
+                                                  Visibility="{Binding TemSubcategorias, Converter={StaticResource VisivelSe}}" />
+                                        <TextBlock Text="—" Style="{StaticResource Rotulo}" Margin="10,0,0,0"
+                                                   ToolTip="Esta categoria não tem subcategorias. Cadastre em Categorias."
+                                                   Visibility="{Binding TemSubcategorias, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Situação" Width="104" MinWidth="104">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource EtiquetaItem}" ToolTip="{Binding Dica}">
@@ -394,7 +416,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Width="48">
+                        <DataGridTemplateColumn Width="44" MinWidth="44">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <ui:Button Icon="{ui:SymbolIcon Checkmark24}" Appearance="Transparent" Padding="5" ToolTip="Aprovar este lançamento"

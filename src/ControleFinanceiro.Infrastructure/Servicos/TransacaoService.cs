@@ -15,6 +15,7 @@ public sealed class TransacaoService(IDbContextFactory<AppDbContext> fabrica) : 
 
         var query = db.Transacoes.AsNoTracking()
             .Include(t => t.Categoria)
+            .Include(t => t.Subcategoria)
             .Include(t => t.Conta)
             .Include(t => t.CartaoCredito)
             .Where(t => t.Data >= filtro.Inicio && t.Data <= filtro.Fim);
@@ -38,6 +39,7 @@ public sealed class TransacaoService(IDbContextFactory<AppDbContext> fabrica) : 
         await using var db = await fabrica.CreateDbContextAsync();
         return await db.Transacoes.AsNoTracking()
             .Include(t => t.Categoria)
+            .Include(t => t.Subcategoria)
             .Include(t => t.Conta)
             .Include(t => t.CartaoCredito)
             .OrderByDescending(t => t.Data).ThenByDescending(t => t.Id)
@@ -52,6 +54,12 @@ public sealed class TransacaoService(IDbContextFactory<AppDbContext> fabrica) : 
         await using var db = await fabrica.CreateDbContextAsync();
         transacao.Descricao = transacao.Descricao.Trim();
         transacao.Categoria = null;
+        transacao.Subcategoria = null;
+
+        // A subcategoria precisa pertencer à categoria escolhida.
+        if (transacao.SubcategoriaId is { } subcategoriaId &&
+            !await db.Subcategorias.AnyAsync(s => s.Id == subcategoriaId && s.CategoriaId == transacao.CategoriaId))
+            transacao.SubcategoriaId = null;
         transacao.Conta = null;
         transacao.CartaoCredito = null;
 
@@ -140,6 +148,7 @@ public sealed class TransacaoService(IDbContextFactory<AppDbContext> fabrica) : 
                 Tipo = modelo.Tipo,
                 Situacao = modelo.Situacao,
                 CategoriaId = modelo.CategoriaId,
+                SubcategoriaId = modelo.SubcategoriaId,
                 CartaoCreditoId = cartao.Id,
                 MesFatura = cartao.CalcularMesFatura(modelo.Data).AddMonths(i),
                 Parcela = i + 1,

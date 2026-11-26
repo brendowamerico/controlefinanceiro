@@ -4,34 +4,38 @@ using ControleFinanceiro.Core.Util;
 
 namespace ControleFinanceiro.Core.Servicos;
 
+/// <summary>Categoria (e, quando houver, subcategoria) sugerida para um lançamento.</summary>
+public sealed record SugestaoCategoria(int CategoriaId, int? SubcategoriaId);
+
 /// <summary>
-/// Sugere a categoria de um lançamento a partir das palavras-chave das categorias.
-/// Quando mais de um termo combina, vence o mais longo (mais específico).
+/// Sugere a categoria/subcategoria de um lançamento a partir das palavras-chave cadastradas.
+/// Quando mais de um termo combina, vence o mais longo (mais específico); em caso de empate,
+/// o termo de subcategoria tem prioridade sobre o da categoria.
 /// </summary>
 public sealed class Categorizador
 {
-    private readonly IReadOnlyList<(int CategoriaId, TipoTransacao Tipo, string Termo)> _termos;
+    private sealed record Termo(int CategoriaId, int? SubcategoriaId, TipoTransacao Tipo, string Texto);
 
+    private readonly IReadOnlyList<Termo> _termos;
+
+    /// <param name="categorias">Categorias com <see cref="Categoria.Subcategorias"/> carregadas.</param>
     public Categorizador(IEnumerable<Categoria> categorias)
     {
         _termos = categorias
-            .SelectMany(c => SepararTermos(c.PalavrasChave).Select(t => (c.Id, c.Tipo, t)))
-            .OrderByDescending(t => t.Item3.Length)
+            .SelectMany(c => SepararTermos(c.PalavrasChave).Select(t => new Termo(c.Id, null, c.Tipo, t))
+                .Concat(c.Subcategorias.SelectMany(s => SepararTermos(s.PalavrasChave).Select(t => new Termo(c.Id, s.Id, c.Tipo, t)))))
+            .OrderByDescending(t => t.Texto.Length)
+            .ThenByDescending(t => t.SubcategoriaId.HasValue)
             .ToList();
     }
 
-    public int? Sugerir(string descricao, TipoTransacao tipo)
+    public SugestaoCategoria? Sugerir(string descricao, TipoTransacao tipo)
     {
         var texto = Texto.Normalizar(descricao);
         if (texto.Length == 0) return null;
 
-        foreach (var (categoriaId, tipoCategoria, termo) in _termos)
-        {
-            if (tipoCategoria == tipo && texto.Contains(termo, StringComparison.Ordinal))
-                return categoriaId;
-        }
-
-        return null;
+        var termo = _termos.FirstOrDefault(t => t.Tipo == tipo && texto.Contains(t.Texto, StringComparison.Ordinal));
+        return termo is null ? null : new SugestaoCategoria(termo.CategoriaId, termo.SubcategoriaId);
     }
 
     public static IEnumerable<string> SepararTermos(string? palavrasChave) =>

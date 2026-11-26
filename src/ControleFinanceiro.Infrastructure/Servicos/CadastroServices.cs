@@ -77,6 +77,7 @@ public sealed class CategoriaService(IDbContextFactory<AppDbContext> fabrica) : 
     {
         await using var db = await fabrica.CreateDbContextAsync();
         return await db.Categorias.AsNoTracking()
+            .Include(c => c.Subcategorias.OrderBy(s => s.Nome))
             .Where(c => tipo == null || c.Tipo == tipo)
             .OrderBy(c => c.Tipo).ThenBy(c => c.Nome)
             .ToListAsync();
@@ -105,6 +106,32 @@ public sealed class CategoriaService(IDbContextFactory<AppDbContext> fabrica) : 
         // Transações e itens de importação ficam "sem categoria" (FK com SET NULL).
         db.Categorias.Remove(categoria);
         await db.SaveChangesAsync();
+    }
+
+    public async Task SalvarSubcategoriaAsync(Subcategoria subcategoria)
+    {
+        if (string.IsNullOrWhiteSpace(subcategoria.Nome)) throw new RegraNegocioException("Informe o nome da subcategoria.");
+
+        await using var db = await fabrica.CreateDbContextAsync();
+        var categoria = await db.Categorias.AsNoTracking().FirstOrDefaultAsync(c => c.Id == subcategoria.CategoriaId)
+                        ?? throw new RegraNegocioException("Salve a categoria antes de adicionar subcategorias.");
+        if (categoria.Sistema) throw new RegraNegocioException("Categorias do sistema não possuem subcategorias.");
+
+        subcategoria.Nome = subcategoria.Nome.Trim();
+        if (await db.Subcategorias.AnyAsync(s => s.Id != subcategoria.Id && s.CategoriaId == subcategoria.CategoriaId && s.Nome == subcategoria.Nome))
+            throw new RegraNegocioException($"A categoria \"{categoria.Nome}\" já possui a subcategoria \"{subcategoria.Nome}\".");
+
+        subcategoria.Categoria = null;
+        db.Entry(subcategoria).State = subcategoria.Id == 0 ? EntityState.Added : EntityState.Modified;
+        await db.SaveChangesAsync();
+    }
+
+    public async Task ExcluirSubcategoriaAsync(int id)
+    {
+        await using var db = await fabrica.CreateDbContextAsync();
+
+        // Transações e itens de importação mantêm a categoria e ficam sem subcategoria (FK com SET NULL).
+        await db.Subcategorias.Where(s => s.Id == id).ExecuteDeleteAsync();
     }
 }
 
@@ -157,6 +184,7 @@ public sealed class CartaoService(IDbContextFactory<AppDbContext> fabrica) : ICa
         await using var db = await fabrica.CreateDbContextAsync();
         return await db.Transacoes.AsNoTracking()
             .Include(t => t.Categoria)
+            .Include(t => t.Subcategoria)
             .Where(t => t.CartaoCreditoId == cartaoId && t.MesFatura == mesReferencia)
             .OrderBy(t => t.Data).ThenBy(t => t.Id)
             .ToListAsync();

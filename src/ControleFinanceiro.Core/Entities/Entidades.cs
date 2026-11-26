@@ -39,6 +39,21 @@ public class Categoria : Entidade
     /// <summary>Categorias de sistema (ex.: pagamento de fatura) não podem ser excluídas.</summary>
     public bool Sistema { get; set; }
 
+    public ICollection<Subcategoria> Subcategorias { get; set; } = new List<Subcategoria>();
+
+    public override string ToString() => Nome;
+}
+
+/// <summary>Detalhamento opcional de uma categoria (ex.: Moradia → Energia, Água, Aluguel).</summary>
+public class Subcategoria : Entidade
+{
+    public int CategoriaId { get; set; }
+    public Categoria? Categoria { get; set; }
+    public string Nome { get; set; } = string.Empty;
+
+    /// <summary>Termos separados por ";" — mais específicos que os da categoria, têm prioridade na sugestão.</summary>
+    public string PalavrasChave { get; set; } = string.Empty;
+
     public override string ToString() => Nome;
 }
 
@@ -88,6 +103,9 @@ public class Transacao : Entidade
 
     public int? CategoriaId { get; set; }
     public Categoria? Categoria { get; set; }
+
+    public int? SubcategoriaId { get; set; }
+    public Subcategoria? Subcategoria { get; set; }
 
     /// <summary>Conta movimentada (nulo quando a transação é de cartão de crédito).</summary>
     public int? ContaId { get; set; }
@@ -162,6 +180,9 @@ public class ItemImportacao : Entidade
 
     public int? CategoriaId { get; set; }
     public Categoria? Categoria { get; set; }
+
+    public int? SubcategoriaId { get; set; }
+    public Subcategoria? Subcategoria { get; set; }
 
     public StatusItemImportacao Status { get; set; } = StatusItemImportacao.Pendente;
 

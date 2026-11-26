@@ -22,7 +22,23 @@
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Nome}" FontSize="14" />
                         <TextBlock Text="{Binding PalavrasChave}" Style="{StaticResource Rotulo}" TextTrimming="CharacterEllipsis"
-                                   ToolTip="{Binding PalavrasChave}" />
+                                   ToolTip="{Binding PalavrasChave}"
+                                   Visibility="{Binding PalavrasChave, Converter={StaticResource VisivelSe}}" />
+                        <ItemsControl ItemsSource="{Binding Subcategorias}" Margin="0,4,0,0"
+                                      Visibility="{Binding Subcategorias, Converter={StaticResource VisivelSe}}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="9" Padding="7,1" Margin="0,2,4,0"
+                                            Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                            BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                                        <TextBlock Text="{Binding Nome}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -79,6 +95,72 @@
                             Background="{Binding EmEdicao.Cor, Converter={StaticResource HexParaBrush}}" />
                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SeletorCor}" />
                 </DockPanel>
+
+                <!-- Subcategorias -->
+                <Separator Margin="0,14,0,12" />
+                <TextBlock Text="Subcategorias" FontSize="14" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding AvisoSubcategorias}" Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Visibility="{Binding AvisoSubcategorias, Converter={StaticResource VisivelSe}}" />
+
+                <StackPanel Visibility="{Binding PermiteSubcategorias, Converter={StaticResource VisivelSe}}">
+                    <TextBlock Text="Nenhuma subcategoria cadastrada." Style="{StaticResource Rotulo}" Margin="0,6,0,0"
+                               Visibility="{Binding SubcategoriasEmEdicao, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+                    <ItemsControl ItemsSource="{Binding SubcategoriasEmEdicao}" Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="LinhaSub" CornerRadius="6" Padding="8,4" Background="Transparent">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <ui:Button Icon="{ui:SymbolIcon Edit24}" Appearance="Transparent" Padding="4" ToolTip="Editar subcategoria"
+                                                       Command="{Binding DataContext.EditarSubcategoriaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                       CommandParameter="{Binding}" />
+                                            <ui:Button Icon="{ui:SymbolIcon Delete24}" Appearance="Transparent" Padding="4" ToolTip="Excluir subcategoria"
+                                                       Command="{Binding DataContext.ExcluirSubcategoriaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                       CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Nome}" />
+                                            <TextBlock Text="{Binding PalavrasChave}" Style="{StaticResource Rotulo}" FontSize="11"
+                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding PalavrasChave}"
+                                                       Visibility="{Binding PalavrasChave, Converter={StaticResource VisivelSe}}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <Trigger SourceName="LinhaSub" Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="LinhaSub" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                    </Trigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border CornerRadius="8" Padding="12" Margin="0,8,0,0" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Rotulo}" Margin="0,0,0,4">
+                                <TextBlock.Text>
+                                    <PriorityBinding>
+                                        <Binding Path="SubcategoriaEditada.Nome" StringFormat="Editando “{0}”" />
+                                        <Binding Source="Nova subcategoria" />
+                                    </PriorityBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                            <ui:TextBox Text="{Binding NomeSubcategoria, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Nome (ex.: Energia)">
+                                <ui:TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding SalvarSubcategoriaCommand}" />
+                                </ui:TextBox.InputBindings>
+                            </ui:TextBox>
+                            <ui:TextBox Text="{Binding PalavrasSubcategoria, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,0"
+                                        PlaceholderText="Palavras-chave (opcional): EQUATORIAL; ENERGIA" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                                <ui:Button Content="Cancelar" Command="{Binding CancelarSubcategoriaCommand}" Margin="0,0,8,0"
+                                           Visibility="{Binding EditandoSubcategoria, Converter={StaticResource VisivelSe}}" />
+                                <ui:Button Content="{Binding TextoBotaoSubcategoria}" Icon="{ui:SymbolIcon Add24}"
+                                           Command="{Binding SalvarSubcategoriaCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
                 </StackPanel>
                 </ScrollViewer>
             </DockPanel>

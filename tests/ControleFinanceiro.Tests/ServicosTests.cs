@@ -103,6 +103,53 @@ public sealed class ServicosTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SubcategoriaESugeridaAprendidaESeguidaNaTransacao()
+    {
+        var importacoes = S<IImportacaoService>();
+        var categoriasService = S<ICategoriaService>();
+        var janeiro = new DateOnly(2026, 1, 1);
+        var arquivo = Extrato(janeiro,
+            (2, "COMPRA CARTAO VISA", "PANIFICADORA FARTURA", -20m),
+            (3, "COMPRA CARTAO VISA", "ATACADO DO ZE", -80m));
+        var conta = await importacoes.CriarContaDoExtratoAsync(arquivo.Extrato, "next");
+
+        var mercado = (await categoriasService.ListarAsync()).Single(c => c.Nome == "Mercado");
+        var padaria = mercado.Subcategorias.Single(s => s.Nome == "Padaria");
+        var acougue = mercado.Subcategorias.Single(s => s.Nome == "Açougue");
+
+        var id = await importacoes.CriarImportacaoAsync(arquivo, "a.pdf", conta.Id);
+        var itens = (await importacoes.ObterAsync(id))!.Itens.OrderBy(i => i.Ordem).ToList();
+        Assert.Equal((mercado.Id, padaria.Id), (itens[0].CategoriaId!.Value, itens[0].SubcategoriaId!.Value));
+        Assert.Null(itens[1].CategoriaId);
+
+        // O usuário classifica o segundo item como Mercado › Açougue e aprova tudo.
+        await importacoes.AplicarDecisoesAsync(id,
+        [
+            new DecisaoItem(itens[0].Id, AcaoItem.Aprovar, mercado.Id, itens[0].Descricao, padaria.Id),
+            new DecisaoItem(itens[1].Id, AcaoItem.Aprovar, mercado.Id, itens[1].Descricao, acougue.Id),
+        ]);
+
+        var transacoes = await S<ITransacaoService>().ListarAsync(new FiltroTransacoes(janeiro, janeiro.AddMonths(1)));
+        Assert.Equal(acougue.Id, transacoes.Single(t => t.Valor == 80m).SubcategoriaId);
+        Assert.Equal("Açougue", transacoes.Single(t => t.Valor == 80m).Subcategoria?.Nome);
+
+        // O estabelecimento foi aprendido na subcategoria, não na categoria.
+        var mercadoDepois = (await categoriasService.ListarAsync()).Single(c => c.Id == mercado.Id);
+        Assert.Contains("ATACADO DO ZE", mercadoDepois.Subcategorias.Single(s => s.Id == acougue.Id).PalavrasChave);
+        Assert.DoesNotContain("ATACADO DO ZE", mercadoDepois.PalavrasChave);
+
+        // Excluir a subcategoria mantém a categoria na transação.
+        await categoriasService.ExcluirSubcategoriaAsync(acougue.Id);
+        var depois = (await S<ITransacaoService>().ListarAsync(new FiltroTransacoes(janeiro, janeiro.AddMonths(1)))).Single(t => t.Valor == 80m);
+        Assert.Equal(mercado.Id, depois.CategoriaId);
+        Assert.Null(depois.SubcategoriaId);
+
+        // Nome repetido na mesma categoria é bloqueado.
+        await Assert.ThrowsAsync<RegraNegocioException>(() =>
+            categoriasService.SalvarSubcategoriaAsync(new Subcategoria { CategoriaId = mercado.Id, Nome = "Padaria" }));
+    }
+
+    [Fact]
     public async Task LancamentosJaImportadosVemMarcadosComoDuplicados()
     {
         var importacoes = S<IImportacaoService>();

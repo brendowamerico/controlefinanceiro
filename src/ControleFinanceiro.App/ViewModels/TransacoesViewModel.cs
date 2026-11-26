@@ -208,6 +208,7 @@ public partial class TransacaoEditorViewModel : ObservableObject
                   ?? origens.FirstOrDefault();
         AtualizarCategorias();
         Categoria = Categorias.FirstOrDefault(c => c.Id == original.CategoriaId);
+        Subcategoria = Subcategorias.FirstOrDefault(s => s.Id == original.SubcategoriaId);
     }
 
     public int Id => _original.Id;
@@ -222,7 +223,20 @@ public partial class TransacaoEditorViewModel : ObservableObject
     [ObservableProperty] private bool _pendente;
     [ObservableProperty] private int _parcelas = 1;
     [ObservableProperty] private IReadOnlyList<Categoria> _categorias = [];
-    [ObservableProperty] private Categoria? _categoria;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Subcategorias), nameof(TemSubcategorias))]
+    private Categoria? _categoria;
+
+    [ObservableProperty] private Subcategoria? _subcategoria;
+
+    public IReadOnlyList<Subcategoria> Subcategorias => Categoria?.Subcategorias.ToList() ?? [];
+    public bool TemSubcategorias => Subcategorias.Count > 0;
+
+    partial void OnCategoriaChanged(Categoria? value)
+    {
+        if (Subcategoria is not null && Subcategoria.CategoriaId != value?.Id)
+            Subcategoria = null;
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Titulo), nameof(EhReceita))]
@@ -269,6 +283,7 @@ public partial class TransacaoEditorViewModel : ObservableObject
                 : Pendente ? SituacaoTransacao.Pendente
                 : _original.Situacao == SituacaoTransacao.Conciliada ? SituacaoTransacao.Conciliada : SituacaoTransacao.Efetivada,
             CategoriaId = Categoria?.Id,
+            SubcategoriaId = Subcategoria?.Id,
             ContaId = Origem?.ContaId,
             CartaoCreditoId = Origem?.CartaoId,
             Parcela = _original.Parcela,

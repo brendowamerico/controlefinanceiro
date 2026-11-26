@@ -28,8 +28,8 @@ public static class InicializadorBanco
         Categoria R(string nome, string cor, string palavras) =>
             new() { Nome = nome, Tipo = TipoTransacao.Receita, Cor = cor, PalavrasChave = palavras };
 
-        return
-        [
+        var categorias = new List<Categoria>
+        {
             D("Mercado", "#16A34A", "SUPERMERCADO; MERCADO; ATACADAO; ASSAI; ACOUGUE; HORTIFRUTI; PANIFICADORA; PADARIA; PAES; DISTRIBUIDOR"),
             D("Restaurantes e Lanches", "#F97316", "RESTAURANTE; LANCHONETE; LANCHES; ESPETINHO; CHURRASC; COXINHA; PIZZA; IFOOD; BURGER; JANTINHA; SORVETERIA"),
             D("Transporte", "#0EA5E9", "POSTO; AUTO POSTO; COMBUSTIVEL; UBER; ESTACIONAMENTO; PEDAGIO"),
@@ -50,6 +50,36 @@ public static class InicializadorBanco
             R("Rendimentos", "#8B5CF6", "RENDIMENTO; RESGATE; INVEST FACIL; RESG.AUTOM"),
             R("Vendas e Serviços", "#F59E0B", string.Empty),
             R("Outras Receitas", "#94A3B8", "ESTORNO; DEVOLUCAO"),
-        ];
+        };
+
+        foreach (var (nomeCategoria, nome, palavras) in SubcategoriasPadrao)
+            categorias.First(c => c.Tipo == TipoTransacao.Despesa && c.Nome == nomeCategoria)
+                .Subcategorias.Add(new Subcategoria { Nome = nome, PalavrasChave = palavras });
+
+        return categorias;
     }
+
+    /// <summary>Subcategorias iniciais (categoria de despesa, nome, palavras-chave).</summary>
+    public static readonly IReadOnlyList<(string Categoria, string Nome, string PalavrasChave)> SubcategoriasPadrao =
+    [
+        ("Mercado", "Supermercado", "SUPERMERCADO; MERCADO; ATACADAO; ASSAI"),
+        ("Mercado", "Padaria", "PANIFICADORA; PADARIA; PAES"),
+        ("Mercado", "Açougue", "ACOUGUE"),
+        ("Mercado", "Hortifruti", "HORTIFRUTI"),
+        ("Restaurantes e Lanches", "Restaurantes", "RESTAURANTE; CHURRASC; ESPETINHO; JANTINHA"),
+        ("Restaurantes e Lanches", "Lanches", "LANCHONETE; LANCHES; COXINHA; BURGER; PIZZA; SORVETERIA"),
+        ("Restaurantes e Lanches", "Delivery", "IFOOD"),
+        ("Transporte", "Combustível", "POSTO; AUTO POSTO; COMBUSTIVEL"),
+        ("Transporte", "Aplicativos", "UBER"),
+        ("Transporte", "Estacionamento e Pedágio", "ESTACIONAMENTO; PEDAGIO"),
+        ("Moradia", "Aluguel", "ALUGUEL"),
+        ("Moradia", "Condomínio", "CONDOMINIO"),
+        ("Moradia", "Energia", "EQUATORIAL; ENERGIA"),
+        ("Moradia", "Água", "SANEAMENTO"),
+        ("Moradia", "Manutenção", "MATERIAIS DE CON; MATERIAL DE CONSTRUCAO"),
+        ("Internet e Telefone", "Internet", "INTERNET"),
+        ("Internet e Telefone", "Celular", "CLARO; VIVO; TIM CELULAR"),
+        ("Saúde", "Farmácia", "DROGARIA; FARMACIA; DROGASIL"),
+        ("Saúde", "Consultas e Exames", "HOSPITAL; CLINICA; LABORATORIO"),
+    ];
 }

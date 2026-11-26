@@ -280,7 +280,8 @@ public partial class ImportacoesViewModel(
                     ? acao
                     : i.Status == StatusItemImportacao.Ignorado ? AcaoItem.Ignorar : AcaoItem.Manter,
                 i.Categoria?.Id,
-                i.Descricao))
+                i.Descricao,
+                i.Subcategoria?.Id))
             .ToList();
 
         ResultadoAprovacao? resultado = null;
@@ -351,6 +352,7 @@ public partial class ItemConferenciaViewModel : ObservableObject
         Correspondente = correspondente;
         Descricao = item.Descricao;
         Categoria = categorias.FirstOrDefault(c => c.Id == item.CategoriaId);
+        Subcategoria = Subcategorias.FirstOrDefault(s => s.Id == item.SubcategoriaId);
     }
 
     public int Id => _item.Id;
@@ -380,5 +382,19 @@ public partial class ItemConferenciaViewModel : ObservableObject
 
     [ObservableProperty] private bool _selecionado;
     [ObservableProperty] private string _descricao = string.Empty;
-    [ObservableProperty] private Categoria? _categoria;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Subcategorias), nameof(TemSubcategorias))]
+    private Categoria? _categoria;
+
+    [ObservableProperty] private Subcategoria? _subcategoria;
+
+    /// <summary>Subcategorias da categoria escolhida (a lista muda junto com a categoria).</summary>
+    public IReadOnlyList<Subcategoria> Subcategorias => Categoria?.Subcategorias.ToList() ?? [];
+    public bool TemSubcategorias => Subcategorias.Count > 0;
+
+    partial void OnCategoriaChanged(Categoria? value)
+    {
+        if (Subcategoria is not null && Subcategoria.CategoriaId != value?.Id)
+            Subcategoria = null;
+    }
 }

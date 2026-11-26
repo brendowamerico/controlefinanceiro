@@ -140,6 +140,11 @@
                 <TextBlock Text="Categoria" Style="{StaticResource RotuloCampo}" />
                 <ComboBox ItemsSource="{Binding Categorias}" SelectedItem="{Binding Categoria}" DisplayMemberPath="Nome" />
 
+                <StackPanel Visibility="{Binding TemSubcategorias, Converter={StaticResource VisivelSe}}">
+                    <TextBlock Text="Subcategoria" Style="{StaticResource RotuloCampo}" />
+                    <ComboBox ItemsSource="{Binding Subcategorias}" SelectedItem="{Binding Subcategoria}" DisplayMemberPath="Nome" />
+                </StackPanel>
+
                 <TextBlock Text="Observação" Style="{StaticResource RotuloCampo}" />
                 <ui:TextBox Text="{Binding Observacao}" TextWrapping="Wrap" MinHeight="56" VerticalContentAlignment="Top" />
 
@@ -176,6 +181,9 @@
                                                 Background="{Binding Categoria.Cor, Converter={StaticResource HexParaBrush}, FallbackValue=#CBD5E1}" />
                                         <TextBlock Text="{Binding Categoria.Nome, FallbackValue=Sem categoria, TargetNullValue=Sem categoria}"
                                                    Style="{StaticResource CelulaTexto}" />
+                                        <TextBlock Text="{Binding Subcategoria.Nome, StringFormat=' › {0}'}" Style="{StaticResource CelulaTexto}"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   Visibility="{Binding Subcategoria, Converter={StaticResource VisivelSe}}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>

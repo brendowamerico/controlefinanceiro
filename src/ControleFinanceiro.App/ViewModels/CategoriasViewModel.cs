@@ -13,8 +13,28 @@ public partial class CategoriasViewModel(INotificacao notificacao, IDialogos dia
     [ObservableProperty] private IReadOnlyList<Categoria> _receitas = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Editando), nameof(TituloEditor), nameof(PodeExcluirEmEdicao))]
+    [NotifyPropertyChangedFor(nameof(Editando), nameof(TituloEditor), nameof(PodeExcluirEmEdicao), nameof(PermiteSubcategorias), nameof(AvisoSubcategorias))]
     private Categoria? _emEdicao;
+
+    // ---------- Subcategorias da categoria em edição ----------
+    [ObservableProperty] private IReadOnlyList<Subcategoria> _subcategoriasEmEdicao = [];
+    [ObservableProperty] private string _nomeSubcategoria = string.Empty;
+    [ObservableProperty] private string _palavrasSubcategoria = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoBotaoSubcategoria), nameof(EditandoSubcategoria))]
+    private Subcategoria? _subcategoriaEditada;
+
+    /// <summary>Subcategorias só podem ser adicionadas a categorias já salvas (e que não sejam do sistema).</summary>
+    public bool PermiteSubcategorias => EmEdicao is { Id: > 0, Sistema: false };
+    public string? AvisoSubcategorias => EmEdicao switch
+    {
+        { Sistema: true } => "Categorias do sistema não possuem subcategorias.",
+        { Id: 0 } => "Salve a categoria para adicionar subcategorias.",
+        _ => null,
+    };
+    public bool EditandoSubcategoria => SubcategoriaEditada is not null;
+    public string TextoBotaoSubcategoria => SubcategoriaEditada is null ? "Adicionar" : "Salvar";
 
     public bool Editando => EmEdicao is not null;
     public bool PodeExcluirEmEdicao => EmEdicao is { Id: > 0, Sistema: false };
@@ -45,10 +65,17 @@ public partial class CategoriasViewModel(INotificacao notificacao, IDialogos dia
             Id = c.Id, CriadoEm = c.CriadoEm, Nome = c.Nome, Tipo = c.Tipo, Cor = c.Cor,
             PalavrasChave = c.PalavrasChave, Sistema = c.Sistema,
         };
+        SubcategoriasEmEdicao = c.Subcategorias.ToList();
+        CancelarSubcategoria();
     }
 
     [RelayCommand]
-    private void Cancelar() => EmEdicao = null;
+    private void Cancelar()
+    {
+        EmEdicao = null;
+        SubcategoriasEmEdicao = [];
+        CancelarSubcategoria();
+    }
 
     [RelayCommand]
     private Task ExcluirEmEdicao() => Excluir(Despesas.Concat(Receitas).FirstOrDefault(c => c.Id == EmEdicao?.Id));
@@ -65,11 +92,21 @@ public partial class CategoriasViewModel(INotificacao notificacao, IDialogos dia
     private async Task Salvar()
     {
         if (EmEdicao is null) return;
+        var nova = EmEdicao.Id == 0;
         if (await ExecutarAsync(() => categorias.SalvarAsync(EmEdicao)))
         {
-            Notificacao.Sucesso("Categoria salva.");
-            EmEdicao = null;
             await CarregarAsync();
+            if (nova)
+            {
+                // Categoria nova continua aberta para já receber subcategorias.
+                Notificacao.Sucesso("Categoria criada. Agora você pode adicionar subcategorias.");
+                Editar(Despesas.Concat(Receitas).FirstOrDefault(c => c.Id == EmEdicao.Id));
+            }
+            else
+            {
+                Notificacao.Sucesso("Categoria salva.");
+                Cancelar();
+            }
         }
     }
 
@@ -84,8 +121,73 @@ public partial class CategoriasViewModel(INotificacao notificacao, IDialogos dia
         if (await ExecutarAsync(() => categorias.ExcluirAsync(c.Id)))
         {
             Notificacao.Sucesso("Categoria excluída.");
-            EmEdicao = null;
+            Cancelar();
             await CarregarAsync();
         }
+    }
+
+    // ===================== Subcategorias =====================
+
+    [RelayCommand]
+    private void EditarSubcategoria(Subcategoria? subcategoria)
+    {
+        if (subcategoria is null) return;
+        SubcategoriaEditada = subcategoria;
+        NomeSubcategoria = subcategoria.Nome;
+        PalavrasSubcategoria = subcategoria.PalavrasChave;
+    }
+
+    [RelayCommand]
+    private void CancelarSubcategoria()
+    {
+        SubcategoriaEditada = null;
+        NomeSubcategoria = string.Empty;
+        PalavrasSubcategoria = string.Empty;
+    }
+
+    [RelayCommand]
+    private async Task SalvarSubcategoria()
+    {
+        if (EmEdicao is not { Id: > 0 } categoria) return;
+
+        var subcategoria = new Subcategoria
+        {
+            Id = SubcategoriaEditada?.Id ?? 0,
+            CriadoEm = SubcategoriaEditada?.CriadoEm ?? DateTime.Now,
+            CategoriaId = categoria.Id,
+            Nome = NomeSubcategoria,
+            PalavrasChave = PalavrasSubcategoria,
+        };
+
+        var editando = SubcategoriaEditada is not null;
+        if (await ExecutarAsync(() => categorias.SalvarSubcategoriaAsync(subcategoria)))
+        {
+            Notificacao.Sucesso(editando ? "Subcategoria salva." : $"Subcategoria \"{subcategoria.Nome}\" adicionada.");
+            CancelarSubcategoria();
+            await RecarregarSubcategoriasAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExcluirSubcategoria(Subcategoria? subcategoria)
+    {
+        if (subcategoria is null) return;
+        if (!await dialogos.ConfirmarAsync("Excluir subcategoria",
+                $"Deseja excluir \"{subcategoria.Nome}\"? As transações continuam na categoria, sem subcategoria.", "Excluir", destrutivo: true))
+            return;
+
+        if (await ExecutarAsync(() => categorias.ExcluirSubcategoriaAsync(subcategoria.Id)))
+        {
+            Notificacao.Sucesso("Subcategoria excluída.");
+            if (SubcategoriaEditada?.Id == subcategoria.Id) CancelarSubcategoria();
+            await RecarregarSubcategoriasAsync();
+        }
+    }
+
+    /// <summary>Atualiza as listas sem descartar o que o usuário já alterou na categoria em edição.</summary>
+    private async Task RecarregarSubcategoriasAsync()
+    {
+        await CarregarAsync();
+        SubcategoriasEmEdicao = Despesas.Concat(Receitas).FirstOrDefault(c => c.Id == EmEdicao?.Id)?.Subcategorias.ToList() ?? [];
     }
 }

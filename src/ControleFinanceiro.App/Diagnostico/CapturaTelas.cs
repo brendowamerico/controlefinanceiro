@@ -85,7 +85,7 @@ internal static class CapturaTelas
         await Task.Delay(800);
         transacoes.NovaCommand.Execute("Despesa");
         await Capturar("22-editor-transacao-nova");
-        transacoes.EditarCommand.Execute(transacoes.Lista.FirstOrDefault());
+        transacoes.EditarCommand.Execute(transacoes.Lista.FirstOrDefault(t => t.SubcategoriaId != null) ?? transacoes.Lista.FirstOrDefault());
         await Capturar("23-editor-transacao-existente");
         transacoes.CancelarCommand.Execute(null);
 
@@ -99,9 +99,34 @@ internal static class CapturaTelas
         var categorias = servicos.GetRequiredService<CategoriasViewModel>();
         main.NavegarPara<CategoriasViewModel>();
         await Task.Delay(800);
-        categorias.EditarCommand.Execute(categorias.Despesas.FirstOrDefault());
+        categorias.EditarCommand.Execute(categorias.Despesas.FirstOrDefault(c => c.Nome == "Moradia") ?? categorias.Despesas.FirstOrDefault());
         await Capturar("25-editor-categoria-existente");
         categorias.CancelarCommand.Execute(null);
+
+        // Botão pressionado em linha de lista: com o estilo corrigido não deve haver falha de associação;
+        // sem ele (estilo original do WPF-UI 4.3.0) a falha deve aparecer — prova de que o teste reproduz o problema.
+        main.NavegarPara<TransacoesViewModel>();
+        await Task.Delay(1200);
+        var relatorio = Path.Combine(pasta, "teste-botao.txt");
+        try
+        {
+            string Testar() => TesteBotaoPressionado.BotaoEditarDaGrade(janela) is { } botao
+                ? TesteBotaoPressionado.Verificar(botao)
+                : "botão de linha não encontrado";
+
+            TesteBotaoPressionado.Registrar(relatorio, "com correção", Testar());
+
+            var correcao = Application.Current.Resources.MergedDictionaries
+                .First(d => d.Source?.OriginalString.Contains("BotaoUi.xaml") == true);
+            Application.Current.Resources.MergedDictionaries.Remove(correcao);
+            await Task.Delay(800);
+            TesteBotaoPressionado.Registrar(relatorio, "sem correção (WPF-UI 4.3.0 original)", Testar());
+        }
+        catch (Exception ex)
+        {
+            // Diagnóstico nunca deve abrir diálogos: registra e segue para o encerramento.
+            TesteBotaoPressionado.Registrar(relatorio, "erro", ex.Message);
+        }
 
         Application.Current.Shutdown();
     }

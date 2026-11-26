@@ -8,6 +8,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<Conta> Contas => Set<Conta>();
     public DbSet<Categoria> Categorias => Set<Categoria>();
+    public DbSet<Subcategoria> Subcategorias => Set<Subcategoria>();
     public DbSet<CartaoCredito> Cartoes => Set<CartaoCredito>();
     public DbSet<Transacao> Transacoes => Set<Transacao>();
     public DbSet<Importacao> Importacoes => Set<Importacao>();
@@ -32,6 +33,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.Tipo, x.Nome }).IsUnique();
         });
 
+        model.Entity<Subcategoria>(e =>
+        {
+            e.Property(x => x.Nome).HasMaxLength(80).IsRequired();
+            e.Property(x => x.PalavrasChave).HasMaxLength(4000);
+            e.HasOne(x => x.Categoria).WithMany(c => c.Subcategorias).HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.CategoriaId, x.Nome }).IsUnique();
+        });
+
         model.Entity<CartaoCredito>(e =>
         {
             e.Property(x => x.Nome).HasMaxLength(80).IsRequired();
@@ -47,6 +56,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Observacao).HasMaxLength(1000);
             e.Property(x => x.ChaveImportacao).HasMaxLength(64);
             e.HasOne(x => x.Categoria).WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.Subcategoria).WithMany().HasForeignKey(x => x.SubcategoriaId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.Conta).WithMany(c => c.Transacoes).HasForeignKey(x => x.ContaId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.CartaoCredito).WithMany(c => c.Transacoes).HasForeignKey(x => x.CartaoCreditoId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => x.Data);
@@ -75,6 +85,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Documento).HasMaxLength(60);
             e.Property(x => x.Chave).HasMaxLength(64);
             e.HasOne(x => x.Categoria).WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.Subcategoria).WithMany().HasForeignKey(x => x.SubcategoriaId).OnDelete(DeleteBehavior.SetNull);
             e.Ignore(x => x.Tipo);
         });
     }

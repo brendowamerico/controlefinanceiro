@@ -187,7 +187,15 @@ public class CategorizadorTests
 {
     private static readonly Categoria[] Categorias =
     [
-        new() { Id = 1, Nome = "Mercado", Tipo = TipoTransacao.Despesa, PalavrasChave = "SUPERMERCADO; MERCADO" },
+        new()
+        {
+            Id = 1, Nome = "Mercado", Tipo = TipoTransacao.Despesa, PalavrasChave = "SUPERMERCADO; MERCADO",
+            Subcategorias =
+            [
+                new Subcategoria { Id = 10, CategoriaId = 1, Nome = "Padaria", PalavrasChave = "PANIFICADORA" },
+                new Subcategoria { Id = 11, CategoriaId = 1, Nome = "Supermercado", PalavrasChave = "SUPERMERCADO" },
+            ],
+        },
         new() { Id = 2, Nome = "Transferências", Tipo = TipoTransacao.Despesa, PalavrasChave = "PIX ENVIADO" },
         new() { Id = 3, Nome = "Aluguel", Tipo = TipoTransacao.Despesa, PalavrasChave = "PIX ENVIADO - FULANA" },
         new() { Id = 4, Nome = "Transf. recebidas", Tipo = TipoTransacao.Receita, PalavrasChave = "PIX RECEBIDO" },
@@ -201,7 +209,17 @@ public class CategorizadorTests
     [InlineData("PIX RECEBIDO - Empresa", TipoTransacao.Despesa, null)] // respeita o tipo
     [InlineData("Supermercádo acentuado", TipoTransacao.Despesa, 1)]
     public void SugereCategoria(string descricao, TipoTransacao tipo, int? esperado) =>
-        Assert.Equal(esperado, new Categorizador(Categorias).Sugerir(descricao, tipo));
+        Assert.Equal(esperado, new Categorizador(Categorias).Sugerir(descricao, tipo)?.CategoriaId);
+
+    [Theory]
+    [InlineData("COMPRA CARTAO VISA - PANIFICADORA FARTURA", 1, 10)]  // só a subcategoria tem o termo
+    [InlineData("COMPRA CARTAO VISA - OFERTAO SUPERMERCADO", 1, 11)] // empate de tamanho: subcategoria vence
+    [InlineData("COMPRA CARTAO VISA - MERCADO JOSIAS", 1, null)]      // só a categoria tem o termo
+    public void SugereSubcategoria(string descricao, int categoria, int? subcategoria)
+    {
+        var sugestao = new Categorizador(Categorias).Sugerir(descricao, TipoTransacao.Despesa);
+        Assert.Equal(new SugestaoCategoria(categoria, subcategoria), sugestao);
+    }
 
     [Fact]
     public void AdicionarTermoNaoDuplica()

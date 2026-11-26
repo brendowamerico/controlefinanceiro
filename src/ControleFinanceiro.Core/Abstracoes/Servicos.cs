@@ -52,9 +52,12 @@ public interface IContaService
 
 public interface ICategoriaService
 {
+    /// <summary>Lista as categorias com as subcategorias carregadas (ordenadas por nome).</summary>
     Task<IReadOnlyList<Categoria>> ListarAsync(TipoTransacao? tipo = null);
     Task SalvarAsync(Categoria categoria);
     Task ExcluirAsync(int id);
+    Task SalvarSubcategoriaAsync(Subcategoria subcategoria);
+    Task ExcluirSubcategoriaAsync(int id);
 }
 
 public interface ICartaoService
@@ -93,7 +96,7 @@ public sealed record ArquivoLido(ExtratoImportado Extrato, FormatoImportacao For
 
 public enum AcaoItem { Manter, Aprovar, Ignorar }
 
-public sealed record DecisaoItem(int ItemId, AcaoItem Acao, int? CategoriaId, string Descricao);
+public sealed record DecisaoItem(int ItemId, AcaoItem Acao, int? CategoriaId, string Descricao, int? SubcategoriaId = null);
 
 public sealed record ResultadoAprovacao(int Criadas, int Conciliadas, int Ignoradas, bool ImportacaoConcluida);
 

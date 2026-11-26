@@ -105,7 +105,7 @@ public sealed class ImportacaoService(
         if (existente is not null)
             throw new RegraNegocioException($"Este período ({inicio:dd/MM/yyyy} a {fim:dd/MM/yyyy}) já foi importado para esta conta. Abra a importação existente no histórico.");
 
-        var categorizador = new Categorizador(await db.Categorias.AsNoTracking().ToListAsync());
+        var categorizador = new Categorizador(await db.Categorias.AsNoTracking().Include(c => c.Subcategorias).ToListAsync());
 
         var chavesExistentes = (await db.Transacoes.AsNoTracking()
                 .Where(t => t.ContaId == contaId && t.ChaveImportacao != null)
@@ -151,6 +151,11 @@ public sealed class ImportacaoService(
 
             if (correspondente is not null) pendentesUsadas.Add(correspondente.Id);
 
+            // Lançamento manual correspondente já tem categoria definida pelo usuário: ela prevalece sobre a sugestão.
+            var sugestao = correspondente?.CategoriaId is { } categoriaManual
+                ? new SugestaoCategoria(categoriaManual, correspondente.SubcategoriaId)
+                : categorizador.Sugerir(lancamento.Descricao, tipo);
+
             importacao.Itens.Add(new ItemImportacao
             {
                 Ordem = ++ordem,
@@ -162,7 +167,8 @@ public sealed class ImportacaoService(
                 Valor = lancamento.Valor,
                 SaldoApos = lancamento.Saldo,
                 Chave = chave,
-                CategoriaId = correspondente?.CategoriaId ?? categorizador.Sugerir(lancamento.Descricao, tipo),
+                CategoriaId = sugestao?.CategoriaId,
+                SubcategoriaId = sugestao?.SubcategoriaId,
                 Duplicado = duplicado,
                 Status = duplicado ? StatusItemImportacao.Ignorado : StatusItemImportacao.Pendente,
                 TransacaoCorrespondenteId = correspondente?.Id,
@@ -190,6 +196,7 @@ public sealed class ImportacaoService(
         var importacao = await db.Importacoes.AsNoTracking()
             .Include(i => i.Conta)
             .Include(i => i.Itens).ThenInclude(i => i.Categoria)
+            .Include(i => i.Itens).ThenInclude(i => i.Subcategoria)
             .FirstOrDefaultAsync(i => i.Id == id);
 
         if (importacao is not null)
@@ -217,8 +224,9 @@ public sealed class ImportacaoService(
         var importacao = await db.Importacoes.Include(i => i.Itens).FirstOrDefaultAsync(i => i.Id == importacaoId)
                          ?? throw new RegraNegocioException("Importação não encontrada.");
 
-        var categorias = await db.Categorias.ToListAsync();
+        var categorias = await db.Categorias.Include(c => c.Subcategorias).ToListAsync();
         var categorizador = new Categorizador(categorias);
+        var subcategorias = categorias.SelectMany(c => c.Subcategorias).ToDictionary(s => s.Id);
         var itens = importacao.Itens.ToDictionary(i => i.Id);
         var novas = new List<(ItemImportacao Item, Transacao Transacao)>();
         int criadas = 0, conciliadas = 0, ignoradas = 0;
@@ -228,6 +236,10 @@ public sealed class ImportacaoService(
             if (!itens.TryGetValue(decisao.ItemId, out var item) || item.Status == StatusItemImportacao.Aprovado) continue;
 
             item.CategoriaId = decisao.CategoriaId;
+            // A subcategoria só é aceita se pertencer à categoria escolhida.
+            item.SubcategoriaId = decisao.SubcategoriaId is { } sub && subcategorias.TryGetValue(sub, out var s) && s.CategoriaId == decisao.CategoriaId
+                ? sub
+                : null;
             if (!string.IsNullOrWhiteSpace(decisao.Descricao)) item.Descricao = Limitar(decisao.Descricao.Trim(), 250);
 
             switch (decisao.Acao)
@@ -256,7 +268,11 @@ public sealed class ImportacaoService(
                         existente.Documento ??= item.Documento;
                         existente.ChaveImportacao = item.Chave;
                         existente.ImportacaoId = importacao.Id;
-                        existente.CategoriaId ??= item.CategoriaId;
+                        if (existente.CategoriaId is null)
+                        {
+                            existente.CategoriaId = item.CategoriaId;
+                            existente.SubcategoriaId = item.SubcategoriaId;
+                        }
                         item.TransacaoId = existente.Id;
                         conciliadas++;
                     }
@@ -271,6 +287,7 @@ public sealed class ImportacaoService(
                             Tipo = item.Tipo,
                             Situacao = SituacaoTransacao.Conciliada,
                             CategoriaId = item.CategoriaId,
+                            SubcategoriaId = item.SubcategoriaId,
                             ContaId = importacao.ContaId,
                             Documento = item.Documento,
                             ChaveImportacao = item.Chave,
@@ -300,18 +317,24 @@ public sealed class ImportacaoService(
     }
 
     /// <summary>
-    /// Se o usuário escolheu uma categoria diferente da sugerida, o favorecido/estabelecimento
-    /// passa a ser palavra-chave dessa categoria — as próximas importações já virão categorizadas.
+    /// Se o usuário escolheu uma categoria/subcategoria diferente da sugerida, o favorecido/estabelecimento
+    /// passa a ser palavra-chave dela (da subcategoria, quando escolhida) — as próximas importações já virão classificadas.
     /// </summary>
     private static void Aprender(List<Categoria> categorias, Categorizador categorizador, ItemImportacao item)
     {
         if (item.CategoriaId is not { } categoriaId || string.IsNullOrWhiteSpace(item.Complemento)) return;
-        if (categorizador.Sugerir(item.Descricao, item.Tipo) == categoriaId) return;
+
+        var sugestao = categorizador.Sugerir(item.Descricao, item.Tipo);
+        if (sugestao?.CategoriaId == categoriaId && sugestao.SubcategoriaId == item.SubcategoriaId) return;
 
         var categoria = categorias.FirstOrDefault(c => c.Id == categoriaId);
         if (categoria is null || categoria.Sistema) return;
 
-        categoria.PalavrasChave = Categorizador.AdicionarTermo(categoria.PalavrasChave, item.Complemento);
+        var subcategoria = item.SubcategoriaId is { } subId ? categoria.Subcategorias.FirstOrDefault(s => s.Id == subId) : null;
+        if (subcategoria is not null)
+            subcategoria.PalavrasChave = Categorizador.AdicionarTermo(subcategoria.PalavrasChave, item.Complemento);
+        else if (sugestao?.CategoriaId != categoriaId)
+            categoria.PalavrasChave = Categorizador.AdicionarTermo(categoria.PalavrasChave, item.Complemento);
     }
 
     public async Task<ConferenciaSaldo> ConferirSaldoAsync(int importacaoId)
