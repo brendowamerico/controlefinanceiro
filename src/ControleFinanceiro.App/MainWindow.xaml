@@ -4,6 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:vm="clr-namespace:ControleFinanceiro.App.ViewModels"
                  Title="Controle Financeiro"
+                 Icon="/Recursos/lucro-financeiro.ico"
                  Width="1360" Height="800"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
@@ -16,7 +17,7 @@
 
         <ui:TitleBar Grid.Row="0" Title="Controle Financeiro">
             <ui:TitleBar.Icon>
-                <ui:SymbolIcon Symbol="Wallet24" Foreground="{StaticResource CorPrimaria}" />
+                <ui:ImageIcon Source="/Recursos/lucro-financeiro.ico" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 

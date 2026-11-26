@@ -19,8 +19,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <AssemblyName>ControleFinanceiro</AssemblyName>
+    <!-- Ícone do executável (Explorer, atalhos) -->
+    <ApplicationIcon>Recursos\lucro-financeiro.ico</ApplicationIcon>
     <!-- Dependências do LiveCharts (SkiaSharp.Views.WPF/OpenTK) só publicam alvo .NET Framework, mas funcionam no .NET 10. -->
     <NoWarn>$(NoWarn);NU1701</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Mesmo ícone embutido como recurso WPF para a janela, barra de tarefas e barra de título -->
+    <Resource Include="Recursos\lucro-financeiro.ico" />
+  </ItemGroup>
 
 </Project>
