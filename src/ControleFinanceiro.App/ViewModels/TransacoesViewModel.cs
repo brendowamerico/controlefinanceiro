@@ -292,6 +292,8 @@ public partial class TransacaoEditorViewModel : ObservableObject
             Observacao = Observacao,
             ChaveImportacao = _original.ChaveImportacao,
             ImportacaoId = _original.ImportacaoId,
+            RecorrenciaId = _original.RecorrenciaId,
+            RecorrenciaNumero = _original.RecorrenciaNumero,
         };
 
         return (transacao, PermiteParcelar ? Math.Max(1, Parcelas) : 1);

@@ -117,6 +117,11 @@ public sealed class ImportacaoService(
             .Where(t => t.ContaId == contaId && t.Situacao == SituacaoTransacao.Pendente)
             .ToListAsync();
         var pendentesUsadas = new HashSet<int>();
+        var recorrenciasVariaveis = (await db.Recorrencias.AsNoTracking()
+                .Where(r => r.ValorVariavel)
+                .Select(r => r.Id)
+                .ToListAsync())
+            .ToHashSet();
 
         var importacao = new Importacao
         {
@@ -141,20 +146,14 @@ public sealed class ImportacaoService(
             var tipo = lancamento.Valor >= 0 ? TipoTransacao.Receita : TipoTransacao.Despesa;
             var duplicado = chavesExistentes.Contains(chave);
 
-            var correspondente = duplicado ? null : pendentes
-                .Where(p => !pendentesUsadas.Contains(p.Id) && p.Tipo == tipo && p.Valor == Math.Abs(lancamento.Valor))
-                .Select(p => new { p, Distancia = Math.Abs(p.Data.DayNumber - lancamento.Data.DayNumber) })
-                .Where(x => x.Distancia <= JanelaConciliacaoDias)
-                .OrderBy(x => x.Distancia)
-                .Select(x => x.p)
-                .FirstOrDefault();
-
+            var sugerida = categorizador.Sugerir(lancamento.TextoCategorizacao, tipo);
+            var correspondente = duplicado ? null : LocalizarCorrespondente(pendentes, pendentesUsadas, recorrenciasVariaveis, lancamento, tipo, sugerida);
             if (correspondente is not null) pendentesUsadas.Add(correspondente.Id);
 
             // Lançamento manual correspondente já tem categoria definida pelo usuário: ela prevalece sobre a sugestão.
             var sugestao = correspondente?.CategoriaId is { } categoriaManual
                 ? new SugestaoCategoria(categoriaManual, correspondente.SubcategoriaId)
-                : categorizador.Sugerir(lancamento.TextoCategorizacao, tipo);
+                : sugerida;
 
             importacao.Itens.Add(new ItemImportacao
             {
@@ -274,6 +273,7 @@ public sealed class ImportacaoService(
                     {
                         existente.Situacao = SituacaoTransacao.Conciliada;
                         existente.Data = item.Data;
+                        existente.Valor = Math.Abs(item.Valor); // recorrência de valor variável: vale o valor do extrato
                         existente.Documento ??= item.Documento;
                         existente.ChaveImportacao = item.Chave;
                         existente.ImportacaoId = importacao.Id;
@@ -416,6 +416,28 @@ public sealed class ImportacaoService(
         db.Importacoes.Remove(importacao);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
+    }
+
+    /// <summary>
+    /// Procura o lançamento pendente (manual ou de recorrência) que corresponde ao do extrato, na janela de dias:
+    /// primeiro pelo mesmo valor; depois, entre as recorrências de valor variável, pela mesma categoria sugerida.
+    /// </summary>
+    private static Transacao? LocalizarCorrespondente(List<Transacao> pendentes, HashSet<int> usadas, HashSet<int> recorrenciasVariaveis,
+        LancamentoExtrato lancamento, TipoTransacao tipo, SugestaoCategoria? sugerida)
+    {
+        var candidatas = pendentes
+            .Where(p => !usadas.Contains(p.Id) && p.Tipo == tipo)
+            .Select(p => new { p, Distancia = Math.Abs(p.Data.DayNumber - lancamento.Data.DayNumber) })
+            .Where(x => x.Distancia <= JanelaConciliacaoDias)
+            .OrderBy(x => x.Distancia)
+            .Select(x => x.p)
+            .ToList();
+
+        var valor = Math.Abs(lancamento.Valor);
+        return candidatas.FirstOrDefault(p => p.Valor == valor)
+               ?? candidatas.FirstOrDefault(p =>
+                   p.RecorrenciaId is { } recorrenciaId && recorrenciasVariaveis.Contains(recorrenciaId) &&
+                   p.CategoriaId is not null && p.CategoriaId == sugerida?.CategoriaId);
     }
 
     private static string SomenteDigitos(string? valor) => new((valor ?? string.Empty).Where(char.IsDigit).ToArray());

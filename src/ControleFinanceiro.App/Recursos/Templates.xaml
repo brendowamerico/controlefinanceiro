@@ -7,6 +7,7 @@
     <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:ContasViewModel}"><v:ContasView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:TransacoesViewModel}"><v:TransacoesView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:RecorrenciasViewModel}"><v:RecorrenciasView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:CartoesViewModel}"><v:CartoesView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:GraficosViewModel}"><v:GraficosView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:CategoriasViewModel}"><v:CategoriasView /></DataTemplate>

@@ -70,6 +70,16 @@ public partial class App : Application
             RegistrarErro(ex);
         }
 
+        try
+        {
+            // Lança as ocorrências dos lançamentos recorrentes que entraram no período desde a última abertura.
+            await Servicos.GetRequiredService<IRecorrenciaService>().GerarAsync();
+        }
+        catch (Exception ex)
+        {
+            RegistrarErro(ex);
+        }
+
         Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(CorDestaque, Wpf.Ui.Appearance.ApplicationTheme.Light, false, false);
         var janela = Servicos.GetRequiredService<MainWindow>();
         MainWindow = janela;
@@ -99,6 +109,7 @@ public partial class App : Application
         services.AddSingleton<DashboardViewModel>();
         services.AddSingleton<ContasViewModel>();
         services.AddSingleton<TransacoesViewModel>();
+        services.AddSingleton<RecorrenciasViewModel>();
         services.AddSingleton<CartoesViewModel>();
         services.AddSingleton<GraficosViewModel>();
         services.AddSingleton<CategoriasViewModel>();

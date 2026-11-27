@@ -89,6 +89,24 @@ public interface ITransacaoService
     Task ExcluirAsync(int id);
 }
 
+public interface IRecorrenciaService
+{
+    /// <summary>Lista as recorrências com categoria, conta e cartão carregados (ativas primeiro).</summary>
+    Task<IReadOnlyList<Recorrencia>> ListarAsync();
+
+    /// <summary>
+    /// Salva e gera os lançamentos. Na edição, os lançamentos pendentes de hoje em diante são refeitos
+    /// com os novos dados; os já confirmados e os anteriores a hoje ficam como estão.
+    /// </summary>
+    Task SalvarAsync(Recorrencia recorrencia);
+
+    /// <summary>Exclui a recorrência e os seus lançamentos pendentes de hoje em diante; o histórico é mantido.</summary>
+    Task ExcluirAsync(int id);
+
+    /// <summary>Gera os lançamentos que entraram no horizonte desde a última vez. Retorna quantos foram criados.</summary>
+    Task<int> GerarAsync();
+}
+
 public interface IRelatorioService
 {
     Task<ResumoMensal> ResumoDoMesAsync(DateOnly mes);

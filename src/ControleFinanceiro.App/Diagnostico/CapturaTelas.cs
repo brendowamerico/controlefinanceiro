@@ -73,6 +73,16 @@ internal static class CapturaTelas
         await Capturar("15-categorias");
         main.NavegarPara<BackupViewModel>();
         await Capturar("16-backup");
+        main.NavegarPara<RecorrenciasViewModel>();
+        await Capturar("17-recorrentes");
+
+        // Editor de recorrente com a janela maximizada.
+        var recorrentes = servicos.GetRequiredService<RecorrenciasViewModel>();
+        recorrentes.NovaCommand.Execute("Despesa");
+        await Capturar("18-editor-recorrente-nova");
+        recorrentes.EditarCommand.Execute(recorrentes.Lista.FirstOrDefault(l => l.Recorrencia.ValorVariavel) ?? recorrentes.Lista.FirstOrDefault());
+        await Capturar("19-editor-recorrente-existente");
+        recorrentes.CancelarCommand.Execute(null);
 
         // Painéis de edição numa janela baixa (como em notebooks): os botões precisam continuar visíveis.
         janela.WindowState = WindowState.Normal;

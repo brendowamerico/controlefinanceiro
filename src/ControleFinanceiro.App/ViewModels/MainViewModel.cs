@@ -17,6 +17,7 @@ public partial class MainViewModel : ObservableObject
         new("Dashboard", SymbolRegular.Home24, typeof(DashboardViewModel)),
         new("Contas", SymbolRegular.BuildingBank24, typeof(ContasViewModel)),
         new("Transações", SymbolRegular.ArrowSwap24, typeof(TransacoesViewModel)),
+        new("Recorrentes", SymbolRegular.ArrowRepeatAll24, typeof(RecorrenciasViewModel)),
         new("Cartões de Crédito", SymbolRegular.Payment24, typeof(CartoesViewModel)),
         new("Gráficos", SymbolRegular.DataPie24, typeof(GraficosViewModel)),
         new("Categorias", SymbolRegular.Tag24, typeof(CategoriasViewModel)),

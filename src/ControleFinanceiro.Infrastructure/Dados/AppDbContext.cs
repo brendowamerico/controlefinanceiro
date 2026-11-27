@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Transacao> Transacoes => Set<Transacao>();
     public DbSet<Importacao> Importacoes => Set<Importacao>();
     public DbSet<ItemImportacao> ItensImportacao => Set<ItemImportacao>();
+    public DbSet<Recorrencia> Recorrencias => Set<Recorrencia>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -67,6 +68,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Ignore(x => x.EhPagamentoFatura);
             e.Ignore(x => x.EhMovimentacaoInterna);
             e.Ignore(x => x.ContaComoReceitaOuDespesa);
+            e.Ignore(x => x.EhRecorrente);
+            e.HasOne<Recorrencia>().WithMany().HasForeignKey(x => x.RecorrenciaId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => new { x.RecorrenciaId, x.RecorrenciaNumero });
+        });
+
+        model.Entity<Recorrencia>(e =>
+        {
+            e.Property(x => x.Descricao).HasMaxLength(250).IsRequired();
+            e.Property(x => x.Observacao).HasMaxLength(1000);
+            e.HasOne(x => x.Categoria).WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.Subcategoria).WithMany().HasForeignKey(x => x.SubcategoriaId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.Conta).WithMany().HasForeignKey(x => x.ContaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.CartaoCredito).WithMany().HasForeignKey(x => x.CartaoCreditoId).OnDelete(DeleteBehavior.Cascade);
+            e.Ignore(x => x.ProximaData);
+            e.Ignore(x => x.ValorMensal);
+            e.Ignore(x => x.ValorComSinal);
         });
 
         model.Entity<Importacao>(e =>

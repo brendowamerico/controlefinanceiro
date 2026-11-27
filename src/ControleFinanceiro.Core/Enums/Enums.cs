@@ -56,3 +56,15 @@ public enum TipoBackup
     [Description("Antes de restaurar")] AntesDeRestaurar = 2,
     [Description("Manual")] Manual = 3,
 }
+
+/// <summary>De quanto em quanto tempo um lançamento recorrente se repete.</summary>
+public enum FrequenciaRecorrencia
+{
+    [Description("Mensal")] Mensal = 0,
+    [Description("Semanal")] Semanal = 1,
+    [Description("Quinzenal (14 dias)")] Quinzenal = 2,
+    [Description("Bimestral")] Bimestral = 3,
+    [Description("Trimestral")] Trimestral = 4,
+    [Description("Semestral")] Semestral = 5,
+    [Description("Anual")] Anual = 6,
+}

@@ -144,6 +144,10 @@ public class Transacao : Entidade
     public string? ChaveImportacao { get; set; }
     public int? ImportacaoId { get; set; }
 
+    /// <summary>Lançamento recorrente que gerou esta transação e o número da ocorrência (0 = primeira).</summary>
+    public int? RecorrenciaId { get; set; }
+    public int? RecorrenciaNumero { get; set; }
+
     public decimal ValorComSinal => Tipo == TipoTransacao.Receita ? Valor : -Valor;
     public bool ContaNoSaldo => Situacao != SituacaoTransacao.Pendente;
     public bool EhPagamentoFatura => PagamentoFaturaCartaoId.HasValue;
@@ -156,6 +160,104 @@ public class Transacao : Entidade
 
     /// <summary>Entra nos totais de receitas/despesas (não é pagamento de fatura nem movimentação interna).</summary>
     public bool ContaComoReceitaOuDespesa => !EhPagamentoFatura && !EhMovimentacaoInterna;
+
+    public bool EhRecorrente => RecorrenciaId.HasValue;
+}
+
+/// <summary>
+/// Lançamento que se repete (aluguel, salário, assinatura). Gera as transações com antecedência:
+/// em conta, como pendentes até o fim do mês seguinte (confirmadas manualmente ou conciliadas pela importação);
+/// no cartão, já efetivadas no dia da cobrança.
+/// </summary>
+public class Recorrencia : Entidade
+{
+    public string Descricao { get; set; } = string.Empty;
+
+    /// <summary>Valor sempre positivo; o sentido é dado por <see cref="Tipo"/>.</summary>
+    public decimal Valor { get; set; }
+
+    public TipoTransacao Tipo { get; set; } = TipoTransacao.Despesa;
+
+    public int? CategoriaId { get; set; }
+    public Categoria? Categoria { get; set; }
+
+    public int? SubcategoriaId { get; set; }
+    public Subcategoria? Subcategoria { get; set; }
+
+    public int? ContaId { get; set; }
+    public Conta? Conta { get; set; }
+
+    public int? CartaoCreditoId { get; set; }
+    public CartaoCredito? CartaoCredito { get; set; }
+
+    public FrequenciaRecorrencia Frequencia { get; set; } = FrequenciaRecorrencia.Mensal;
+
+    /// <summary>Data do primeiro lançamento; as seguintes mantêm o mesmo dia (ajustado ao fim de meses curtos).</summary>
+    public DateOnly DataInicio { get; set; }
+
+    /// <summary>Último dia em que pode haver lançamento (nulo = sem fim).</summary>
+    public DateOnly? DataFim { get; set; }
+
+    /// <summary>
+    /// O valor muda a cada mês (ex.: energia). Na importação, o lançamento previsto é conciliado com o do extrato
+    /// da mesma categoria mesmo que o valor seja diferente, e passa a ter o valor do extrato.
+    /// </summary>
+    public bool ValorVariavel { get; set; }
+
+    public bool Ativa { get; set; } = true;
+    public string? Observacao { get; set; }
+
+    /// <summary>Número da próxima ocorrência a gerar. Uma transação gerada e depois excluída não volta.</summary>
+    public int ProximaOcorrencia { get; set; }
+
+    public DateOnly DataDaOcorrencia(int numero) => Frequencia switch
+    {
+        FrequenciaRecorrencia.Semanal => DataInicio.AddDays(7 * numero),
+        FrequenciaRecorrencia.Quinzenal => DataInicio.AddDays(14 * numero),
+        _ => DataInicio.AddMonths(MesesEntreOcorrencias * numero),
+    };
+
+    /// <summary>Data da próxima ocorrência ainda não gerada, ou nulo se a recorrência terminou.</summary>
+    public DateOnly? ProximaData
+    {
+        get
+        {
+            var data = DataDaOcorrencia(ProximaOcorrencia);
+            return DataFim is null || data <= DataFim ? data : null;
+        }
+    }
+
+    /// <summary>Primeira ocorrência na data informada ou depois (nulo se a recorrência já terminou).</summary>
+    public DateOnly? ProximaDataAPartirDe(DateOnly data)
+    {
+        for (var numero = 0; ; numero++)
+        {
+            var ocorrencia = DataDaOcorrencia(numero);
+            if (DataFim is { } fim && ocorrencia > fim) return null;
+            if (ocorrencia >= data) return ocorrencia;
+        }
+    }
+
+    /// <summary>Valor médio por mês, para o resumo da tela.</summary>
+    public decimal ValorMensal => Frequencia switch
+    {
+        FrequenciaRecorrencia.Semanal => Math.Round(Valor * 52 / 12, 2),
+        FrequenciaRecorrencia.Quinzenal => Math.Round(Valor * 26 / 12, 2),
+        _ => Math.Round(Valor / MesesEntreOcorrencias, 2),
+    };
+
+    private int MesesEntreOcorrencias => Frequencia switch
+    {
+        FrequenciaRecorrencia.Bimestral => 2,
+        FrequenciaRecorrencia.Trimestral => 3,
+        FrequenciaRecorrencia.Semestral => 6,
+        FrequenciaRecorrencia.Anual => 12,
+        _ => 1,
+    };
+
+    public decimal ValorComSinal => Tipo == TipoTransacao.Receita ? Valor : -Valor;
+
+    public override string ToString() => Descricao;
 }
 
 public class Importacao : Entidade

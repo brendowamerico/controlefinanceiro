@@ -2,7 +2,7 @@
 
 Aplicativo desktop (Windows) para controle financeiro pessoal — simples, prático e moderno.
 
-**Funcionalidades:** Dashboard · Contas · Transações · Cartões de Crédito (faturas, parcelamento, pagamento) · Gráficos · Categorias · Importação de extratos (PDF e OFX) com conferência e aprovação.
+**Funcionalidades:** Dashboard · Contas · Transações · Lançamentos recorrentes · Cartões de Crédito (faturas, parcelamento, pagamento) · Gráficos · Categorias · Importação de extratos (PDF e OFX) com conferência e aprovação.
 
 ## Como executar
 
@@ -19,6 +19,15 @@ dotnet publish src/ControleFinanceiro.App -c Release -r win-x64 --self-contained
 ```
 
 Os dados ficam em `%LOCALAPPDATA%\ControleFinanceiro\financas.db` (SQLite). Erros inesperados são registrados em `erros.log` na mesma pasta. Para usar outra pasta (ex.: testes), defina a variável `CF_PASTA_DADOS`.
+
+### Lançamentos recorrentes
+
+Na tela **Recorrentes** ficam aluguel, salário, assinaturas e outras contas fixas (semanal, quinzenal, mensal, bimestral, trimestral, semestral ou anual, com data final opcional).
+
+- **Em conta:** os lançamentos são criados como *pendentes* até o fim do mês seguinte. Entram no saldo previsto e, na importação do extrato, são conciliados em vez de duplicados. Com **valor variável** (energia, água), a conciliação usa a categoria e o lançamento fica com o valor do extrato.
+- **No cartão:** a compra é lançada já efetivada no dia da cobrança, na fatura correspondente.
+- Os lançamentos são gerados ao abrir o aplicativo e ao salvar. Uma ocorrência excluída não volta.
+- Editar, pausar ou excluir refaz ou remove só os lançamentos pendentes de hoje em diante; o que já foi confirmado e o histórico não mudam.
 
 ### Backup
 

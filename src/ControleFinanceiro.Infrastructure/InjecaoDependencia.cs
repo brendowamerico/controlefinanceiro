@@ -22,6 +22,8 @@ public static class InjecaoDependencia
         services.AddSingleton<ITransacaoService, TransacaoService>();
         services.AddSingleton<IRelatorioService, RelatorioService>();
         services.AddSingleton<IImportacaoService, ImportacaoService>();
+        services.AddSingleton<IRecorrenciaService>(sp => new RecorrenciaService(
+            sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), TimeProvider.System));
         services.AddSingleton<IBackupService>(sp => new BackupService(
             sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), caminhoBanco, TimeProvider.System));
         return services;

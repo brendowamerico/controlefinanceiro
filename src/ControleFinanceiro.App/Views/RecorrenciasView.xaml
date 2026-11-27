@@ -1,0 +1,272 @@
+<UserControl x:Class="ControleFinanceiro.App.Views.RecorrenciasView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:conv="clr-namespace:ControleFinanceiro.App.Conversores">
+    <UserControl.Resources>
+        <conv:ProxyBinding x:Key="Proxy" Dados="{Binding}" />
+        <Style x:Key="EtiquetaSituacao" TargetType="Border" BasedOn="{StaticResource Etiqueta}">
+            <Setter Property="Background" Value="{StaticResource CorReceitaSuave}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Situacao}" Value="Pausada">
+                    <Setter Property="Background" Value="{StaticResource CorAvisoSuave}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Situacao}" Value="Encerrada">
+                    <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- Cabeçalho -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,52,0">
+                <ui:Button Content="Receita" Icon="{ui:SymbolIcon ArrowUp24}" Command="{Binding NovaCommand}" CommandParameter="Receita" Margin="0,0,8,0" />
+                <ui:Button Content="Despesa" Icon="{ui:SymbolIcon ArrowDown24}" Appearance="Primary" Command="{Binding NovaCommand}" CommandParameter="Despesa" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Lançamentos recorrentes" Style="{StaticResource TituloPagina}" />
+                <TextBlock Text="Aluguel, salário, assinaturas: cadastre uma vez e o aplicativo lança todo período."
+                           Style="{StaticResource SubtituloPagina}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Resumo mensal -->
+        <UniformGrid DockPanel.Dock="Top" Columns="3" Margin="-8,0,-8,16">
+            <Border Style="{StaticResource Painel}" Margin="8,0">
+                <StackPanel>
+                    <TextBlock Text="Receitas fixas por mês" Style="{StaticResource Rotulo}" />
+                    <TextBlock Text="{Binding ReceitasMensais, StringFormat=C}" Style="{StaticResource ValorDestaque}" Foreground="{StaticResource CorReceita}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Painel}" Margin="8,0">
+                <StackPanel>
+                    <TextBlock Text="Despesas fixas por mês" Style="{StaticResource Rotulo}" />
+                    <TextBlock Text="{Binding DespesasMensais, StringFormat=C}" Style="{StaticResource ValorDestaque}" Foreground="{StaticResource CorDespesa}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Painel}" Margin="8,0">
+                <StackPanel>
+                    <TextBlock Text="Sobra por mês" Style="{StaticResource Rotulo}" />
+                    <TextBlock Text="{Binding ResultadoMensal, StringFormat=C}" Style="{StaticResource ValorDestaque}"
+                               Foreground="{Binding ResultadoMensal, Converter={StaticResource ValorParaCor}}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Editor -->
+        <Border DockPanel.Dock="Right" Style="{StaticResource PainelEditor}"
+                Visibility="{Binding Editando, Converter={StaticResource VisivelSe}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Editor.Titulo}" Style="{StaticResource TituloSecao}" />
+
+                <DockPanel DockPanel.Dock="Bottom" Style="{StaticResource RodapeEditor}">
+                    <ui:Button DockPanel.Dock="Left" Content="Excluir" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger"
+                               Command="{Binding ExcluirEmEdicaoCommand}"
+                               Visibility="{Binding Editor.Novo, Converter={StaticResource VisivelSe}, ConverterParameter=inverter, FallbackValue=Collapsed}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <ui:Button Content="Cancelar" Command="{Binding CancelarCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Salvar" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SalvarCommand}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <ScrollViewer Style="{StaticResource RolagemEditor}">
+                <StackPanel DataContext="{Binding Editor}">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Pilula}" Content="Despesa" GroupName="TipoRecorrencia"
+                                 IsChecked="{Binding EhReceita, Converter={StaticResource Negar}}" />
+                    <RadioButton Style="{StaticResource Pilula}" Content="Receita" GroupName="TipoRecorrencia" IsChecked="{Binding EhReceita}" />
+                </StackPanel>
+
+                <TextBlock Text="Descrição" Style="{StaticResource RotuloCampo}" />
+                <ui:TextBox Text="{Binding Descricao}" PlaceholderText="Ex.: Aluguel" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Valor (R$)" Style="{StaticResource RotuloCampo}" />
+                        <ui:TextBox Text="{Binding Valor, StringFormat=N2}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Repete" Style="{StaticResource RotuloCampo}" />
+                        <ComboBox ItemsSource="{Binding Frequencias}" SelectedValuePath="Valor" DisplayMemberPath="Descricao"
+                                  SelectedValue="{Binding Frequencia}" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Primeiro lançamento" Style="{StaticResource RotuloCampo}" />
+                        <DatePicker SelectedDate="{Binding DataInicio}" SelectedDateFormat="Short" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Termina em (opcional)" Style="{StaticResource RotuloCampo}" />
+                        <DatePicker SelectedDate="{Binding DataFim}" SelectedDateFormat="Short" ToolTip="Deixe em branco para repetir sem data final" />
+                    </StackPanel>
+                </Grid>
+
+                <Border CornerRadius="6" Padding="10,6" Margin="0,8,0,0" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                    <StackPanel>
+                        <TextBlock Text="Próximos lançamentos" Style="{StaticResource Rotulo}" FontSize="11" />
+                        <TextBlock Text="{Binding Previa}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="12" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Conta ou cartão" Style="{StaticResource RotuloCampo}" />
+                <ComboBox ItemsSource="{Binding Origens}" SelectedItem="{Binding Origem}" />
+                <TextBlock Text="{Binding Explicacao}" Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,4,0,0" />
+
+                <TextBlock Text="Categoria" Style="{StaticResource RotuloCampo}" />
+                <ComboBox ItemsSource="{Binding Categorias}" SelectedItem="{Binding Categoria}" DisplayMemberPath="Nome" />
+
+                <StackPanel Visibility="{Binding TemSubcategorias, Converter={StaticResource VisivelSe}}">
+                    <TextBlock Text="Subcategoria" Style="{StaticResource RotuloCampo}" />
+                    <ComboBox ItemsSource="{Binding Subcategorias}" SelectedItem="{Binding Subcategoria}" DisplayMemberPath="Nome" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding EhCartao, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
+                    <CheckBox Content="O valor muda a cada vez (ex.: energia, água)" IsChecked="{Binding ValorVariavel}" Margin="0,12,0,0" />
+                    <TextBlock Text="Na importação do extrato, o lançamento previsto é conciliado com o da mesma categoria mesmo com valor diferente, e fica com o valor do extrato."
+                               Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="28,2,0,0" />
+                </StackPanel>
+
+                <TextBlock Text="Observação" Style="{StaticResource RotuloCampo}" />
+                <ui:TextBox Text="{Binding Observacao}" TextWrapping="Wrap" MinHeight="56" VerticalContentAlignment="Top" />
+
+                <CheckBox Content="Ativa (gera os próximos lançamentos)" IsChecked="{Binding Ativa}" Margin="0,12,0,0" />
+                <TextBlock Text="Ao salvar, os lançamentos pendentes de hoje em diante são refeitos com os novos dados. Os já confirmados não mudam."
+                           Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,8,0,0"
+                           Visibility="{Binding Novo, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+                </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- Lista -->
+        <Border Style="{StaticResource Painel}" Padding="8">
+            <Grid>
+                <DataGrid x:Name="Grade" Style="{StaticResource Grade}" ItemsSource="{Binding Lista}" IsReadOnly="True"
+                          Visibility="{Binding TemRecorrencias, Converter={StaticResource VisivelSe}}">
+                    <DataGrid.InputBindings>
+                        <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditarCommand}"
+                                      CommandParameter="{Binding SelectedItem, ElementName=Grade}" />
+                    </DataGrid.InputBindings>
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Descrição" Width="*" MinWidth="150">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Width="10" Height="10" CornerRadius="5" Margin="0,0,8,0"
+                                                Background="{Binding Recorrencia.Categoria.Cor, Converter={StaticResource HexParaBrush}, FallbackValue=#CBD5E1}" />
+                                        <TextBlock Text="{Binding Recorrencia.Descricao}" Style="{StaticResource CelulaTexto}"
+                                                   ToolTip="{Binding Recorrencia.Categoria.Nome}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Repete" Width="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Recorrencia.Frequencia, Converter={StaticResource DescricaoEnum}}" Style="{StaticResource CelulaTexto}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Próximo" Width="100">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Proxima, StringFormat=dd/MM/yyyy, TargetNullValue=—}" Style="{StaticResource CelulaTexto}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Conta / Cartão" Width="160"
+                                                Visibility="{Binding Dados.Editando, Source={StaticResource Proxy}, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource CelulaTexto}">
+                                        <TextBlock.Text>
+                                            <PriorityBinding>
+                                                <Binding Path="Recorrencia.Conta.Nome" />
+                                                <Binding Path="Recorrencia.CartaoCredito.Nome" StringFormat="💳 {0}" />
+                                            </PriorityBinding>
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Situação" Width="100"
+                                                Visibility="{Binding Dados.Editando, Source={StaticResource Proxy}, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource EtiquetaSituacao}">
+                                        <TextBlock Text="{Binding Situacao}" FontSize="12" />
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Valor" Width="124" MinWidth="124">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <TextBlock Text="≈ " Style="{StaticResource CelulaDireita}" ToolTip="Valor variável: estimativa"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   Visibility="{Binding Recorrencia.ValorVariavel, Converter={StaticResource VisivelSe}}" />
+                                        <TextBlock Text="{Binding Recorrencia.ValorComSinal, StringFormat=C}" Style="{StaticResource CelulaDireita}" FontWeight="SemiBold"
+                                                   Foreground="{Binding Recorrencia.ValorComSinal, Converter={StaticResource ValorParaCor}}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Width="112" MinWidth="112">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <ui:Button Appearance="Transparent" Padding="5"
+                                                   Command="{Binding DataContext.AlternarAtivaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}">
+                                            <ui:Button.Style>
+                                                <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                                    <Setter Property="Icon" Value="{ui:SymbolIcon Pause24}" />
+                                                    <Setter Property="ToolTip" Value="Pausar (remove os pendentes de hoje em diante)" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Recorrencia.Ativa}" Value="False">
+                                                            <Setter Property="Icon" Value="{ui:SymbolIcon Play24}" />
+                                                            <Setter Property="ToolTip" Value="Retomar" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ui:Button.Style>
+                                        </ui:Button>
+                                        <ui:Button Icon="{ui:SymbolIcon Edit24}" Appearance="Transparent" Padding="5" ToolTip="Editar"
+                                                   Command="{Binding DataContext.EditarCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Icon="{ui:SymbolIcon Delete24}" Appearance="Transparent" Padding="5" ToolTip="Excluir"
+                                                   Command="{Binding DataContext.ExcluirCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,30"
+                            Visibility="{Binding TemRecorrencias, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
+                    <ui:SymbolIcon Symbol="ArrowRepeatAll24" FontSize="40" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                    <TextBlock Text="Nenhum lançamento recorrente" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,4" />
+                    <TextBlock Text="Cadastre contas fixas, salário e assinaturas para vê-los previstos no saldo e conciliados na importação."
+                               Style="{StaticResource Rotulo}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </DockPanel>
+</UserControl>
