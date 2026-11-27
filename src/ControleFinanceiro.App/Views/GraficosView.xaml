@@ -7,6 +7,8 @@
         <StackPanel Margin="0,0,14,0">
             <DockPanel Margin="0,0,0,20">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,52,0">
+                    <ui:Button Content="Exportar" Icon="{ui:SymbolIcon ArrowDownload24}" Margin="0,0,16,0" Command="{Binding ExportarCommand}"
+                               ToolTip="Salva os totais por mês, categoria e subcategoria do período numa planilha (CSV)" />
                     <!-- Período livre: mês inicial e mês final. As setas deslocam o período inteiro. -->
                     <TextBlock Text="De" VerticalAlignment="Center" Margin="0,0,8,0" Style="{StaticResource Rotulo}" FontSize="13" />
                     <ComboBox ItemsSource="{Binding MesesDisponiveis}" SelectedItem="{Binding MesInicial}" Width="130"
@@ -93,11 +95,71 @@
                 </Border>
                 <Border Grid.Column="1" Style="{StaticResource Painel}" Margin="8,0,0,0">
                     <StackPanel>
-                        <TextBlock Text="Evolução do saldo (fim de cada mês)" Style="{StaticResource TituloSecao}" />
-                        <lvc:CartesianChart Height="300" Series="{Binding SeriesSaldo}" XAxes="{Binding EixoMeses}" YAxes="{Binding EixoSaldo}" />
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Rotulo}" VerticalAlignment="Top" Margin="0,2,0,0"
+                                       ToolTip="Saldo das contas menos o que se deve nos cartões, no fim do período">
+                                <Run Text="Patrimônio:" />
+                                <Run Text="{Binding PatrimonioAtual.Patrimonio, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold"
+                                     Foreground="{Binding PatrimonioAtual.Patrimonio, Converter={StaticResource ValorParaCor}}" />
+                            </TextBlock>
+                            <TextBlock Text="Saldo e patrimônio líquido (fim de cada mês)" Style="{StaticResource TituloSecao}" />
+                        </DockPanel>
+                        <lvc:CartesianChart Height="300" Series="{Binding SeriesSaldo}" XAxes="{Binding EixoMeses}" YAxes="{Binding EixoSaldo}"
+                                            LegendPosition="Bottom" />
                     </StackPanel>
                 </Border>
             </Grid>
+
+            <!-- Previsão de saldo -->
+            <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                            <TextBlock Text="Próximos" Style="{StaticResource Rotulo}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox ItemsSource="{Binding OpcoesMesesPrevisao}" SelectedItem="{Binding MesesPrevisao}" Width="80" />
+                            <TextBlock Text="meses" Style="{StaticResource Rotulo}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="Previsão de saldo" Style="{StaticResource TituloSecao}" Margin="0,0,0,2" />
+                            <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                       Text="Saldo das contas ativas, somando os pendentes, os próximos recorrentes e as faturas em aberto (com parcelas futuras) no vencimento." />
+                        </StackPanel>
+                    </DockPanel>
+                    <Border DockPanel.Dock="Right" Width="330" Margin="16,0,0,0" Padding="14,10" CornerRadius="8"
+                            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Rotulo}">
+                                <Run Text="Saldo hoje:" /> <Run Text="{Binding Previsao.SaldoAtual, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Rotulo}" Margin="0,2,0,8">
+                                <Run Text="Menor saldo previsto:" />
+                                <Run Text="{Binding Previsao.MenorSaldo, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold"
+                                     Foreground="{Binding Previsao.MenorSaldo, Converter={StaticResource ValorParaCor}}" />
+                                <Run Text="em" /> <Run Text="{Binding Previsao.MenorSaldoData, StringFormat=dd/MM/yyyy, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Text="Próximos movimentos" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <TextBlock Text="Nenhum movimento previsto." Style="{StaticResource Rotulo}"
+                                       Visibility="{Binding ProximosEventos, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+                            <ItemsControl ItemsSource="{Binding ProximosEventos}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,2">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Valor, StringFormat=C}" FontSize="12" FontWeight="SemiBold" Margin="8,0,0,0"
+                                                       Foreground="{Binding Valor, Converter={StaticResource ValorParaCor}}" />
+                                            <TextBlock FontSize="12" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Data, StringFormat=dd/MM, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                <Run Text="{Binding Descricao, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <lvc:CartesianChart Height="300" Series="{Binding SeriesPrevisao}" XAxes="{Binding EixoMesesPrevisao}" YAxes="{Binding EixoSaldo}"
+                                        LegendPosition="Bottom" />
+                </DockPanel>
+            </Border>
 
             <Grid>
                 <Grid.Resources>
@@ -145,6 +207,35 @@
                     </StackPanel>
                 </Border>
             </Grid>
+
+            <!-- Despesas por etiqueta -->
+            <Border Style="{StaticResource Painel}" Margin="0,16,0,0"
+                    Visibility="{Binding Etiquetas, Converter={StaticResource VisivelSe}}">
+                <StackPanel>
+                    <TextBlock Text="Despesas por etiqueta" Style="{StaticResource TituloSecao}" />
+                    <ItemsControl ItemsSource="{Binding Etiquetas}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="8" Padding="14,8" Margin="0,0,10,10" MinWidth="170"
+                                        Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                    <StackPanel>
+                                        <TextBlock FontWeight="SemiBold">
+                                            <Run Text="#" Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run Text="{Binding Etiqueta, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Total, StringFormat=C}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource CorDespesa}" />
+                                        <TextBlock Style="{StaticResource Rotulo}" FontSize="12">
+                                            <Run Text="{Binding Quantidade, Mode=OneWay}" /> <Run Text="lançamento(s)" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

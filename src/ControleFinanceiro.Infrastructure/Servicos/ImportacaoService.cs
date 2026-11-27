@@ -12,52 +12,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ControleFinanceiro.Infrastructure.Servicos;
 
+/// <summary>
+/// Importação de extratos: leitura (<see cref="LeitorArquivoExtrato"/>), criação da conferência com sugestões de categoria,
+/// regras automáticas e conciliação, e aplicação das decisões do usuário (<see cref="ConciliacaoExtrato"/>).
+/// </summary>
 public sealed class ImportacaoService(
     IDbContextFactory<AppDbContext> fabrica,
     IEnumerable<ILayoutExtratoPdf> layoutsPdf,
     IContaService contas) : IImportacaoService
 {
-    /// <summary>Diferença máxima de dias para considerar um lançamento manual pendente como o mesmo do extrato.</summary>
-    private const int JanelaConciliacaoDias = 5;
+    private readonly LeitorArquivoExtrato _leitor = new(layoutsPdf);
 
-    public async Task<ArquivoLido> LerArquivoAsync(string caminho)
-    {
-        if (!File.Exists(caminho)) throw new RegraNegocioException("Arquivo não encontrado.");
-
-        var extensao = Path.GetExtension(caminho).ToLowerInvariant();
-        return extensao switch
-        {
-            ".pdf" => await Task.Run(() => LerPdf(caminho)),
-            ".ofx" => await Task.Run(() => LerOfx(caminho)),
-            _ => throw new RegraNegocioException("Formato não suportado. Selecione um extrato em PDF ou OFX."),
-        };
-    }
-
-    private ArquivoLido LerPdf(string caminho)
-    {
-        DocumentoPdf documento;
-        try
-        {
-            documento = LeitorPdf.Ler(caminho);
-        }
-        catch (Exception ex)
-        {
-            throw new RegraNegocioException($"Não foi possível abrir o PDF: {ex.Message}");
-        }
-
-        var layout = layoutsPdf.FirstOrDefault(l => l.Reconhece(documento))
-                     ?? throw new RegraNegocioException("O layout deste PDF não foi reconhecido. Modelos suportados: " +
-                                                       string.Join(", ", layoutsPdf.Select(l => l.Nome)) + ".");
-
-        var extrato = layout.Interpretar(documento);
-        return new ArquivoLido(extrato, FormatoImportacao.Pdf, layout.Nome, extrato.Validar());
-    }
-
-    private static ArquivoLido LerOfx(string caminho)
-    {
-        var extrato = OfxParser.Ler(File.ReadAllBytes(caminho));
-        return new ArquivoLido(extrato, FormatoImportacao.Ofx, "OFX", extrato.Validar());
-    }
+    public Task<ArquivoLido> LerArquivoAsync(string caminho) => _leitor.LerAsync(caminho);
 
     public async Task<Conta?> LocalizarContaAsync(ExtratoImportado extrato)
     {
@@ -106,6 +72,7 @@ public sealed class ImportacaoService(
             throw new RegraNegocioException($"Este período ({inicio:dd/MM/yyyy} a {fim:dd/MM/yyyy}) já foi importado para esta conta. Abra a importação existente no histórico.");
 
         var categorizador = new Categorizador(await db.Categorias.AsNoTracking().Include(c => c.Subcategorias).ToListAsync());
+        var regras = new AplicadorRegras(await db.Regras.AsNoTracking().Where(r => r.Ativa).ToListAsync());
 
         var chavesExistentes = (await db.Transacoes.AsNoTracking()
                 .Where(t => t.ContaId == contaId && t.ChaveImportacao != null)
@@ -113,9 +80,16 @@ public sealed class ImportacaoService(
                 .ToListAsync())
             .ToHashSet();
 
-        var pendentes = await db.Transacoes.AsNoTracking()
+        var pendentesDaConta = await db.Transacoes.AsNoTracking()
             .Where(t => t.ContaId == contaId && t.Situacao == SituacaoTransacao.Pendente)
             .ToListAsync();
+        // Uma transação dividida é um único lançamento no banco: concilia pela principal, com o valor total das partes.
+        var somaPartes = pendentesDaConta.Where(t => t.TransacaoPrincipalId is not null)
+            .GroupBy(t => t.TransacaoPrincipalId!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(t => t.Valor));
+        var pendentes = pendentesDaConta.Where(t => t.TransacaoPrincipalId is null).ToList();
+        foreach (var p in pendentes)
+            if (somaPartes.TryGetValue(p.Id, out var soma)) p.Valor += soma;
         var pendentesUsadas = new HashSet<int>();
         var recorrenciasVariaveis = (await db.Recorrencias.AsNoTracking()
                 .Where(r => r.ValorVariavel)
@@ -146,8 +120,14 @@ public sealed class ImportacaoService(
             var tipo = lancamento.Valor >= 0 ? TipoTransacao.Receita : TipoTransacao.Despesa;
             var duplicado = chavesExistentes.Contains(chave);
 
-            var sugerida = categorizador.Sugerir(lancamento.TextoCategorizacao, tipo);
-            var correspondente = duplicado ? null : LocalizarCorrespondente(pendentes, pendentesUsadas, recorrenciasVariaveis, lancamento, tipo, sugerida);
+            // Regra automática tem prioridade sobre as palavras-chave das categorias.
+            var regra = regras.Encontrar(lancamento.TextoCategorizacao, tipo);
+            var sugerida = regra?.CategoriaId is { } categoriaRegra
+                ? new SugestaoCategoria(categoriaRegra, regra.SubcategoriaId)
+                : categorizador.Sugerir(lancamento.TextoCategorizacao, tipo);
+            var correspondente = duplicado
+                ? null
+                : ConciliacaoExtrato.LocalizarCorrespondente(pendentes, pendentesUsadas, recorrenciasVariaveis, lancamento, tipo, sugerida?.CategoriaId);
             if (correspondente is not null) pendentesUsadas.Add(correspondente.Id);
 
             // Lançamento manual correspondente já tem categoria definida pelo usuário: ela prevalece sobre a sugestão.
@@ -159,7 +139,7 @@ public sealed class ImportacaoService(
             {
                 Ordem = ++ordem,
                 Data = lancamento.Data,
-                Descricao = Limitar(lancamento.Descricao, 250),
+                Descricao = Limitar(string.IsNullOrWhiteSpace(regra?.NovaDescricao) ? lancamento.Descricao : regra.NovaDescricao.Trim(), 250),
                 DescricaoOriginal = Limitar(lancamento.TextoOriginal, 500),
                 Complemento = lancamento.Complemento is null ? null : Limitar(lancamento.Complemento, 200),
                 Documento = lancamento.Documento,
@@ -238,7 +218,7 @@ public sealed class ImportacaoService(
             {
                 // Um item aprovado só sai dessa situação quando o usuário pede para reabri-lo ou ignorá-lo.
                 if (decisao.Acao is not (AcaoItem.Reabrir or AcaoItem.Ignorar)) continue;
-                await DesfazerAprovacaoAsync(db, item);
+                await ConciliacaoExtrato.DesfazerAprovacaoAsync(db, item, categorias);
                 reabertas++;
             }
 
@@ -262,7 +242,7 @@ public sealed class ImportacaoService(
                     break;
 
                 case AcaoItem.Aprovar:
-                    Aprender(categorias, categorizador, item);
+                    ConciliacaoExtrato.Aprender(categorias, categorizador, item);
                     item.Status = StatusItemImportacao.Aprovado;
 
                     var existente = item.TransacaoCorrespondenteId is { } idCorrespondente
@@ -271,18 +251,7 @@ public sealed class ImportacaoService(
 
                     if (existente is not null)
                     {
-                        existente.Situacao = SituacaoTransacao.Conciliada;
-                        existente.Data = item.Data;
-                        existente.Valor = Math.Abs(item.Valor); // recorrência de valor variável: vale o valor do extrato
-                        existente.Documento ??= item.Documento;
-                        existente.ChaveImportacao = item.Chave;
-                        existente.ImportacaoId = importacao.Id;
-                        if (existente.CategoriaId is null)
-                        {
-                            existente.CategoriaId = item.CategoriaId;
-                            existente.SubcategoriaId = item.SubcategoriaId;
-                        }
-                        item.TransacaoId = existente.Id;
+                        await ConciliacaoExtrato.ConciliarAsync(db, existente, item, importacao.Id);
                         conciliadas++;
                     }
                     else
@@ -325,52 +294,6 @@ public sealed class ImportacaoService(
         return new ResultadoAprovacao(criadas, conciliadas, ignoradas, concluida, reabertas);
     }
 
-    /// <summary>
-    /// Desfaz a aprovação de um item: a transação criada pela importação é excluída; um lançamento manual que tinha sido
-    /// conciliado volta a ficar pendente (e continua vinculado ao item, para ser conciliado de novo na próxima aprovação).
-    /// </summary>
-    private static async Task DesfazerAprovacaoAsync(AppDbContext db, ItemImportacao item)
-    {
-        if (item.TransacaoId is { } transacaoId &&
-            await db.Transacoes.FirstOrDefaultAsync(t => t.Id == transacaoId) is { } transacao)
-        {
-            if (item.TransacaoCorrespondenteId == transacao.Id)
-            {
-                transacao.Situacao = SituacaoTransacao.Pendente;
-                transacao.ChaveImportacao = null;
-                transacao.ImportacaoId = null;
-            }
-            else
-            {
-                db.Transacoes.Remove(transacao);
-            }
-        }
-
-        item.TransacaoId = null;
-        item.Status = StatusItemImportacao.Pendente;
-    }
-
-    /// <summary>
-    /// Se o usuário escolheu uma categoria/subcategoria diferente da sugerida, o favorecido/estabelecimento
-    /// passa a ser palavra-chave dela (da subcategoria, quando escolhida) — as próximas importações já virão classificadas.
-    /// </summary>
-    private static void Aprender(List<Categoria> categorias, Categorizador categorizador, ItemImportacao item)
-    {
-        if (item.CategoriaId is not { } categoriaId || string.IsNullOrWhiteSpace(item.Complemento)) return;
-
-        var sugestao = categorizador.Sugerir(string.IsNullOrWhiteSpace(item.DescricaoOriginal) ? item.Descricao : item.DescricaoOriginal, item.Tipo);
-        if (sugestao?.CategoriaId == categoriaId && sugestao.SubcategoriaId == item.SubcategoriaId) return;
-
-        var categoria = categorias.FirstOrDefault(c => c.Id == categoriaId);
-        if (categoria is null || categoria.Sistema) return;
-
-        var subcategoria = item.SubcategoriaId is { } subId ? categoria.Subcategorias.FirstOrDefault(s => s.Id == subId) : null;
-        if (subcategoria is not null)
-            subcategoria.PalavrasChave = Categorizador.AdicionarTermo(subcategoria.PalavrasChave, item.Complemento);
-        else if (sugestao?.CategoriaId != categoriaId)
-            categoria.PalavrasChave = Categorizador.AdicionarTermo(categoria.PalavrasChave, item.Complemento);
-    }
-
     public async Task<ConferenciaSaldo> ConferirSaldoAsync(int importacaoId)
     {
         await using var db = await fabrica.CreateDbContextAsync();
@@ -392,16 +315,18 @@ public sealed class ImportacaoService(
         var transacoes = await db.Transacoes.Where(t => t.ImportacaoId == importacaoId).ToListAsync();
         var conciliadasDeManuais = importacao.Itens
             .Where(i => i.TransacaoCorrespondenteId is not null && i.TransacaoCorrespondenteId == i.TransacaoId)
-            .Select(i => i.TransacaoId!.Value)
-            .ToHashSet();
+            .ToDictionary(i => i.TransacaoId!.Value);
 
         foreach (var t in transacoes)
         {
-            if (desfazerTransacoes && conciliadasDeManuais.Contains(t.Id))
+            if (desfazerTransacoes && conciliadasDeManuais.TryGetValue(t.Id, out var itemConciliado))
             {
                 t.Situacao = SituacaoTransacao.Pendente;
                 t.ChaveImportacao = null;
                 t.ImportacaoId = null;
+                // Volta a data e o valor que o lançamento manual tinha antes de ser conciliado.
+                if (itemConciliado.DataAntesDaConciliacao is { } data) t.Data = data;
+                if (itemConciliado.ValorAntesDaConciliacao is { } valor) t.Valor = valor;
             }
             else if (desfazerTransacoes)
             {
@@ -416,28 +341,6 @@ public sealed class ImportacaoService(
         db.Importacoes.Remove(importacao);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
-    }
-
-    /// <summary>
-    /// Procura o lançamento pendente (manual ou de recorrência) que corresponde ao do extrato, na janela de dias:
-    /// primeiro pelo mesmo valor; depois, entre as recorrências de valor variável, pela mesma categoria sugerida.
-    /// </summary>
-    private static Transacao? LocalizarCorrespondente(List<Transacao> pendentes, HashSet<int> usadas, HashSet<int> recorrenciasVariaveis,
-        LancamentoExtrato lancamento, TipoTransacao tipo, SugestaoCategoria? sugerida)
-    {
-        var candidatas = pendentes
-            .Where(p => !usadas.Contains(p.Id) && p.Tipo == tipo)
-            .Select(p => new { p, Distancia = Math.Abs(p.Data.DayNumber - lancamento.Data.DayNumber) })
-            .Where(x => x.Distancia <= JanelaConciliacaoDias)
-            .OrderBy(x => x.Distancia)
-            .Select(x => x.p)
-            .ToList();
-
-        var valor = Math.Abs(lancamento.Valor);
-        return candidatas.FirstOrDefault(p => p.Valor == valor)
-               ?? candidatas.FirstOrDefault(p =>
-                   p.RecorrenciaId is { } recorrenciaId && recorrenciasVariaveis.Contains(recorrenciaId) &&
-                   p.CategoriaId is not null && p.CategoriaId == sugerida?.CategoriaId);
     }
 
     private static string SomenteDigitos(string? valor) => new((valor ?? string.Empty).Where(char.IsDigit).ToArray());

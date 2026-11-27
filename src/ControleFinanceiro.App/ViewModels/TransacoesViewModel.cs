@@ -4,6 +4,7 @@ using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Core.Entities;
 using ControleFinanceiro.Core.Enums;
+using ControleFinanceiro.Core.Util;
 
 namespace ControleFinanceiro.App.ViewModels;
 
@@ -43,17 +44,23 @@ public partial class TransacoesViewModel(
     [NotifyPropertyChangedFor(nameof(Editando))]
     private TransacaoEditorViewModel? _editor;
 
-    public bool Editando => Editor is not null;
+    /// <summary>Painel de divisão da transação em várias categorias (aberto a partir do editor).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Editando))]
+    private DivisaoViewModel? _divisao;
+
+    public bool Editando => Editor is not null || Divisao is not null;
     public string MesDescricao => Mes.ToString("MMMM 'de' yyyy");
     public decimal Saldo => TotalReceitas - TotalDespesas;
 
     private IReadOnlyList<Categoria> _todasCategorias = [];
 
-    public override Task CarregarAsync() => ExecutarAsync(async () =>
+    public override Task CarregarAsync() => CarregarUltimoAsync(async ct =>
     {
         _todasCategorias = await categorias.ListarAsync();
         var listaContas = await contas.ListarAsync();
         var listaCartoes = await cartoes.ListarAsync();
+        ct.ThrowIfCancellationRequested();
 
         var origemAtual = OrigemFiltro;
         Origens = new[] { TodasOrigens }
@@ -66,10 +73,10 @@ public partial class TransacoesViewModel(
         CategoriasFiltro = new[] { TodasCategorias }.Concat(_todasCategorias).ToList();
         CategoriaFiltro = CategoriasFiltro.FirstOrDefault(c => c.Id == categoriaAtual) ?? TodasCategorias;
 
-        await FiltrarInternoAsync();
+        await FiltrarInternoAsync(ct);
     });
 
-    private async Task FiltrarInternoAsync()
+    private async Task FiltrarInternoAsync(CancellationToken ct)
     {
         var filtro = new FiltroTransacoes(
             Mes,
@@ -81,31 +88,33 @@ public partial class TransacoesViewModel(
             TipoFiltro == "Pendentes" ? SituacaoTransacao.Pendente : null,
             TextoFiltro);
 
-        Lista = await transacoes.ListarAsync(filtro);
+        var lista = await transacoes.ListarAsync(filtro);
+        ct.ThrowIfCancellationRequested();
+        Lista = lista;
         TotalReceitas = Lista.Where(t => t.Tipo == TipoTransacao.Receita && t.ContaComoReceitaOuDespesa).Sum(t => t.Valor);
         TotalDespesas = Lista.Where(t => t.Tipo == TipoTransacao.Despesa && t.ContaComoReceitaOuDespesa).Sum(t => t.Valor);
         OnPropertyChanged(nameof(Saldo));
     }
 
     [RelayCommand]
-    private Task Filtrar() => ExecutarAsync(FiltrarInternoAsync);
+    private Task Filtrar() => CarregarUltimoAsync(FiltrarInternoAsync);
 
-    partial void OnOrigemFiltroChanged(OrigemLancamento value) => _ = ExecutarAsync(FiltrarInternoAsync);
-    partial void OnCategoriaFiltroChanged(Categoria value) => _ = ExecutarAsync(FiltrarInternoAsync);
-    partial void OnTipoFiltroChanged(string value) => _ = ExecutarAsync(FiltrarInternoAsync);
+    partial void OnOrigemFiltroChanged(OrigemLancamento value) => _ = CarregarUltimoAsync(FiltrarInternoAsync);
+    partial void OnCategoriaFiltroChanged(Categoria value) => _ = CarregarUltimoAsync(FiltrarInternoAsync);
+    partial void OnTipoFiltroChanged(string value) => _ = CarregarUltimoAsync(FiltrarInternoAsync);
 
     [RelayCommand]
     private Task MesAnterior()
     {
         Mes = Mes.AddMonths(-1);
-        return ExecutarAsync(FiltrarInternoAsync);
+        return CarregarUltimoAsync(FiltrarInternoAsync);
     }
 
     [RelayCommand]
     private Task ProximoMes()
     {
         Mes = Mes.AddMonths(1);
-        return ExecutarAsync(FiltrarInternoAsync);
+        return CarregarUltimoAsync(FiltrarInternoAsync);
     }
 
     [RelayCommand]
@@ -153,7 +162,7 @@ public partial class TransacoesViewModel(
         {
             Notificacao.Sucesso(parcelas > 1 ? $"Compra lançada em {parcelas} parcelas." : "Transação salva.");
             Editor = null;
-            await ExecutarAsync(FiltrarInternoAsync);
+            await CarregarUltimoAsync(FiltrarInternoAsync);
         }
     }
 
@@ -163,16 +172,20 @@ public partial class TransacoesViewModel(
         if (t is null) return;
         var nova = t.Situacao == SituacaoTransacao.Pendente ? SituacaoTransacao.Efetivada : SituacaoTransacao.Pendente;
         if (await ExecutarAsync(() => transacoes.AlterarSituacaoAsync(t.Id, nova)))
-            await ExecutarAsync(FiltrarInternoAsync);
+            await CarregarUltimoAsync(FiltrarInternoAsync);
     }
 
     [RelayCommand]
     private async Task Excluir(Transacao? t)
     {
         if (t is null) return;
-        var aviso = t.ImportacaoId is not null
-            ? "\n\nEla veio de uma importação de extrato e voltará a ficar pendente na conferência."
-            : string.Empty;
+        var aviso = t switch
+        {
+            { EhParteDeDivisao: true } => "\n\nÉ uma parte de uma transação dividida: o valor volta para a transação principal.",
+            { TemPartes: true } => "\n\nEla está dividida em categorias: todas as partes também serão excluídas.",
+            { ImportacaoId: not null } => "\n\nEla veio de uma importação de extrato e voltará a ficar pendente na conferência.",
+            _ => string.Empty,
+        };
 
         if (!await dialogos.ConfirmarAsync("Excluir transação", $"Deseja excluir \"{t.Descricao}\" ({t.Valor:C})?{aviso}", "Excluir", destrutivo: true))
             return;
@@ -181,8 +194,177 @@ public partial class TransacoesViewModel(
         {
             Notificacao.Sucesso("Transação excluída.");
             Editor = null;
-            await ExecutarAsync(FiltrarInternoAsync);
+            await CarregarUltimoAsync(FiltrarInternoAsync);
         }
+    }
+
+    // ---------- Divisão em categorias ----------
+
+    [RelayCommand]
+    private async Task AbrirDivisao()
+    {
+        if (Editor is not { PodeDividir: true } editor) return;
+        IReadOnlyList<Transacao> grupo = [];
+        if (!await ExecutarAsync(async () => grupo = await transacoes.ListarDivisaoAsync(editor.Id)) || grupo.Count == 0) return;
+
+        var tipo = grupo[0].Tipo;
+        Divisao = new DivisaoViewModel(grupo, _todasCategorias.Where(c => c.Tipo == tipo && !c.Sistema).ToList());
+        Editor = null;
+    }
+
+    [RelayCommand]
+    private void CancelarDivisao() => Divisao = null;
+
+    [RelayCommand]
+    private async Task ConfirmarDivisao()
+    {
+        if (Divisao is null) return;
+        var divisao = Divisao;
+        if (await ExecutarAsync(() => transacoes.DividirAsync(divisao.PrincipalId, divisao.Montar())))
+        {
+            Notificacao.Sucesso($"Transação dividida em {divisao.Partes.Count} categorias.");
+            Divisao = null;
+            await CarregarUltimoAsync(FiltrarInternoAsync);
+        }
+    }
+
+    [RelayCommand]
+    private async Task JuntarDivisao()
+    {
+        if (Divisao is not { JaDividida: true } divisao) return;
+        if (!await dialogos.ConfirmarAsync("Desfazer divisão",
+                $"As partes de \"{divisao.Descricao}\" serão removidas e o valor total ({divisao.Total:C}) volta para uma transação só, na categoria da primeira parte.",
+                "Desfazer divisão"))
+            return;
+
+        if (await ExecutarAsync(() => transacoes.JuntarAsync(divisao.PrincipalId)))
+        {
+            Notificacao.Sucesso("Divisão desfeita.");
+            Divisao = null;
+            await CarregarUltimoAsync(FiltrarInternoAsync);
+        }
+    }
+
+    // ---------- Exportação ----------
+
+    [RelayCommand]
+    private async Task Exportar()
+    {
+        if (Lista.Count == 0)
+        {
+            Notificacao.Aviso("Não há transações na lista para exportar.");
+            return;
+        }
+
+        var destino = dialogos.SalvarArquivo("Exportar transações", "Planilha CSV (*.csv)|*.csv", $"Transacoes_{Mes:yyyy-MM}.csv");
+        if (destino is null) return;
+
+        var lista = Lista;
+        if (await ExecutarAsync(() => ExportadorCsv.SalvarAsync(destino, ExportadorCsv.Transacoes(lista.OrderBy(t => t.Data).ThenBy(t => t.Id)))))
+            Notificacao.Sucesso($"{lista.Count} transação(ões) exportada(s) para {destino}");
+    }
+}
+
+/// <summary>
+/// Divisão de uma transação em várias categorias. A primeira parte fica com o que sobrar do total,
+/// assim a soma sempre bate com o valor do banco.
+/// </summary>
+public partial class DivisaoViewModel : ObservableObject
+{
+    private readonly IReadOnlyList<Categoria> _categorias;
+
+    public DivisaoViewModel(IReadOnlyList<Transacao> grupo, IReadOnlyList<Categoria> categorias)
+    {
+        _categorias = categorias;
+        var principal = grupo[0];
+        PrincipalId = principal.Id;
+        Descricao = principal.Descricao;
+        Total = grupo.Sum(t => t.Valor);
+        JaDividida = grupo.Count > 1;
+
+        foreach (var t in grupo)
+            Adicionar(new ParteDivisaoViewModel(categorias, t.CategoriaId, t.SubcategoriaId, t.Valor,
+                t == principal || t.Descricao == principal.Descricao ? null : t.Descricao, primeira: t == principal));
+        if (grupo.Count == 1) Adicionar(new ParteDivisaoViewModel(categorias, null, null, 0, null, primeira: false));
+    }
+
+    public int PrincipalId { get; }
+    public string Descricao { get; }
+    public decimal Total { get; }
+    public bool JaDividida { get; }
+    public System.Collections.ObjectModel.ObservableCollection<ParteDivisaoViewModel> Partes { get; } = new();
+
+    /// <summary>Valor da primeira parte: o total menos as demais.</summary>
+    public decimal ValorPrimeira => Total - Partes.Skip(1).Sum(p => p.Valor);
+    public bool Excedeu => ValorPrimeira <= 0;
+
+    private void Adicionar(ParteDivisaoViewModel parte)
+    {
+        parte.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ParteDivisaoViewModel.Valor)) AtualizarPrimeira();
+        };
+        Partes.Add(parte);
+        AtualizarPrimeira();
+    }
+
+    private void AtualizarPrimeira()
+    {
+        if (Partes.Count > 0) Partes[0].ValorCalculado = ValorPrimeira;
+        OnPropertyChanged(nameof(ValorPrimeira));
+        OnPropertyChanged(nameof(Excedeu));
+    }
+
+    [RelayCommand]
+    private void AdicionarParte() => Adicionar(new ParteDivisaoViewModel(_categorias, null, null, 0, null, primeira: false));
+
+    [RelayCommand]
+    private void RemoverParte(ParteDivisaoViewModel? parte)
+    {
+        if (parte is null || parte.Primeira) return;
+        Partes.Remove(parte);
+        AtualizarPrimeira();
+    }
+
+    public IReadOnlyList<ParteDivisao> Montar() => Partes
+        .Select(p => new ParteDivisao(p.Categoria?.Id, p.Subcategoria?.Id, p.Primeira ? ValorPrimeira : p.Valor, p.Descricao))
+        .ToList();
+}
+
+/// <summary>Uma parte da divisão: categoria, subcategoria, valor e descrição opcional.</summary>
+public partial class ParteDivisaoViewModel : ObservableObject
+{
+    public ParteDivisaoViewModel(IReadOnlyList<Categoria> categorias, int? categoriaId, int? subcategoriaId, decimal valor, string? descricao, bool primeira)
+    {
+        Categorias = categorias;
+        Primeira = primeira;
+        Categoria = categorias.FirstOrDefault(c => c.Id == categoriaId);
+        Subcategoria = Subcategorias.FirstOrDefault(s => s.Id == subcategoriaId);
+        Valor = valor;
+        Descricao = descricao;
+    }
+
+    public IReadOnlyList<Categoria> Categorias { get; }
+    public bool Primeira { get; }
+    public bool Editavel => !Primeira;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Subcategorias), nameof(TemSubcategorias))]
+    private Categoria? _categoria;
+
+    [ObservableProperty] private Subcategoria? _subcategoria;
+    [ObservableProperty] private decimal _valor;
+    [ObservableProperty] private string? _descricao;
+
+    /// <summary>Valor mostrado na primeira parte (calculado a partir das demais).</summary>
+    [ObservableProperty] private decimal _valorCalculado;
+
+    public IReadOnlyList<Subcategoria> Subcategorias => Categoria?.Subcategorias.ToList() ?? [];
+    public bool TemSubcategorias => Subcategorias.Count > 0;
+
+    partial void OnCategoriaChanged(Categoria? value)
+    {
+        if (Subcategoria is not null && Subcategoria.CategoriaId != value?.Id) Subcategoria = null;
     }
 }
 
@@ -204,6 +386,7 @@ public partial class TransacaoEditorViewModel : ObservableObject
         Tipo = original.Tipo;
         Pendente = original.Situacao == SituacaoTransacao.Pendente;
         Observacao = original.Observacao;
+        Etiquetas = original.Etiquetas;
         Origem = origens.FirstOrDefault(o => (o.ContaId != null && o.ContaId == original.ContaId) || (o.CartaoId != null && o.CartaoId == original.CartaoCreditoId))
                   ?? origens.FirstOrDefault();
         AtualizarCategorias();
@@ -213,6 +396,10 @@ public partial class TransacaoEditorViewModel : ObservableObject
 
     public int Id => _original.Id;
     public bool Novo => _original.Id == 0;
+
+    /// <summary>Transações já gravadas (exceto pagamentos de fatura) podem ser divididas em várias categorias.</summary>
+    public bool PodeDividir => !Novo && !_original.EhPagamentoFatura;
+    public bool EhDividida => _original.EhDividida;
     public string Titulo => Novo ? (Tipo == TipoTransacao.Receita ? "Nova receita" : "Nova despesa") : "Editar transação";
     public IReadOnlyList<OrigemLancamento> Origens { get; }
 
@@ -220,6 +407,7 @@ public partial class TransacaoEditorViewModel : ObservableObject
     [ObservableProperty] private decimal _valor;
     [ObservableProperty] private DateTime? _data;
     [ObservableProperty] private string? _observacao;
+    [ObservableProperty] private string? _etiquetas;
     [ObservableProperty] private bool _pendente;
     [ObservableProperty] private int _parcelas = 1;
     [ObservableProperty] private IReadOnlyList<Categoria> _categorias = [];
@@ -294,6 +482,8 @@ public partial class TransacaoEditorViewModel : ObservableObject
             ImportacaoId = _original.ImportacaoId,
             RecorrenciaId = _original.RecorrenciaId,
             RecorrenciaNumero = _original.RecorrenciaNumero,
+            TransacaoPrincipalId = _original.TransacaoPrincipalId,
+            Etiquetas = Etiquetas,
         };
 
         return (transacao, PermiteParcelar ? Math.Max(1, Parcelas) : 1);

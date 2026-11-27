@@ -23,6 +23,8 @@
         <!-- Cabeçalho -->
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,52,0">
+                <ui:Button Content="Exportar" Icon="{ui:SymbolIcon ArrowDownload24}" Command="{Binding ExportarCommand}" Margin="0,0,16,0"
+                           ToolTip="Salva as transações da lista (com os filtros atuais) numa planilha CSV" />
                 <ui:Button Content="Receita" Icon="{ui:SymbolIcon ArrowUp24}" Command="{Binding NovaCommand}" CommandParameter="Receita" Margin="0,0,8,0" />
                 <ui:Button Content="Despesa" Icon="{ui:SymbolIcon ArrowDown24}" Appearance="Primary" Command="{Binding NovaCommand}" CommandParameter="Despesa" />
             </StackPanel>
@@ -88,7 +90,7 @@
 
         <!-- Editor -->
         <Border DockPanel.Dock="Right" Style="{StaticResource PainelEditor}"
-                Visibility="{Binding Editando, Converter={StaticResource VisivelSe}}">
+                Visibility="{Binding Editor, Converter={StaticResource VisivelSe}}">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="{Binding Editor.Titulo}" Style="{StaticResource TituloSecao}" />
 
@@ -145,12 +147,90 @@
                     <ComboBox ItemsSource="{Binding Subcategorias}" SelectedItem="{Binding Subcategoria}" DisplayMemberPath="Nome" />
                 </StackPanel>
 
+                <TextBlock Text="Etiquetas" Style="{StaticResource RotuloCampo}" />
+                <ui:TextBox Text="{Binding Etiquetas}" PlaceholderText="Ex.: viagem 2026, reforma" />
+                <TextBlock Text="Separe por vírgula. Servem para somar gastos de várias categorias (veja em Gráficos)."
+                           Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,4,0,0" />
+
                 <TextBlock Text="Observação" Style="{StaticResource RotuloCampo}" />
                 <ui:TextBox Text="{Binding Observacao}" TextWrapping="Wrap" MinHeight="56" VerticalContentAlignment="Top" />
 
                 <CheckBox Content="Pendente (ainda não pago/recebido)" IsChecked="{Binding Pendente}" Margin="0,12,0,0"
                           Visibility="{Binding PermitePendente, Converter={StaticResource VisivelSe}}" />
+
+                <ui:Button Content="Dividir em categorias..." Icon="{ui:SymbolIcon SplitVertical24}" HorizontalAlignment="Stretch" Margin="0,14,0,0"
+                           Command="{Binding DataContext.AbrirDivisaoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           ToolTip="Reparte o valor desta transação entre várias categorias (ex.: compra de mercado com itens de casa)"
+                           Visibility="{Binding PodeDividir, Converter={StaticResource VisivelSe}}" />
+                <TextBlock Text="Esta transação está dividida: o valor só muda por &quot;Dividir em categorias&quot;."
+                           Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Visibility="{Binding EhDividida, Converter={StaticResource VisivelSe}}" />
                 </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- Divisão em categorias -->
+        <Border DockPanel.Dock="Right" Style="{StaticResource PainelEditor}" Width="400"
+                Visibility="{Binding Divisao, Converter={StaticResource VisivelSe}}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="Dividir em categorias" Style="{StaticResource TituloSecao}" Margin="0,0,0,4" />
+                    <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap">
+                        <Run Text="{Binding Divisao.Descricao, Mode=OneWay}" FontWeight="SemiBold" />
+                        <Run Text="—" /> <Run Text="{Binding Divisao.Total, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" />
+                    </TextBlock>
+                    <TextBlock Text="A primeira parte fica com o que sobrar; a soma sempre bate com o valor do banco."
+                               Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,4,0,8" />
+                </StackPanel>
+
+                <DockPanel DockPanel.Dock="Bottom" Style="{StaticResource RodapeEditor}">
+                    <ui:Button DockPanel.Dock="Left" Content="Juntar" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding JuntarDivisaoCommand}"
+                               ToolTip="Desfaz a divisão" Visibility="{Binding Divisao.JaDividida, Converter={StaticResource VisivelSe}, FallbackValue=Collapsed}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <ui:Button Content="Cancelar" Command="{Binding CancelarDivisaoCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Dividir" Appearance="Primary" Icon="{ui:SymbolIcon SplitVertical24}" Command="{Binding ConfirmarDivisaoCommand}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <TextBlock DockPanel.Dock="Bottom" Text="As outras partes passam do total: diminua algum valor."
+                           Foreground="{StaticResource CorDespesa}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0"
+                           Visibility="{Binding Divisao.Excedeu, Converter={StaticResource VisivelSe}, FallbackValue=Collapsed}" />
+                <ui:Button DockPanel.Dock="Bottom" Content="Adicionar parte" Icon="{ui:SymbolIcon Add24}" Appearance="Transparent"
+                           HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding Divisao.AdicionarParteCommand}" />
+
+                <ScrollViewer Style="{StaticResource RolagemEditor}">
+                    <ItemsControl ItemsSource="{Binding Divisao.Partes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="8" Padding="12,10" Margin="0,0,0,8" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Delete24}" Appearance="Transparent" Padding="4" ToolTip="Remover parte"
+                                                       Command="{Binding DataContext.Divisao.RemoverParteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                       CommandParameter="{Binding}"
+                                                       Visibility="{Binding Editavel, Converter={StaticResource VisivelSe}}" />
+                                            <ComboBox ItemsSource="{Binding Categorias}" SelectedItem="{Binding Categoria}" DisplayMemberPath="Nome" />
+                                        </DockPanel>
+                                        <ComboBox ItemsSource="{Binding Subcategorias}" SelectedItem="{Binding Subcategoria}" DisplayMemberPath="Nome" Margin="0,6,0,0"
+                                                  Visibility="{Binding TemSubcategorias, Converter={StaticResource VisivelSe}}" />
+                                        <Grid Margin="0,6,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="120" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition />
+                                            </Grid.ColumnDefinitions>
+                                            <ui:TextBox Text="{Binding Valor, StringFormat=N2}" Visibility="{Binding Editavel, Converter={StaticResource VisivelSe}}" />
+                                            <TextBlock Text="{Binding ValorCalculado, StringFormat=C}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,0,0"
+                                                       ToolTip="O que sobra do total"
+                                                       Visibility="{Binding Primeira, Converter={StaticResource VisivelSe}}" />
+                                            <ui:TextBox Grid.Column="2" Text="{Binding Descricao}" PlaceholderText="Descrição (opcional)" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </ScrollViewer>
             </DockPanel>
         </Border>
@@ -174,6 +254,14 @@
                                                        VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                        ToolTip="Lançamento recorrente (gerenciado em Recorrentes)"
                                                        Visibility="{Binding EhRecorrente, Converter={StaticResource VisivelSe}}" />
+                                        <ui:SymbolIcon DockPanel.Dock="Left" Symbol="SplitVertical24" FontSize="14" Margin="0,0,6,0"
+                                                       VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       ToolTip="Transação dividida em várias categorias"
+                                                       Visibility="{Binding EhDividida, Converter={StaticResource VisivelSe}}" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Etiquetas, StringFormat='#{0}'}" FontSize="11" Margin="6,0,0,0"
+                                                   VerticalAlignment="Center" Foreground="{StaticResource CorPrimaria}" TextTrimming="CharacterEllipsis"
+                                                   MaxWidth="140" ToolTip="{Binding Etiquetas}"
+                                                   Visibility="{Binding Etiquetas, Converter={StaticResource VisivelSe}}" />
                                         <TextBlock Text="{Binding Descricao}" Style="{StaticResource CelulaTexto}" ToolTip="{Binding Observacao}" />
                                     </DockPanel>
                                 </DataTemplate>

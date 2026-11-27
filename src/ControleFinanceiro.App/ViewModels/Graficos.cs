@@ -62,6 +62,51 @@ public static class Graficos
         },
     ];
 
+    public static readonly SKColor CorPatrimonio = SKColor.Parse("#7C3AED");
+    public static readonly SKColor CorPrevisao = SKColor.Parse("#F59E0B");
+
+    /// <summary>Saldo das contas e patrimônio líquido (saldo menos dívida nos cartões) no fim de cada mês.</summary>
+    public static ISeries[] SaldoEPatrimonio(IReadOnlyList<SaldoNaData> saldos, IReadOnlyList<PatrimonioNaData> patrimonio) =>
+    [
+        .. Saldo(saldos),
+        Linha("Patrimônio líquido", patrimonio.Select(p => (double)p.Patrimonio), CorPatrimonio, preencher: false),
+    ];
+
+    /// <summary>Saldo previsto no fim de cada mês, com as entradas e saídas previstas em barras discretas.</summary>
+    public static ISeries[] Previsao(IReadOnlyList<PontoPrevisao> pontos) =>
+    [
+        new ColumnSeries<double>
+        {
+            Name = "Entradas previstas",
+            Values = pontos.Select(p => (double)p.Entradas).ToArray(),
+            Fill = new SolidColorPaint(CorReceita.WithAlpha(110)),
+            MaxBarWidth = 18, Rx = 3, Ry = 3,
+            YToolTipLabelFormatter = p => Moeda(p.Coordinate.PrimaryValue),
+        },
+        new ColumnSeries<double>
+        {
+            Name = "Saídas previstas",
+            Values = pontos.Select(p => (double)p.Saidas).ToArray(),
+            Fill = new SolidColorPaint(CorDespesa.WithAlpha(110)),
+            MaxBarWidth = 18, Rx = 3, Ry = 3,
+            YToolTipLabelFormatter = p => Moeda(p.Coordinate.PrimaryValue),
+        },
+        Linha("Saldo previsto", pontos.Select(p => (double)p.Saldo), CorPrevisao, preencher: false),
+    ];
+
+    private static LineSeries<double> Linha(string nome, IEnumerable<double> valores, SKColor cor, bool preencher) => new()
+    {
+        Name = nome,
+        Values = valores.ToArray(),
+        Stroke = new SolidColorPaint(cor, 3),
+        Fill = preencher ? new SolidColorPaint(cor.WithAlpha(30)) : null,
+        GeometryStroke = new SolidColorPaint(cor, 3),
+        GeometryFill = new SolidColorPaint(SKColors.White),
+        GeometrySize = 9,
+        LineSmoothness = 0.4,
+        YToolTipLabelFormatter = p => Moeda(p.Coordinate.PrimaryValue),
+    };
+
     public static ISeries[] PorCategoria(IReadOnlyList<TotalCategoria> categorias, int maximo = 8)
     {
         var principais = categorias.Take(maximo).ToList();

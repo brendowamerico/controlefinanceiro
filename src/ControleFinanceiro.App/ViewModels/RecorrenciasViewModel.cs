@@ -49,12 +49,13 @@ public partial class RecorrenciasViewModel(
 
     private static DateOnly Hoje => DateOnly.FromDateTime(DateTime.Today);
 
-    public override Task CarregarAsync() => ExecutarAsync(async () =>
+    public override Task CarregarAsync() => CarregarUltimoAsync(async ct =>
     {
         _categorias = await categorias.ListarAsync();
         _origens = (await contas.ListarAsync()).Select(c => new OrigemLancamento(c.Nome, c.Id, null, false))
             .Concat((await cartoes.ListarAsync()).Select(c => new OrigemLancamento($"💳 {c.Nome}", null, c.Id, true)))
             .ToList();
+        ct.ThrowIfCancellationRequested();
         await AtualizarListaAsync();
     });
 
@@ -95,6 +96,43 @@ public partial class RecorrenciasViewModel(
         if (linha is null) return;
         Editor = new RecorrenciaEditorViewModel(linha.Recorrencia, _origens, _categorias);
     }
+
+    // ---------- Sugestões a partir do histórico ----------
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemSugestoes))]
+    private IReadOnlyList<SugestaoRecorrencia> _sugestoes = [];
+
+    public bool TemSugestoes => Sugestoes.Count > 0;
+
+    [RelayCommand]
+    private async Task BuscarSugestoes()
+    {
+        IReadOnlyList<SugestaoRecorrencia> encontradas = [];
+        if (!await ExecutarAsync(async () => encontradas = await recorrencias.SugerirAsync())) return;
+        Sugestoes = encontradas;
+        if (encontradas.Count == 0)
+            Notificacao.Aviso("Nenhuma cobrança mensal nova encontrada nos últimos 6 meses.");
+    }
+
+    [RelayCommand]
+    private void CriarDaSugestao(SugestaoRecorrencia? s)
+    {
+        if (s is null) return;
+        Editor = new RecorrenciaEditorViewModel(new Recorrencia
+        {
+            Descricao = s.Descricao, Valor = s.Valor, ValorVariavel = s.ValorVariavel, Tipo = s.Tipo,
+            ContaId = s.ContaId, CartaoCreditoId = s.CartaoCreditoId, CategoriaId = s.CategoriaId, SubcategoriaId = s.SubcategoriaId,
+            DataInicio = s.ProximaData,
+        }, _origens, _categorias);
+        Sugestoes = Sugestoes.Where(x => x != s).ToList();
+    }
+
+    [RelayCommand]
+    private void DispensarSugestao(SugestaoRecorrencia? s) => Sugestoes = Sugestoes.Where(x => x != s).ToList();
+
+    [RelayCommand]
+    private void FecharSugestoes() => Sugestoes = [];
 
     [RelayCommand]
     private void Cancelar() => Editor = null;

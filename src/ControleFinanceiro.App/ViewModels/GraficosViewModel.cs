@@ -2,12 +2,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
+using ControleFinanceiro.Core.Util;
 using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
 
 namespace ControleFinanceiro.App.ViewModels;
 
-public partial class GraficosViewModel(INotificacao notificacao, IRelatorioService relatorios) : PaginaViewModel(notificacao)
+public partial class GraficosViewModel(INotificacao notificacao, IDialogos dialogos, IRelatorioService relatorios) : PaginaViewModel(notificacao)
 {
     private static readonly DateOnly MesAtual = new(DateTime.Today.Year, DateTime.Today.Month, 1);
 
@@ -81,30 +82,79 @@ public partial class GraficosViewModel(INotificacao notificacao, IRelatorioServi
         _ = CarregarAsync();
     }
 
-    public override Task CarregarAsync() => ExecutarAsync(async () =>
+    public override Task CarregarAsync() => CarregarUltimoAsync(async ct =>
     {
         var inicio = MesInicial;
         var fim = MesFinal.AddMonths(1).AddDays(-1);
 
+        // Consulta tudo antes de mexer na tela: se o período mudar no meio, este carregamento é descartado.
         var evolucao = await relatorios.EvolucaoMensalAsync(MesFinal, Meses);
+        var saldos = await relatorios.EvolucaoSaldoAsync(MesFinal, Meses);
+        var patrimonio = await relatorios.EvolucaoPatrimonioAsync(MesFinal, Meses);
+        var despesas = await relatorios.DespesasPorCategoriaAsync(inicio, fim);
+        var receitas = await relatorios.ReceitasPorCategoriaAsync(inicio, fim);
+        var internos = await relatorios.MovimentacoesInternasAsync(inicio, fim);
+        var etiquetas = await relatorios.DespesasPorEtiquetaAsync(inicio, fim);
+        var previsao = await relatorios.PrevisaoSaldoAsync(MesesPrevisao);
+        ct.ThrowIfCancellationRequested();
+
         SeriesMensal = Graficos.ReceitasDespesas(evolucao);
         EixoMeses = Graficos.EixoMeses(evolucao.Select(e => e.Mes));
-        SeriesSaldo = Graficos.Saldo(await relatorios.EvolucaoSaldoAsync(MesFinal, Meses));
-
-        var despesas = await relatorios.DespesasPorCategoriaAsync(inicio, fim);
+        SeriesSaldo = Graficos.SaldoEPatrimonio(saldos, patrimonio);
+        PatrimonioAtual = patrimonio.LastOrDefault();
         SeriesDespesas = Graficos.PorCategoria(despesas);
-        var receitas = await relatorios.ReceitasPorCategoriaAsync(inicio, fim);
         SeriesReceitas = Graficos.PorCategoria(receitas);
 
         TotalReceitas = evolucao.Sum(e => e.Receitas);
         TotalDespesas = evolucao.Sum(e => e.Despesas);
         MediaDespesas = Meses == 0 ? 0 : TotalDespesas / Meses;
         OnPropertyChanged(nameof(Resultado));
-        Internos = await relatorios.MovimentacoesInternasAsync(inicio, fim);
+        Internos = internos;
 
         RankingDespesas = MontarRanking(despesas);
         RankingReceitas = MontarRanking(receitas);
+        Etiquetas = etiquetas;
+        AplicarPrevisao(previsao);
     });
+
+    // ---------- Patrimônio, previsão, etiquetas e exportação ----------
+
+    /// <summary>Patrimônio no fim do último mês do período.</summary>
+    [ObservableProperty] private PatrimonioNaData? _patrimonioAtual;
+
+    [ObservableProperty] private IReadOnlyList<TotalEtiqueta> _etiquetas = [];
+
+    public IReadOnlyList<int> OpcoesMesesPrevisao { get; } = [3, 6, 12];
+
+    [ObservableProperty] private int _mesesPrevisao = 6;
+    [ObservableProperty] private PrevisaoSaldo? _previsao;
+    [ObservableProperty] private ISeries[] _seriesPrevisao = [];
+    [ObservableProperty] private Axis[] _eixoMesesPrevisao = [];
+    [ObservableProperty] private IReadOnlyList<EventoPrevisto> _proximosEventos = [];
+
+    partial void OnMesesPrevisaoChanged(int value) => _ = ExecutarAsync(async () => AplicarPrevisao(await relatorios.PrevisaoSaldoAsync(value)));
+
+    private void AplicarPrevisao(PrevisaoSaldo previsao)
+    {
+        Previsao = previsao;
+        SeriesPrevisao = Graficos.Previsao(previsao.Meses);
+        EixoMesesPrevisao = Graficos.EixoMeses(previsao.Meses.Select(p => p.Mes));
+        ProximosEventos = previsao.Eventos.Take(12).ToList();
+    }
+
+    [RelayCommand]
+    private async Task Exportar()
+    {
+        var destino = dialogos.SalvarArquivo("Exportar relatório do período", "Planilha CSV (*.csv)|*.csv",
+            $"Relatorio_{MesInicial:yyyy-MM}_a_{MesFinal:yyyy-MM}.csv");
+        if (destino is null) return;
+
+        var inicio = MesInicial;
+        var fim = MesFinal.AddMonths(1).AddDays(-1);
+        if (await ExecutarAsync(async () =>
+                await ExportadorCsv.SalvarAsync(destino, ExportadorCsv.Relatorio(await relatorios.RelatorioPorCategoriaAsync(inicio, fim)))))
+            Notificacao.Sucesso($"Relatório salvo em {destino}");
+    }
 
     [ObservableProperty] private IReadOnlyList<ItemRanking> _rankingReceitas = [];
 

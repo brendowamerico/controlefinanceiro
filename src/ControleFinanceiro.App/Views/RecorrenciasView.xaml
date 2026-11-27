@@ -22,6 +22,8 @@
         <!-- Cabeçalho -->
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,52,0">
+                <ui:Button Content="Sugestões" Icon="{ui:SymbolIcon Lightbulb24}" Command="{Binding BuscarSugestoesCommand}" Margin="0,0,16,0"
+                           ToolTip="Procura no histórico cobranças que se repetem todo mês e ainda não são recorrentes" />
                 <ui:Button Content="Receita" Icon="{ui:SymbolIcon ArrowUp24}" Command="{Binding NovaCommand}" CommandParameter="Receita" Margin="0,0,8,0" />
                 <ui:Button Content="Despesa" Icon="{ui:SymbolIcon ArrowDown24}" Appearance="Primary" Command="{Binding NovaCommand}" CommandParameter="Despesa" />
             </StackPanel>
@@ -54,6 +56,49 @@
                 </StackPanel>
             </Border>
         </UniformGrid>
+
+        <!-- Sugestões encontradas no histórico -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource Painel}" Margin="0,0,0,16" Padding="16,12"
+                Visibility="{Binding TemSugestoes, Converter={StaticResource VisivelSe}}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,6">
+                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" Padding="5"
+                               ToolTip="Fechar as sugestões" Command="{Binding FecharSugestoesCommand}" />
+                    <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Lightbulb24" FontSize="20" Foreground="{StaticResource CorAviso}" Margin="0,0,10,0" />
+                    <TextBlock Text="Parecem cobranças mensais. Quer transformá-las em recorrentes?" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </DockPanel>
+                <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Sugestoes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="30,3,0,3">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <ui:Button Content="Criar" Icon="{ui:SymbolIcon Add24}" Padding="8,3" Margin="0,0,6,0"
+                                                   Command="{Binding DataContext.CriarDaSugestaoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Content="Dispensar" Appearance="Transparent" Padding="8,3"
+                                                   Command="{Binding DataContext.DispensarSugestaoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                    <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                        <Run Text="{Binding Descricao, Mode=OneWay}" FontWeight="SemiBold" />
+                                        <Run Text="—" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Run Text="{Binding Valor, StringFormat=C, Mode=OneWay}" />
+                                        <Run Text="· próximo em" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Run Text="{Binding ProximaData, StringFormat=dd/MM, Mode=OneWay}" />
+                                        <Run Text="·" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Run Text="{Binding Origem, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Run Text="· visto em" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Run Text="{Binding Meses, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Run Text="meses" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </TextBlock>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
 
         <!-- Editor -->
         <Border DockPanel.Dock="Right" Style="{StaticResource PainelEditor}"

@@ -84,6 +84,50 @@ internal static class CapturaTelas
         await Capturar("19-editor-recorrente-existente");
         recorrentes.CancelarCommand.Execute(null);
 
+        var orcamentos = servicos.GetRequiredService<OrcamentosViewModel>();
+        main.NavegarPara<OrcamentosViewModel>();
+        await Capturar("30-orcamentos");
+        orcamentos.EditarCommand.Execute(orcamentos.Lista.FirstOrDefault());
+        if (orcamentos.Editor is null) orcamentos.NovoCommand.Execute(null);
+        await Capturar("31-editor-orcamento");
+        orcamentos.CancelarCommand.Execute(null);
+
+        var metas = servicos.GetRequiredService<MetasViewModel>();
+        main.NavegarPara<MetasViewModel>();
+        await Capturar("32-metas");
+        metas.NovaCommand.Execute(null);
+        await Capturar("33-editor-meta");
+        metas.CancelarCommand.Execute(null);
+
+        var regras = servicos.GetRequiredService<RegrasViewModel>();
+        main.NavegarPara<RegrasViewModel>();
+        await Capturar("34-regras");
+        regras.NovaCommand.Execute(null);
+        await Capturar("35-editor-regra");
+        regras.CancelarCommand.Execute(null);
+
+        main.NavegarPara<RecorrenciasViewModel>();
+        await Task.Delay(800);
+        await recorrentes.BuscarSugestoesCommand.ExecuteAsync(null);
+        await Capturar("36-recorrentes-sugestoes");
+        recorrentes.FecharSugestoesCommand.Execute(null);
+
+        // Divisão de uma transação (só abre o painel; não grava).
+        var transacoesDivisao = servicos.GetRequiredService<TransacoesViewModel>();
+        main.NavegarPara<TransacoesViewModel>();
+        await Task.Delay(1200);
+        transacoesDivisao.EditarCommand.Execute(transacoesDivisao.Lista.FirstOrDefault(t => t.CategoriaId != null && !t.EhPagamentoFatura));
+        await transacoesDivisao.AbrirDivisaoCommand.ExecuteAsync(null);
+        await Capturar("37-divisao");
+        transacoesDivisao.CancelarDivisaoCommand.Execute(null);
+
+        // Parte de baixo de Gráficos: previsão de saldo e etiquetas.
+        main.NavegarPara<GraficosViewModel>();
+        await Task.Delay(1500);
+        RolarPagina(janela, 640);
+        await Capturar("38-graficos-previsao");
+        RolarPagina(janela, 0);
+
         // Painéis de edição numa janela baixa (como em notebooks): os botões precisam continuar visíveis.
         janela.WindowState = WindowState.Normal;
         janela.Width = 1365;
@@ -147,6 +191,25 @@ internal static class CapturaTelas
         }
 
         Application.Current.Shutdown();
+    }
+
+    /// <summary>Rola a página atual (o maior ScrollViewer com conteúdo a rolar).</summary>
+    private static void RolarPagina(Window janela, double deslocamento)
+    {
+        static IEnumerable<DependencyObject> Descendentes(DependencyObject pai)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(pai); i++)
+            {
+                var filho = VisualTreeHelper.GetChild(pai, i);
+                yield return filho;
+                foreach (var neto in Descendentes(filho)) yield return neto;
+            }
+        }
+
+        Descendentes(janela).OfType<System.Windows.Controls.ScrollViewer>()
+            .Where(s => s.ScrollableHeight > 0)
+            .MaxBy(s => s.ActualWidth * s.ActualHeight)
+            ?.ScrollToVerticalOffset(deslocamento);
     }
 
     private static void Salvar(Window janela, string arquivo)

@@ -97,6 +97,78 @@ public sealed class RecorrenciaService(IDbContextFactory<AppDbContext> fabrica, 
         return total;
     }
 
+    /// <summary>Meses de histórico analisados nas sugestões, além do mês atual.</summary>
+    private const int MesesAnalisados = 6;
+
+    public async Task<IReadOnlyList<SugestaoRecorrencia>> SugerirAsync()
+    {
+        var hoje = Hoje;
+        var inicio = new DateOnly(hoje.Year, hoje.Month, 1).AddMonths(-MesesAnalisados);
+
+        await using var db = await fabrica.CreateDbContextAsync();
+        var existentes = (await db.Recorrencias.AsNoTracking().Select(r => r.Descricao).ToListAsync())
+            .Select(ChaveDescricao)
+            .ToHashSet();
+
+        var historico = await db.Transacoes.AsNoTracking()
+            .Include(t => t.Conta)
+            .Include(t => t.CartaoCredito)
+            .Where(t => t.Data >= inicio && t.Data <= hoje && t.Situacao != SituacaoTransacao.Pendente)
+            .Where(t => t.RecorrenciaId == null && t.PagamentoFaturaCartaoId == null && t.Parcela == null && t.TransacaoPrincipalId == null)
+            .Where(t => (t.Categoria == null || !t.Categoria.MovimentacaoInterna) && (t.Subcategoria == null || !t.Subcategoria.MovimentacaoInterna))
+            .ToListAsync();
+
+        var sugestoes = new List<SugestaoRecorrencia>();
+        foreach (var grupo in historico.GroupBy(t => (Chave: ChaveDescricao(t.Descricao), t.Tipo, t.ContaId, t.CartaoCreditoId)))
+        {
+            if (grupo.Key.Chave.Length < 3 || existentes.Contains(grupo.Key.Chave)) continue;
+
+            var porMes = grupo.GroupBy(t => (t.Data.Year, t.Data.Month)).ToList();
+            // Uma vez por mês, em pelo menos 3 meses, e ainda ativa (visto nos últimos 40 dias).
+            if (porMes.Count(m => m.Count() == 1) < 3 || grupo.Count() > porMes.Count + 1) continue;
+            var ultima = grupo.MaxBy(t => t.Data)!;
+            if (ultima.Data < hoje.AddDays(-40)) continue;
+
+            var valores = grupo.Select(t => t.Valor).ToList();
+            var (menor, maior) = (valores.Min(), valores.Max());
+            if (menor <= 0) continue;
+            var variacao = maior / menor;
+            if (variacao > 1.6m) continue; // valores muito diferentes: não parece uma cobrança fixa
+
+            var variavel = variacao > 1.05m;
+            var valor = variavel ? Math.Round(valores.Average(), 2) : ultima.Valor;
+
+            var dias = grupo.Select(t => t.Data.Day).OrderBy(d => d).ToList();
+            var dia = dias[dias.Count / 2];
+            var proxima = ProximaNoDia(ultima.Data, dia);
+            while (proxima < hoje) proxima = ProximaNoDia(proxima, dia);
+
+            var categoria = grupo.Where(t => t.CategoriaId != null)
+                .GroupBy(t => (t.CategoriaId, t.SubcategoriaId))
+                .OrderByDescending(g => g.Count())
+                .Select(g => g.Key)
+                .FirstOrDefault();
+
+            sugestoes.Add(new SugestaoRecorrencia(
+                ultima.Descricao, valor, variavel, grupo.Key.Tipo, grupo.Key.ContaId, grupo.Key.CartaoCreditoId,
+                categoria.CategoriaId, categoria.SubcategoriaId, proxima, porMes.Count,
+                ultima.Conta?.Nome ?? (ultima.CartaoCredito is { } cartao ? $"💳 {cartao.Nome}" : string.Empty)));
+        }
+
+        return sugestoes.OrderByDescending(s => s.Meses).ThenByDescending(s => s.Valor).ToList();
+    }
+
+    /// <summary>Descrição sem números (datas, parcelas, códigos) para agrupar cobranças do mesmo estabelecimento.</summary>
+    private static string ChaveDescricao(string descricao) =>
+        System.Text.RegularExpressions.Regex.Replace(Core.Util.Texto.Normalizar(descricao), @"[\d\W_]+", " ").Trim();
+
+    /// <summary>Mesmo dia no mês seguinte (ajustado ao fim de meses curtos).</summary>
+    private static DateOnly ProximaNoDia(DateOnly data, int dia)
+    {
+        var mes = new DateOnly(data.Year, data.Month, 1).AddMonths(1);
+        return new DateOnly(mes.Year, mes.Month, Math.Min(dia, DateTime.DaysInMonth(mes.Year, mes.Month)));
+    }
+
     private async Task<int> GerarAsync(AppDbContext db, Recorrencia recorrencia)
     {
         if (!recorrencia.Ativa) return 0;

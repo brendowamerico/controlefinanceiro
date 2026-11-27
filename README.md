@@ -2,7 +2,7 @@
 
 Aplicativo desktop (Windows) para controle financeiro pessoal — simples, prático e moderno.
 
-**Funcionalidades:** Dashboard · Contas · Transações · Lançamentos recorrentes · Cartões de Crédito (faturas, parcelamento, pagamento) · Gráficos · Categorias · Importação de extratos (PDF e OFX) com conferência e aprovação.
+**Funcionalidades:** Dashboard (contas a vencer, previsão de saldo, alertas) · Contas · Transações (etiquetas, divisão em categorias, exportação) · Lançamentos recorrentes · Orçamentos · Metas · Cartões de Crédito (faturas, parcelamento, pagamento) · Gráficos (previsão, patrimônio líquido, etiquetas, exportação) · Categorias · Regras automáticas · Importação de extratos (PDF e OFX) com conferência e aprovação · Backup.
 
 ## Como executar
 
@@ -12,11 +12,17 @@ Requisitos: Windows 10/11 e [.NET 10 SDK](https://dotnet.microsoft.com/download)
 dotnet run --project src/ControleFinanceiro.App
 ```
 
-Gerar um executável para uso diário (pasta `publicar/`):
+### Instalador
 
 ```powershell
-dotnet publish src/ControleFinanceiro.App -c Release -r win-x64 --self-contained false -o publicar
+.\instalador\gerar-instalador.ps1
 ```
+
+Roda os testes, publica o aplicativo como um executável único (com o .NET embutido, não precisa instalar nada no computador) e gera `instalador\saida\ControleFinanceiro-Setup-<versão>.exe` com o [Inno Setup 6](https://jrsoftware.org/isdl.php). Sem o Inno Setup, o aplicativo fica pronto em `publicar\instalador\`.
+
+- Instala na pasta do usuário, sem pedir administrador, com atalho no menu Iniciar (e na área de trabalho, se escolhido).
+- **Atualizar:** rode o instalador da versão nova por cima. Os dados não são tocados; o aplicativo faz um backup antes de atualizar a estrutura do banco.
+- A versão vem de `<Version>` em `src/ControleFinanceiro.App/ControleFinanceiro.App.csproj`. Opções: `-Runtime win-x86` e `-PularTestes`.
 
 Os dados ficam em `%LOCALAPPDATA%\ControleFinanceiro\financas.db` (SQLite). Erros inesperados são registrados em `erros.log` na mesma pasta. Para usar outra pasta (ex.: testes), defina a variável `CF_PASTA_DADOS`.
 
@@ -28,6 +34,29 @@ Na tela **Recorrentes** ficam aluguel, salário, assinaturas e outras contas fix
 - **No cartão:** a compra é lançada já efetivada no dia da cobrança, na fatura correspondente.
 - Os lançamentos são gerados ao abrir o aplicativo e ao salvar. Uma ocorrência excluída não volta.
 - Editar, pausar ou excluir refaz ou remove só os lançamentos pendentes de hoje em diante; o que já foi confirmado e o histórico não mudam.
+
+### Orçamentos
+
+Na tela **Orçamentos** você define um limite mensal para uma categoria de despesa (somando todas as subcategorias) ou para uma subcategoria específica; dá para ter os dois. O limite vale para todos os meses.
+
+- O gasto segue a regra dos gráficos: pela data da compra (inclusive no cartão), sem pagamentos de fatura e sem movimentações internas. Os pendentes do mês aparecem à parte.
+- **Atenção** a partir de 80% do limite, ou quando o gasto mais os pendentes passa do limite; **Estourado** quando o gasto passa do limite. O Dashboard mostra esses orçamentos no topo.
+- Ao criar, o editor mostra a média dos últimos 3 meses da categoria como referência.
+
+### Planejamento
+
+- **Contas a vencer** (Dashboard): pendentes em conta e faturas em aberto dos próximos 7 dias, incluindo as atrasadas, com botão para marcar como pago ou abrir a fatura.
+- **Previsão de saldo** (Dashboard e Gráficos): parte do saldo atual das contas e soma os pendentes, as próximas ocorrências dos recorrentes e as faturas em aberto (inclusive parcelas futuras) no vencimento. Mostra o saldo no fim de cada mês, o menor saldo do caminho e avisa se ele ficar negativo. Faturas vencidas há mais de 45 dias são consideradas pagas por fora do aplicativo.
+- **Patrimônio líquido** (Gráficos): saldo das contas menos o que se deve nos cartões, no fim de cada mês.
+- **Metas:** valor e prazo opcional; o progresso vem do saldo de uma conta vinculada (poupança, investimento) ou do valor guardado informado. Mostra quanto guardar por mês até o prazo.
+- **Sugestões de recorrentes** (Recorrentes → Sugestões): cobranças que aparecem uma vez por mês em pelo menos 3 dos últimos 6 meses e ainda não são recorrentes.
+
+### Organização dos lançamentos
+
+- **Regras automáticas** (tela Regras): "se a descrição contém X", define a categoria/subcategoria e/ou troca a descrição. Valem na importação (com prioridade sobre as palavras-chave das categorias) e podem ser aplicadas às transações já lançadas. Para marcar como movimentação interna, escolha uma categoria interna.
+- **Etiquetas:** texto livre por transação ("viagem 2026, reforma") para somar gastos de várias categorias; a busca de Transações encontra pela etiqueta e Gráficos mostra o total por etiqueta.
+- **Dividir em categorias** (editor da transação): reparte o valor entre várias categorias. A primeira parte fica com o que sobrar, então a soma sempre bate com o banco; as partes acompanham data, conta e situação da principal. Excluir uma parte devolve o valor à principal; "Juntar" desfaz a divisão.
+- **Exportação CSV** (Transações e Gráficos): planilha que o Excel em português abre direto (";", vírgula decimal, UTF-8).
 
 ### Backup
 
@@ -52,6 +81,7 @@ Os backups ficam em `%LOCALAPPDATA%\ControleFinanceiro\backups` e são gerenciad
    - Se você lançou manualmente uma conta *pendente* com o mesmo valor (±5 dias), o item aparece como *Conciliar*
      e, ao aprovar, a transação manual é confirmada em vez de duplicada.
    - A categoria escolhida é **aprendida**: o estabelecimento vira palavra-chave da categoria.
+   - Aprovados podem voltar para pendente: o lançamento manual conciliado volta com a data e o valor de antes, e o termo aprendido sai da categoria.
 4. O card **Saldo no sistema** mostra se o saldo do app bate com o saldo final do extrato.
 
 Modelos de PDF suportados: **next / Bradesco — Extrato de Conta Corrente**. OFX: qualquer banco.
@@ -86,6 +116,8 @@ tests/
 ```powershell
 dotnet test
 ```
+
+O GitHub Actions (`.github/workflows/ci.yml`) compila e roda os testes a cada push e pull request, quando o repositório estiver no GitHub.
 
 Para validar o leitor contra um extrato real (sem colocá-lo no repositório):
 

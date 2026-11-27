@@ -12,7 +12,11 @@ namespace ControleFinanceiro.Infrastructure.Servicos;
 /// (aplicação/resgate de investimento, transferência entre contas próprias) não contam como receita nem despesa —
 /// elas só aparecem no saldo e no total informativo de <see cref="MovimentacoesInternasAsync"/>.
 /// </summary>
-public sealed class RelatorioService(IDbContextFactory<AppDbContext> fabrica, IContaService contas, ICartaoService cartoes) : IRelatorioService
+public sealed partial class RelatorioService(
+    IDbContextFactory<AppDbContext> fabrica,
+    IContaService contas,
+    ICartaoService cartoes,
+    TimeProvider relogio) : IRelatorioService
 {
     private const string SemCategoria = "Sem categoria";
     private const string CorSemCategoria = "#CBD5E1";

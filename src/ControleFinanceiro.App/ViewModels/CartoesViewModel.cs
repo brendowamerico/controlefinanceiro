@@ -47,23 +47,34 @@ public partial class CartoesViewModel(
     public IReadOnlyList<string> Cores => Paleta.Cores;
     public IReadOnlyList<string> Bandeiras { get; } = ["Visa", "Mastercard", "Elo", "American Express", "Hipercard", "Outra"];
 
+    private int? _cartaoAoAbrir;
+    private DateOnly? _faturaAoAbrir;
+
+    /// <summary>Faz a próxima abertura da página mostrar este cartão e esta fatura (ex.: vindo do alerta do Dashboard).</summary>
+    public void AbrirAoCarregar(int cartaoId, DateOnly? mesFatura)
+    {
+        _cartaoAoAbrir = cartaoId;
+        _faturaAoAbrir = mesFatura;
+    }
+
     public override Task CarregarAsync() => ExecutarAsync(async () =>
     {
-        var idSelecionado = Selecionado?.Cartao.Id;
+        var idSelecionado = _cartaoAoAbrir ?? Selecionado?.Cartao.Id;
+        _cartaoAoAbrir = null;
         Contas = await contas.ListarAsync();
         Cartoes = await cartoes.ListarComResumoAsync();
         Selecionado = Cartoes.FirstOrDefault(c => c.Cartao.Id == idSelecionado) ?? Cartoes.FirstOrDefault();
     });
 
-    partial void OnSelecionadoChanged(CartaoResumo? value) => _ = ExecutarAsync(CarregarFaturasAsync);
+    partial void OnSelecionadoChanged(CartaoResumo? value) => _ = CarregarUltimoAsync(CarregarFaturasAsync);
 
     partial void OnFaturaSelecionadaChanged(FaturaResumo? value)
     {
         Pagando = false;
-        _ = ExecutarAsync(CarregarLancamentosAsync);
+        _ = CarregarUltimoAsync(CarregarLancamentosAsync);
     }
 
-    private async Task CarregarFaturasAsync()
+    private async Task CarregarFaturasAsync(CancellationToken ct)
     {
         if (Selecionado is null)
         {
@@ -72,18 +83,23 @@ public partial class CartoesViewModel(
             return;
         }
 
-        var mesAnterior = FaturaSelecionada?.MesReferencia;
-        Faturas = await cartoes.ListarFaturasAsync(Selecionado.Cartao.Id);
+        var mesAnterior = _faturaAoAbrir ?? FaturaSelecionada?.MesReferencia;
+        _faturaAoAbrir = null;
+        var faturas = await cartoes.ListarFaturasAsync(Selecionado.Cartao.Id);
+        ct.ThrowIfCancellationRequested();
+        Faturas = faturas;
         FaturaSelecionada = Faturas.FirstOrDefault(f => f.MesReferencia == mesAnterior)
                             ?? Faturas.FirstOrDefault(f => f.MesReferencia == Selecionado.MesFaturaAtual)
                             ?? Faturas.FirstOrDefault();
     }
 
-    private async Task CarregarLancamentosAsync()
+    private async Task CarregarLancamentosAsync(CancellationToken ct)
     {
-        Lancamentos = Selecionado is null || FaturaSelecionada is null
+        var lancamentos = Selecionado is null || FaturaSelecionada is null
             ? []
             : await cartoes.ListarLancamentosFaturaAsync(Selecionado.Cartao.Id, FaturaSelecionada.MesReferencia);
+        ct.ThrowIfCancellationRequested();
+        Lancamentos = lancamentos;
     }
 
     [RelayCommand]

@@ -19,6 +19,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <AssemblyName>ControleFinanceiro</AssemblyName>
+    <!-- Versão do aplicativo (usada também pelo instalador) -->
+    <Version>1.1.0</Version>
+    <Product>Controle Financeiro</Product>
     <!-- Ícone do executável (Explorer, atalhos) -->
     <ApplicationIcon>Recursos\lucro-financeiro.ico</ApplicationIcon>
     <!-- Dependências do LiveCharts (SkiaSharp.Views.WPF/OpenTK) só publicam alvo .NET Framework, mas funcionam no .NET 10. -->

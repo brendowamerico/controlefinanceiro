@@ -1,0 +1,134 @@
+<UserControl x:Class="ControleFinanceiro.App.Views.MetasView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,20">
+            <ui:Button DockPanel.Dock="Right" Content="Nova meta" Icon="{ui:SymbolIcon Add24}" Appearance="Primary"
+                       VerticalAlignment="Center" Margin="0,0,52,0" Command="{Binding NovaCommand}" />
+            <StackPanel>
+                <TextBlock Text="Metas" Style="{StaticResource TituloPagina}" />
+                <TextBlock Style="{StaticResource SubtituloPagina}" Visibility="{Binding TemMetas, Converter={StaticResource VisivelSe}}">
+                    <Run Text="Guardado nas metas:" />
+                    <Run Text="{Binding TotalGuardado, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" />
+                    <Run Text="de" /> <Run Text="{Binding TotalAlvo, StringFormat=C, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Editor -->
+        <Border DockPanel.Dock="Right" Style="{StaticResource PainelEditor}"
+                Visibility="{Binding Editando, Converter={StaticResource VisivelSe}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding TituloEditor}" Style="{StaticResource TituloSecao}" />
+
+                <DockPanel DockPanel.Dock="Bottom" Style="{StaticResource RodapeEditor}">
+                    <ui:Button DockPanel.Dock="Left" Content="Excluir" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger"
+                               Command="{Binding ExcluirEmEdicaoCommand}"
+                               Visibility="{Binding EditandoExistente, Converter={StaticResource VisivelSe}}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <ui:Button Content="Cancelar" Command="{Binding CancelarCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Salvar" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SalvarCommand}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <ScrollViewer Style="{StaticResource RolagemEditor}">
+                <StackPanel>
+                <TextBlock Text="Nome" Style="{StaticResource RotuloCampo}" Margin="0,0,0,4" />
+                <ui:TextBox Text="{Binding EmEdicao.Nome}" PlaceholderText="Ex.: Reserva de emergência" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Valor da meta (R$)" Style="{StaticResource RotuloCampo}" />
+                        <ui:TextBox Text="{Binding EmEdicao.ValorAlvo, StringFormat=N2}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Até quando (opcional)" Style="{StaticResource RotuloCampo}" />
+                        <DatePicker SelectedDate="{Binding DataAlvoEdicao}" SelectedDateFormat="Short" />
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="De onde vem o progresso" Style="{StaticResource RotuloCampo}" />
+                <ComboBox ItemsSource="{Binding Contas}" SelectedItem="{Binding ContaEdicao}" DisplayMemberPath="Nome" />
+                <TextBlock Text="Vincule uma conta (poupança, investimento) para o progresso acompanhar o saldo dela automaticamente."
+                           Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,4,0,0" />
+
+                <StackPanel Visibility="{Binding ValorManual, Converter={StaticResource VisivelSe}}">
+                    <TextBlock Text="Valor já guardado (R$)" Style="{StaticResource RotuloCampo}" />
+                    <ui:TextBox Text="{Binding EmEdicao.ValorGuardado, StringFormat=N2}" />
+                </StackPanel>
+
+                <TextBlock Text="Cor" Style="{StaticResource RotuloCampo}" />
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="24" Height="24" CornerRadius="12" Margin="0,0,10,6" VerticalAlignment="Top"
+                            BorderThickness="2" BorderBrush="{DynamicResource TextFillColorPrimaryBrush}"
+                            Background="{Binding EmEdicao.Cor, Converter={StaticResource HexParaBrush}}" />
+                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SeletorCor}" />
+                </DockPanel>
+
+                <TextBlock Text="Observação" Style="{StaticResource RotuloCampo}" />
+                <ui:TextBox Text="{Binding EmEdicao.Observacao}" TextWrapping="Wrap" MinHeight="56" VerticalContentAlignment="Top" />
+                </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- Metas -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border Style="{StaticResource Painel}" Visibility="{Binding TemMetas, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
+                    <StackPanel HorizontalAlignment="Center" Margin="0,30">
+                        <ui:SymbolIcon Symbol="Savings24" FontSize="40" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                        <TextBlock Text="Nenhuma meta ainda" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,4" />
+                        <TextBlock Text="Reserva de emergência, viagem, troca do carro: defina o valor e o prazo e acompanhe quanto guardar por mês."
+                                   Style="{StaticResource Rotulo}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440" />
+                    </StackPanel>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding Lista}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Painel}" Width="330" Margin="0,0,16,16" Padding="0">
+                                <StackPanel>
+                                    <Border Height="6" CornerRadius="10,10,0,0" Background="{Binding Meta.Cor, Converter={StaticResource HexParaBrush}}" />
+                                    <StackPanel Margin="20,14,20,16">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <ui:Button Icon="{ui:SymbolIcon Edit24}" Appearance="Transparent" Padding="6" ToolTip="Editar"
+                                                           Command="{Binding DataContext.EditarMetaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                           CommandParameter="{Binding}" />
+                                                <ui:Button Icon="{ui:SymbolIcon Delete24}" Appearance="Transparent" Padding="6" ToolTip="Excluir"
+                                                           Command="{Binding DataContext.ExcluirCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                           CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Meta.Nome}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Origem}" Style="{StaticResource Rotulo}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <DockPanel Margin="0,14,0,0">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Situacao.Percentual, StringFormat=P0}" FontWeight="SemiBold"
+                                                       VerticalAlignment="Bottom" />
+                                            <TextBlock Text="{Binding Progresso}" FontSize="15" FontWeight="SemiBold" />
+                                        </DockPanel>
+                                        <ProgressBar Value="{Binding Situacao.Percentual, Mode=OneWay}" Maximum="1" Height="8" Margin="0,8,0,8" BorderThickness="0"
+                                                     Foreground="{Binding Meta.Cor, Converter={StaticResource HexParaBrush}}" />
+                                        <TextBlock Text="{Binding Andamento}" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

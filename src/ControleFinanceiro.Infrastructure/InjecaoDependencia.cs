@@ -12,6 +12,7 @@ public static class InjecaoDependencia
     public static IServiceCollection AddInfraestrutura(this IServiceCollection services, string caminhoBanco)
     {
         services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite($"Data Source={caminhoBanco}"));
+        services.AddSingleton(TimeProvider.System);
 
         // Layouts de PDF suportados — adicione aqui novos bancos.
         services.AddSingleton<ILayoutExtratoPdf, LayoutBradescoNextPdf>();
@@ -22,10 +23,13 @@ public static class InjecaoDependencia
         services.AddSingleton<ITransacaoService, TransacaoService>();
         services.AddSingleton<IRelatorioService, RelatorioService>();
         services.AddSingleton<IImportacaoService, ImportacaoService>();
+        services.AddSingleton<IOrcamentoService, OrcamentoService>();
+        services.AddSingleton<IMetaService, MetaService>();
+        services.AddSingleton<IRegraService, RegraService>();
         services.AddSingleton<IRecorrenciaService>(sp => new RecorrenciaService(
-            sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), TimeProvider.System));
+            sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IBackupService>(sp => new BackupService(
-            sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), caminhoBanco, TimeProvider.System));
+            sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), caminhoBanco, sp.GetRequiredService<TimeProvider>()));
         return services;
     }
 }

@@ -148,6 +148,35 @@ public class Transacao : Entidade
     public int? RecorrenciaId { get; set; }
     public int? RecorrenciaNumero { get; set; }
 
+    /// <summary>Etiquetas livres separadas por "; " (ex.: "viagem 2026; reforma"), para agrupar gastos de várias categorias.</summary>
+    public string? Etiquetas { get; set; }
+
+    /// <summary>
+    /// Parte de uma transação dividida em várias categorias: aponta para a transação principal (a que veio do banco).
+    /// A soma da principal com as partes é o valor original; as partes acompanham data, conta e situação da principal.
+    /// </summary>
+    public int? TransacaoPrincipalId { get; set; }
+
+    public bool EhParteDeDivisao => TransacaoPrincipalId.HasValue;
+
+    /// <summary>Preenchido nas listagens: esta é a transação principal de uma divisão (tem partes).</summary>
+    public bool TemPartes { get; set; }
+
+    public bool EhDividida => EhParteDeDivisao || TemPartes;
+
+    public IEnumerable<string> ListaEtiquetas => SepararEtiquetas(Etiquetas);
+
+    /// <summary>Separa por ";" ou ",", sem vazios e sem repetir (ignorando maiúsculas).</summary>
+    public static IEnumerable<string> SepararEtiquetas(string? etiquetas) =>
+        (etiquetas ?? string.Empty)
+            .Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(e => e.Length > 0)
+            .DistinctBy(e => e.ToUpperInvariant());
+
+    /// <summary>Formato gravado: etiquetas separadas por "; ", ou nulo quando não há nenhuma.</summary>
+    public static string? NormalizarEtiquetas(string? etiquetas) =>
+        SepararEtiquetas(etiquetas).ToList() is { Count: > 0 } lista ? string.Join("; ", lista) : null;
+
     public decimal ValorComSinal => Tipo == TipoTransacao.Receita ? Valor : -Valor;
     public bool ContaNoSaldo => Situacao != SituacaoTransacao.Pendente;
     public bool EhPagamentoFatura => PagamentoFaturaCartaoId.HasValue;
@@ -318,5 +347,82 @@ public class ItemImportacao : Entidade
     /// <summary>Transação gerada/conciliada após a aprovação.</summary>
     public int? TransacaoId { get; set; }
 
+    /// <summary>Data e valor do lançamento manual antes da conciliação, para restaurá-los se a aprovação for desfeita.</summary>
+    public DateOnly? DataAntesDaConciliacao { get; set; }
+    public decimal? ValorAntesDaConciliacao { get; set; }
+
+    /// <summary>
+    /// Termo que esta aprovação ensinou à categoria (ou subcategoria) escolhida. Se a aprovação for desfeita,
+    /// o termo é removido — a menos que outro item aprovado tenha ensinado o mesmo.
+    /// </summary>
+    public string? TermoAprendido { get; set; }
+    public int? TermoAprendidoCategoriaId { get; set; }
+    public int? TermoAprendidoSubcategoriaId { get; set; }
+
     public TipoTransacao Tipo => Valor >= 0 ? TipoTransacao.Receita : TipoTransacao.Despesa;
+}
+
+/// <summary>
+/// Limite mensal de despesas para uma categoria (todas as subcategorias) ou para uma subcategoria específica.
+/// Vale para todos os meses; o acompanhamento compara com as despesas do mês, pela data da compra.
+/// </summary>
+public class Orcamento : Entidade
+{
+    public int CategoriaId { get; set; }
+    public Categoria? Categoria { get; set; }
+
+    public int? SubcategoriaId { get; set; }
+    public Subcategoria? Subcategoria { get; set; }
+
+    public decimal ValorMensal { get; set; }
+
+    public string Nome => Subcategoria is null ? Categoria?.Nome ?? string.Empty : $"{Categoria?.Nome} › {Subcategoria.Nome}";
+}
+
+/// <summary>
+/// Objetivo de economia (reserva de emergência, viagem). O progresso vem do saldo de uma conta vinculada
+/// ou, sem conta, do valor guardado informado pelo usuário.
+/// </summary>
+public class Meta : Entidade
+{
+    public string Nome { get; set; } = string.Empty;
+    public decimal ValorAlvo { get; set; }
+    public DateOnly? DataAlvo { get; set; }
+
+    public int? ContaId { get; set; }
+    public Conta? Conta { get; set; }
+
+    /// <summary>Valor já guardado, usado quando não há conta vinculada.</summary>
+    public decimal ValorGuardado { get; set; }
+
+    public string Cor { get; set; } = "#16A34A";
+    public string? Observacao { get; set; }
+
+    public override string ToString() => Nome;
+}
+
+/// <summary>
+/// Regra automática: quando a descrição do lançamento contém <see cref="Texto"/>, define a categoria/subcategoria
+/// e/ou troca a descrição. Vale na importação de extratos e pode ser aplicada às transações já lançadas.
+/// Regras têm prioridade sobre as palavras-chave das categorias; entre regras, vence o texto mais longo.
+/// </summary>
+public class Regra : Entidade
+{
+    public string Texto { get; set; } = string.Empty;
+
+    /// <summary>Restringe a regra a receitas ou despesas (nulo = ambas).</summary>
+    public TipoTransacao? Tipo { get; set; }
+
+    public int? CategoriaId { get; set; }
+    public Categoria? Categoria { get; set; }
+
+    public int? SubcategoriaId { get; set; }
+    public Subcategoria? Subcategoria { get; set; }
+
+    /// <summary>Nova descrição (ex.: "PAG*ACADEMIAXYZ" → "Academia"); nula mantém a original.</summary>
+    public string? NovaDescricao { get; set; }
+
+    public bool Ativa { get; set; } = true;
+
+    public override string ToString() => Texto;
 }

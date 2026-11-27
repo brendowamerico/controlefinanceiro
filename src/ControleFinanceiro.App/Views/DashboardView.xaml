@@ -32,6 +32,44 @@
                 </DockPanel>
             </Border>
 
+            <!-- Previsão de saldo negativo -->
+            <Border Style="{StaticResource Painel}" Padding="16,12" Margin="0,0,0,16" Background="{StaticResource CorDespesaSuave}"
+                    Visibility="{Binding AvisoPrevisao, Converter={StaticResource VisivelSe}}">
+                <DockPanel>
+                    <ui:Button DockPanel.Dock="Right" Content="Ver previsão" Command="{Binding IrParaGraficosCommand}" />
+                    <ui:SymbolIcon Symbol="ArrowTrendingDown24" FontSize="22" Foreground="{StaticResource CorDespesa}" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding AvisoPrevisao}" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" />
+                </DockPanel>
+            </Border>
+
+            <!-- Orçamentos em atenção ou estourados no mês -->
+            <Border Style="{StaticResource Painel}" Padding="16,12" Margin="0,0,0,16"
+                    Visibility="{Binding AlertasOrcamento, Converter={StaticResource VisivelSe}}">
+                <DockPanel>
+                    <ui:Button DockPanel.Dock="Right" Content="Ver orçamentos" VerticalAlignment="Top" Command="{Binding IrParaOrcamentosCommand}" />
+                    <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Warning24" FontSize="22" Foreground="{StaticResource CorAviso}"
+                                   Margin="0,0,12,0" VerticalAlignment="Top" />
+                    <StackPanel>
+                        <TextBlock Text="Orçamentos pedindo atenção" FontSize="14" FontWeight="SemiBold" Margin="0,2,0,6" />
+                        <ItemsControl ItemsSource="{Binding AlertasOrcamento}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock FontSize="13" Margin="0,2">
+                                        <Run Text="{Binding Situacao.Nome, Mode=OneWay}" FontWeight="SemiBold" />
+                                        <Run Text="—" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Run Text="{Binding Percentual, Mode=OneWay}" />
+                                        <Run Text="do limite" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Run Text="(" Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run
+                                             Text="{Binding Andamento, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run
+                                             Text=")" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
             <!-- Indicadores -->
             <UniformGrid Columns="4" Margin="-8,0,-8,16">
                 <Border Style="{StaticResource Painel}" Margin="8,0">
@@ -89,6 +127,95 @@
                     </DockPanel>
                 </Border>
             </UniformGrid>
+
+            <!-- Contas a vencer e previsão de saldo -->
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Painel}" Margin="0,0,8,0">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Rotulo}" VerticalAlignment="Top" Margin="0,2,0,0"
+                                       Visibility="{Binding TotalAPagar, Converter={StaticResource VisivelSe}}">
+                                <Run Text="A pagar:" /> <Run Text="{Binding TotalAPagar, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" />
+                            </TextBlock>
+                            <TextBlock Text="Contas a vencer (7 dias)" Style="{StaticResource TituloSecao}" />
+                        </DockPanel>
+                        <TextBlock Text="Nada vencendo nos próximos 7 dias. 🎉" Style="{StaticResource Rotulo}"
+                                   Visibility="{Binding ContasAVencer, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+                        <ItemsControl ItemsSource="{Binding ContasAVencerVisiveis}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,4">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Conta.Valor, StringFormat=C}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,8,0"
+                                                       Foreground="{Binding Conta.Valor, Converter={StaticResource ValorParaCor}}" />
+                                            <ui:Button Icon="{ui:SymbolIcon CheckmarkCircle24}" Appearance="Transparent" Padding="5"
+                                                       ToolTip="Marcar como pago/recebido"
+                                                       Command="{Binding DataContext.MarcarComoPagoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                       CommandParameter="{Binding}"
+                                                       Visibility="{Binding Conta.EhFatura, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+                                            <ui:Button Icon="{ui:SymbolIcon Payment24}" Appearance="Transparent" Padding="5" ToolTip="Abrir a fatura para pagar"
+                                                       Command="{Binding DataContext.AbrirFaturaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                       CommandParameter="{Binding}"
+                                                       Visibility="{Binding Conta.EhFatura, Converter={StaticResource VisivelSe}}" />
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Conta.Descricao}" FontSize="14" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock FontSize="12">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Rotulo}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Atrasada}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource CorDespesa}" />
+                                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                                <Run Text="{Binding Prazo, Mode=OneWay}" /> <Run Text="·" /> <Run Text="{Binding Conta.Origem, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource Rotulo}" Margin="0,6,0,0"
+                                   Visibility="{Binding ContasAVencerExcedentes, Converter={StaticResource VisivelSe}}">
+                            <Run Text="e mais" /> <Run Text="{Binding ContasAVencerExcedentes, Mode=OneWay}" /> <Run Text="em Transações → Pendentes." />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource Painel}" Margin="8,0,0,0">
+                    <StackPanel>
+                        <DockPanel>
+                            <ui:Button DockPanel.Dock="Right" Content="Detalhes" Appearance="Transparent" Padding="8,2"
+                                       VerticalAlignment="Top" Command="{Binding IrParaGraficosCommand}" />
+                            <TextBlock Text="Previsão de saldo" Style="{StaticResource TituloSecao}" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Rotulo}" Text="Saldo das contas no fim de cada mês, com pendentes, recorrentes e faturas."
+                                   TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding Previsao.Meses}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,5">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Saldo, StringFormat=C}" FontWeight="SemiBold" FontSize="15"
+                                                   Foreground="{Binding Saldo, Converter={StaticResource ValorParaCor}}" />
+                                        <TextBlock Text="{Binding Mes, StringFormat='MMMM yyyy'}" FontSize="14" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource Rotulo}" Margin="0,6,0,0">
+                            <Run Text="Menor saldo previsto:" />
+                            <Run Text="{Binding Previsao.MenorSaldo, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" />
+                            <Run Text="em" /> <Run Text="{Binding Previsao.MenorSaldoData, StringFormat=dd/MM, Mode=OneWay}" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </Grid>
 
             <!-- Gráficos -->
             <Grid Margin="0,0,0,16">

@@ -18,9 +18,12 @@ public partial class MainViewModel : ObservableObject
         new("Contas", SymbolRegular.BuildingBank24, typeof(ContasViewModel)),
         new("Transações", SymbolRegular.ArrowSwap24, typeof(TransacoesViewModel)),
         new("Recorrentes", SymbolRegular.ArrowRepeatAll24, typeof(RecorrenciasViewModel)),
+        new("Orçamentos", SymbolRegular.TargetArrow24, typeof(OrcamentosViewModel)),
+        new("Metas", SymbolRegular.Savings24, typeof(MetasViewModel)),
         new("Cartões de Crédito", SymbolRegular.Payment24, typeof(CartoesViewModel)),
         new("Gráficos", SymbolRegular.DataPie24, typeof(GraficosViewModel)),
         new("Categorias", SymbolRegular.Tag24, typeof(CategoriasViewModel)),
+        new("Regras", SymbolRegular.Flash24, typeof(RegrasViewModel)),
         new("Importações", SymbolRegular.ArrowImport24, typeof(ImportacoesViewModel)),
         new("Backup", SymbolRegular.ShieldCheckmark24, typeof(BackupViewModel)),
     ];

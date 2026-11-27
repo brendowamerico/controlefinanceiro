@@ -14,12 +14,39 @@ public abstract partial class PaginaViewModel(INotificacao notificacao) : Observ
     [ObservableProperty]
     private bool _ocupado;
 
+    private int _emExecucao;
+    private CancellationTokenSource? _carregamento;
+
     /// <summary>Chamado sempre que o usuário navega para a página.</summary>
     public abstract Task CarregarAsync();
+
+    /// <summary>
+    /// Executa um carregamento cancelando o anterior da página: quando o usuário troca de mês ou de filtro rapidamente,
+    /// só o resultado da chamada mais recente é aplicado. A ação deve chamar
+    /// <see cref="CancellationToken.ThrowIfCancellationRequested"/> depois de cada consulta, antes de alterar as propriedades.
+    /// </summary>
+    protected Task<bool> CarregarUltimoAsync(Func<CancellationToken, Task> acao)
+    {
+        _carregamento?.Cancel();
+        var cts = _carregamento = new CancellationTokenSource();
+        return ExecutarAsync(async () =>
+        {
+            try
+            {
+                await acao(cts.Token);
+            }
+            catch (OperationCanceledException) when (cts.IsCancellationRequested)
+            {
+                // Substituído por um carregamento mais recente: o resultado antigo é descartado.
+            }
+        });
+    }
 
     /// <summary>Executa uma ação mostrando o indicador de carregamento e convertendo exceções em mensagens.</summary>
     protected async Task<bool> ExecutarAsync(Func<Task> acao)
     {
+        // Contador: com ações sobrepostas, o indicador só some quando a última terminar.
+        _emExecucao++;
         Ocupado = true;
         try
         {
@@ -37,7 +64,7 @@ public abstract partial class PaginaViewModel(INotificacao notificacao) : Observ
         }
         finally
         {
-            Ocupado = false;
+            Ocupado = --_emExecucao > 0;
         }
 
         return false;

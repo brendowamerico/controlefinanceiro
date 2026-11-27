@@ -110,6 +110,9 @@ public partial class App : Application
         services.AddSingleton<ContasViewModel>();
         services.AddSingleton<TransacoesViewModel>();
         services.AddSingleton<RecorrenciasViewModel>();
+        services.AddSingleton<OrcamentosViewModel>();
+        services.AddSingleton<MetasViewModel>();
+        services.AddSingleton<RegrasViewModel>();
         services.AddSingleton<CartoesViewModel>();
         services.AddSingleton<GraficosViewModel>();
         services.AddSingleton<CategoriasViewModel>();

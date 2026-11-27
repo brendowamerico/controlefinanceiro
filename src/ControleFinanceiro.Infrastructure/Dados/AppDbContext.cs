@@ -14,6 +14,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Importacao> Importacoes => Set<Importacao>();
     public DbSet<ItemImportacao> ItensImportacao => Set<ItemImportacao>();
     public DbSet<Recorrencia> Recorrencias => Set<Recorrencia>();
+    public DbSet<Orcamento> Orcamentos => Set<Orcamento>();
+    public DbSet<Meta> Metas => Set<Meta>();
+    public DbSet<Regra> Regras => Set<Regra>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -69,6 +72,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Ignore(x => x.EhMovimentacaoInterna);
             e.Ignore(x => x.ContaComoReceitaOuDespesa);
             e.Ignore(x => x.EhRecorrente);
+            e.Ignore(x => x.EhParteDeDivisao);
+            e.Ignore(x => x.TemPartes);
+            e.Ignore(x => x.EhDividida);
+            e.Ignore(x => x.ListaEtiquetas);
+            e.Property(x => x.Etiquetas).HasMaxLength(250);
+            e.HasOne<Transacao>().WithMany().HasForeignKey(x => x.TransacaoPrincipalId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Recorrencia>().WithMany().HasForeignKey(x => x.RecorrenciaId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => new { x.RecorrenciaId, x.RecorrenciaNumero });
         });
@@ -84,6 +93,30 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Ignore(x => x.ProximaData);
             e.Ignore(x => x.ValorMensal);
             e.Ignore(x => x.ValorComSinal);
+        });
+
+        model.Entity<Orcamento>(e =>
+        {
+            e.HasOne(x => x.Categoria).WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Subcategoria).WithMany().HasForeignKey(x => x.SubcategoriaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.CategoriaId, x.SubcategoriaId });
+            e.Ignore(x => x.Nome);
+        });
+
+        model.Entity<Meta>(e =>
+        {
+            e.Property(x => x.Nome).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Cor).HasMaxLength(9);
+            e.Property(x => x.Observacao).HasMaxLength(1000);
+            e.HasOne(x => x.Conta).WithMany().HasForeignKey(x => x.ContaId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        model.Entity<Regra>(e =>
+        {
+            e.Property(x => x.Texto).HasMaxLength(120).IsRequired();
+            e.Property(x => x.NovaDescricao).HasMaxLength(250);
+            e.HasOne(x => x.Categoria).WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.Subcategoria).WithMany().HasForeignKey(x => x.SubcategoriaId).OnDelete(DeleteBehavior.SetNull);
         });
 
         model.Entity<Importacao>(e =>

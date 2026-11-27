@@ -54,4 +54,15 @@ public sealed class Categorizador
             termos.Add(normalizado);
         return string.Join("; ", termos);
     }
+
+    /// <summary>Remove um termo das palavras-chave (se existir). Retorna a nova lista.</summary>
+    public static string RemoverTermo(string? palavrasChave, string termo)
+    {
+        var normalizado = Texto.Normalizar(termo);
+        return string.Join("; ", SepararTermos(palavrasChave).Where(t => t != normalizado));
+    }
+
+    /// <summary>Indica se o termo (normalizado) já está nas palavras-chave.</summary>
+    public static bool ContemTermo(string? palavrasChave, string termo) =>
+        SepararTermos(palavrasChave).Contains(Texto.Normalizar(termo));
 }

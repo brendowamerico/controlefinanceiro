@@ -85,9 +85,26 @@ public interface ITransacaoService
     /// <summary>Salva a transação. Compras no cartão com mais de uma parcela geram uma transação por parcela.</summary>
     Task SalvarAsync(Transacao transacao, int parcelas = 1);
 
+    /// <summary>Altera a situação; numa transação dividida, vale para a principal e todas as partes.</summary>
     Task AlterarSituacaoAsync(int id, SituacaoTransacao situacao);
+
+    /// <summary>Exclui a transação. Excluir uma parte de divisão devolve o valor dela para a transação principal.</summary>
     Task ExcluirAsync(int id);
+
+    /// <summary>A transação principal (primeiro) e as partes, a partir de qualquer uma delas.</summary>
+    Task<IReadOnlyList<Transacao>> ListarDivisaoAsync(int transacaoId);
+
+    /// <summary>
+    /// Divide a transação em várias categorias. A primeira parte fica na transação principal; as demais viram transações
+    /// ligadas a ela. A soma das partes precisa ser igual ao valor total. Uma divisão anterior é substituída.
+    /// </summary>
+    Task DividirAsync(int transacaoId, IReadOnlyList<ParteDivisao> partes);
+
+    /// <summary>Desfaz a divisão: as partes são removidas e o valor total volta para a transação principal.</summary>
+    Task JuntarAsync(int transacaoId);
 }
+
+public sealed record ParteDivisao(int? CategoriaId, int? SubcategoriaId, decimal Valor, string? Descricao = null);
 
 public interface IRecorrenciaService
 {
@@ -105,10 +122,138 @@ public interface IRecorrenciaService
 
     /// <summary>Gera os lançamentos que entraram no horizonte desde a última vez. Retorna quantos foram criados.</summary>
     Task<int> GerarAsync();
+
+    /// <summary>
+    /// Procura no histórico dos últimos meses cobranças que se repetem uma vez por mês (assinaturas, contas fixas)
+    /// e ainda não são lançamentos recorrentes.
+    /// </summary>
+    Task<IReadOnlyList<SugestaoRecorrencia>> SugerirAsync();
 }
+
+/// <summary>Lançamento que aparece todo mês no histórico e poderia virar recorrente.</summary>
+public sealed record SugestaoRecorrencia(
+    string Descricao, decimal Valor, bool ValorVariavel, TipoTransacao Tipo,
+    int? ContaId, int? CartaoCreditoId, int? CategoriaId, int? SubcategoriaId,
+    DateOnly ProximaData, int Meses, string Origem);
+
+/// <summary>Acompanhamento de um orçamento no mês: o já gasto e o ainda pendente (previsto) frente ao limite.</summary>
+public sealed record SituacaoOrcamento(Orcamento Orcamento, string Cor, decimal Gasto, decimal Previsto)
+{
+    /// <summary>Fração do limite a partir da qual o orçamento pede atenção.</summary>
+    public const decimal PontoDeAtencao = 0.8m;
+
+    public string Nome => Orcamento.Nome;
+    public decimal Limite => Orcamento.ValorMensal;
+    public decimal Restante => Limite - Gasto;
+    public decimal Excedente => Math.Max(0, Gasto - Limite);
+    public double Percentual => Limite <= 0 ? 0 : (double)(Gasto / Limite);
+    public double PercentualComPrevisto => Limite <= 0 ? 0 : (double)((Gasto + Previsto) / Limite);
+
+    public NivelOrcamento Nivel =>
+        Gasto > Limite ? NivelOrcamento.Estourado
+        : Gasto >= Limite * PontoDeAtencao || Gasto + Previsto > Limite ? NivelOrcamento.Atencao
+        : NivelOrcamento.Ok;
+}
+
+public interface IOrcamentoService
+{
+    /// <summary>Orçamentos com o gasto do mês (pela data da compra), ordenados por categoria; a categoria antes das suas subcategorias.</summary>
+    Task<IReadOnlyList<SituacaoOrcamento>> AcompanharAsync(DateOnly mes);
+
+    /// <summary>Média mensal de despesas realizadas nos <paramref name="meses"/> meses completos anteriores a <paramref name="mes"/>.</summary>
+    Task<decimal> MediaMensalAsync(int categoriaId, int? subcategoriaId, DateOnly mes, int meses = 3);
+
+    Task SalvarAsync(Orcamento orcamento);
+    Task ExcluirAsync(int id);
+}
+
+/// <summary>Andamento de uma meta: quanto já foi guardado, quanto falta e quanto guardar por mês até a data alvo.</summary>
+public sealed record SituacaoMeta(Meta Meta, decimal ValorAtual, DateOnly Hoje)
+{
+    public decimal Falta => Math.Max(0, Meta.ValorAlvo - ValorAtual);
+    public bool Concluida => ValorAtual >= Meta.ValorAlvo;
+    public double Percentual => Meta.ValorAlvo <= 0 ? 0 : Math.Clamp((double)(ValorAtual / Meta.ValorAlvo), 0, 1);
+    public bool Atrasada => !Concluida && Meta.DataAlvo is { } alvo && alvo < Hoje;
+
+    /// <summary>Meses até a data alvo, contando o atual (mínimo 1); nulo sem data alvo.</summary>
+    public int? MesesRestantes => Meta.DataAlvo is { } alvo
+        ? Math.Max(1, (alvo.Year - Hoje.Year) * 12 + alvo.Month - Hoje.Month + (alvo.Day >= Hoje.Day ? 1 : 0))
+        : null;
+
+    /// <summary>Quanto guardar por mês para chegar no valor até a data alvo.</summary>
+    public decimal? PorMes => MesesRestantes is { } meses && !Concluida ? Math.Round(Falta / meses, 2) : null;
+}
+
+public interface IMetaService
+{
+    Task<IReadOnlyList<SituacaoMeta>> ListarAsync();
+    Task SalvarAsync(Meta meta);
+    Task ExcluirAsync(int id);
+}
+
+public interface IRegraService
+{
+    Task<IReadOnlyList<Regra>> ListarAsync();
+    Task SalvarAsync(Regra regra);
+    Task ExcluirAsync(int id);
+
+    /// <summary>Quantas transações já lançadas a regra alteraria.</summary>
+    Task<int> ContarCorrespondentesAsync(int regraId);
+
+    /// <summary>Aplica a regra às transações já lançadas (categoria e/ou descrição). Retorna quantas mudaram.</summary>
+    Task<int> AplicarAsync(int regraId);
+}
+
+/// <summary>Saldo previsto (soma das contas ativas) no fim de um mês, com as entradas e saídas previstas no mês.</summary>
+public sealed record PontoPrevisao(DateOnly Mes, decimal Saldo, decimal Entradas, decimal Saidas);
+
+/// <summary>Movimento futuro considerado na previsão (valor com sinal).</summary>
+public sealed record EventoPrevisto(DateOnly Data, string Descricao, decimal Valor);
+
+/// <summary>
+/// Previsão do saldo das contas: parte do saldo atual e soma os lançamentos pendentes, as próximas ocorrências dos
+/// recorrentes e o pagamento das faturas em aberto (inclusive parcelas futuras) no vencimento.
+/// </summary>
+public sealed record PrevisaoSaldo(decimal SaldoAtual, IReadOnlyList<PontoPrevisao> Meses, IReadOnlyList<EventoPrevisto> Eventos,
+    DateOnly MenorSaldoData, decimal MenorSaldo)
+{
+    /// <summary>Primeiro dia em que o saldo previsto fica negativo (nulo se não fica).</summary>
+    public DateOnly? PrimeiroNegativo { get; init; }
+}
+
+/// <summary>Conta a pagar (ou a receber) nos próximos dias: lançamento pendente ou fatura de cartão em aberto.</summary>
+public sealed record ContaAVencer(string Descricao, DateOnly Vencimento, decimal Valor, string Origem,
+    int? TransacaoId = null, int? CartaoId = null, DateOnly? MesFatura = null)
+{
+    public bool EhFatura => CartaoId is not null;
+    public bool EhReceita => Valor > 0;
+    public int DiasParaVencer(DateOnly hoje) => Vencimento.DayNumber - hoje.DayNumber;
+}
+
+/// <summary>Patrimônio no fim do mês: saldo das contas menos o que se deve nos cartões.</summary>
+public sealed record PatrimonioNaData(DateOnly Data, decimal Contas, decimal Dividas)
+{
+    public decimal Patrimonio => Contas - Dividas;
+}
+
+/// <summary>Total de despesas de uma etiqueta no período.</summary>
+public sealed record TotalEtiqueta(string Etiqueta, decimal Total, int Quantidade);
+
+/// <summary>Linha do relatório exportável: total por mês, tipo, categoria e subcategoria.</summary>
+public sealed record LinhaRelatorio(DateOnly Mes, TipoTransacao Tipo, string Categoria, string? Subcategoria, decimal Total, int Quantidade);
 
 public interface IRelatorioService
 {
+    /// <summary>Previsão de saldo do mês atual até <paramref name="meses"/> meses à frente (o atual conta como o primeiro).</summary>
+    Task<PrevisaoSaldo> PrevisaoSaldoAsync(int meses);
+
+    /// <summary>Pendentes em conta e faturas em aberto que vencem até <paramref name="dias"/> dias à frente, incluindo as atrasadas.</summary>
+    Task<IReadOnlyList<ContaAVencer>> ContasAVencerAsync(int dias = 7);
+
+    Task<IReadOnlyList<PatrimonioNaData>> EvolucaoPatrimonioAsync(DateOnly mesFinal, int meses);
+    Task<IReadOnlyList<TotalEtiqueta>> DespesasPorEtiquetaAsync(DateOnly inicio, DateOnly fim);
+    Task<IReadOnlyList<LinhaRelatorio>> RelatorioPorCategoriaAsync(DateOnly inicio, DateOnly fim);
+
     Task<ResumoMensal> ResumoDoMesAsync(DateOnly mes);
     Task<IReadOnlyList<TotalCategoria>> DespesasPorCategoriaAsync(DateOnly inicio, DateOnly fim);
     Task<IReadOnlyList<TotalCategoria>> ReceitasPorCategoriaAsync(DateOnly inicio, DateOnly fim);

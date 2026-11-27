@@ -68,3 +68,16 @@ public enum FrequenciaRecorrencia
     [Description("Semestral")] Semestral = 5,
     [Description("Anual")] Anual = 6,
 }
+
+/// <summary>Situação de um orçamento no mês.</summary>
+public enum NivelOrcamento
+{
+    /// <summary>Abaixo do ponto de atenção.</summary>
+    [Description("Dentro do orçamento")] Ok = 0,
+
+    /// <summary>A partir de 80% gasto, ou o gasto mais os pendentes do mês passam do limite.</summary>
+    [Description("Atenção")] Atencao = 1,
+
+    /// <summary>O gasto já passou do limite.</summary>
+    [Description("Estourado")] Estourado = 2,
+}
