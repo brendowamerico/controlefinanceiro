@@ -39,6 +39,12 @@ public class Categoria : Entidade
     /// <summary>Categorias de sistema (ex.: pagamento de fatura) não podem ser excluídas.</summary>
     public bool Sistema { get; set; }
 
+    /// <summary>
+    /// Movimentação interna (aplicação/resgate de investimento, transferência entre contas próprias):
+    /// altera o saldo das contas, mas não é receita nem despesa e fica fora dos relatórios.
+    /// </summary>
+    public bool MovimentacaoInterna { get; set; }
+
     public ICollection<Subcategoria> Subcategorias { get; set; } = new List<Subcategoria>();
 
     public override string ToString() => Nome;
@@ -53,6 +59,12 @@ public class Subcategoria : Entidade
 
     /// <summary>Termos separados por ";" — mais específicos que os da categoria, têm prioridade na sugestão.</summary>
     public string PalavrasChave { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Marca só esta subcategoria como movimentação interna (ex.: Transferências › Entre contas),
+    /// mesmo que a categoria não seja. Veja <see cref="Categoria.MovimentacaoInterna"/>.
+    /// </summary>
+    public bool MovimentacaoInterna { get; set; }
 
     public override string ToString() => Nome;
 }
@@ -135,6 +147,15 @@ public class Transacao : Entidade
     public decimal ValorComSinal => Tipo == TipoTransacao.Receita ? Valor : -Valor;
     public bool ContaNoSaldo => Situacao != SituacaoTransacao.Pendente;
     public bool EhPagamentoFatura => PagamentoFaturaCartaoId.HasValue;
+
+    /// <summary>
+    /// Movimentação interna pela categoria ou pela subcategoria (exige que estejam carregadas).
+    /// Conta no saldo, mas não como receita/despesa.
+    /// </summary>
+    public bool EhMovimentacaoInterna => Categoria?.MovimentacaoInterna == true || Subcategoria?.MovimentacaoInterna == true;
+
+    /// <summary>Entra nos totais de receitas/despesas (não é pagamento de fatura nem movimentação interna).</summary>
+    public bool ContaComoReceitaOuDespesa => !EhPagamentoFatura && !EhMovimentacaoInterna;
 }
 
 public class Importacao : Entidade

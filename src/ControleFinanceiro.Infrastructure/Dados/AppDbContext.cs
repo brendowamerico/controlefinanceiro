@@ -65,6 +65,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Ignore(x => x.ValorComSinal);
             e.Ignore(x => x.ContaNoSaldo);
             e.Ignore(x => x.EhPagamentoFatura);
+            e.Ignore(x => x.EhMovimentacaoInterna);
+            e.Ignore(x => x.ContaComoReceitaOuDespesa);
         });
 
         model.Entity<Importacao>(e =>

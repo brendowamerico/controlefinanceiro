@@ -20,6 +20,7 @@ public partial class CategoriasViewModel(INotificacao notificacao, IDialogos dia
     [ObservableProperty] private IReadOnlyList<Subcategoria> _subcategoriasEmEdicao = [];
     [ObservableProperty] private string _nomeSubcategoria = string.Empty;
     [ObservableProperty] private string _palavrasSubcategoria = string.Empty;
+    [ObservableProperty] private bool _internaSubcategoria;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TextoBotaoSubcategoria), nameof(EditandoSubcategoria))]
@@ -63,7 +64,7 @@ public partial class CategoriasViewModel(INotificacao notificacao, IDialogos dia
         EmEdicao = new Categoria
         {
             Id = c.Id, CriadoEm = c.CriadoEm, Nome = c.Nome, Tipo = c.Tipo, Cor = c.Cor,
-            PalavrasChave = c.PalavrasChave, Sistema = c.Sistema,
+            PalavrasChave = c.PalavrasChave, Sistema = c.Sistema, MovimentacaoInterna = c.MovimentacaoInterna,
         };
         SubcategoriasEmEdicao = c.Subcategorias.ToList();
         CancelarSubcategoria();
@@ -135,6 +136,7 @@ public partial class CategoriasViewModel(INotificacao notificacao, IDialogos dia
         SubcategoriaEditada = subcategoria;
         NomeSubcategoria = subcategoria.Nome;
         PalavrasSubcategoria = subcategoria.PalavrasChave;
+        InternaSubcategoria = subcategoria.MovimentacaoInterna;
     }
 
     [RelayCommand]
@@ -143,6 +145,7 @@ public partial class CategoriasViewModel(INotificacao notificacao, IDialogos dia
         SubcategoriaEditada = null;
         NomeSubcategoria = string.Empty;
         PalavrasSubcategoria = string.Empty;
+        InternaSubcategoria = false;
     }
 
     [RelayCommand]
@@ -157,6 +160,7 @@ public partial class CategoriasViewModel(INotificacao notificacao, IDialogos dia
             CategoriaId = categoria.Id,
             Nome = NomeSubcategoria,
             PalavrasChave = PalavrasSubcategoria,
+            MovimentacaoInterna = InternaSubcategoria,
         };
 
         var editando = SubcategoriaEditada is not null;

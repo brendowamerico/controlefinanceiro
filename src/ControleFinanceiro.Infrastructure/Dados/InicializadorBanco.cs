@@ -8,6 +8,14 @@ public static class InicializadorBanco
 {
     public const string NomeCategoriaPagamentoFatura = "Pagamento de Fatura";
 
+    // Categorias de movimentação interna (também criadas pela migração MovimentacoesInternas em bancos existentes).
+    public const string NomeAplicacoes = "Aplicações em Investimento";
+    public const string NomeResgates = "Resgates de Investimento";
+    public const string NomeTransferenciaEntreContas = "Transferência entre Contas";
+    public const string CorInvestimentos = "#7C3AED";
+    public const string PalavrasAplicacoes = "APLIC.INVEST; APLICACAO INVEST";
+    public const string PalavrasResgates = "RESGATE INVEST; RESG.AUTOM.INVEST";
+
     public static async Task InicializarAsync(IDbContextFactory<AppDbContext> fabrica)
     {
         await using var db = await fabrica.CreateDbContextAsync();
@@ -22,11 +30,11 @@ public static class InicializadorBanco
 
     private static IEnumerable<Categoria> CategoriasPadrao()
     {
-        Categoria D(string nome, string cor, string palavras, bool sistema = false) =>
-            new() { Nome = nome, Tipo = TipoTransacao.Despesa, Cor = cor, PalavrasChave = palavras, Sistema = sistema };
+        Categoria D(string nome, string cor, string palavras, bool sistema = false, bool interna = false) =>
+            new() { Nome = nome, Tipo = TipoTransacao.Despesa, Cor = cor, PalavrasChave = palavras, Sistema = sistema, MovimentacaoInterna = interna };
 
-        Categoria R(string nome, string cor, string palavras) =>
-            new() { Nome = nome, Tipo = TipoTransacao.Receita, Cor = cor, PalavrasChave = palavras };
+        Categoria R(string nome, string cor, string palavras, bool interna = false) =>
+            new() { Nome = nome, Tipo = TipoTransacao.Receita, Cor = cor, PalavrasChave = palavras, MovimentacaoInterna = interna };
 
         var categorias = new List<Categoria>
         {
@@ -45,11 +53,17 @@ public static class InicializadorBanco
             D("Outras Despesas", "#94A3B8", "PIX QR CODE"),
             D(NomeCategoriaPagamentoFatura, "#475569", string.Empty, sistema: true),
 
+            // Movimentações internas: mexem no saldo, mas não são receita nem despesa.
+            D(NomeAplicacoes, CorInvestimentos, PalavrasAplicacoes, interna: true),
+            D(NomeTransferenciaEntreContas, "#64748B", string.Empty, interna: true),
+
             R("Salário", "#16A34A", "SALARIO; PROVENTOS; FOLHA PAGAMENTO"),
             R("Transferências Recebidas", "#0EA5E9", "PIX RECEBIDO; TED RECEBIDA; TRANSFERENCIA RECEBIDA"),
-            R("Rendimentos", "#8B5CF6", "RENDIMENTO; RESGATE; INVEST FACIL; RESG.AUTOM"),
+            R("Rendimentos", "#8B5CF6", "RENDIMENTO; RENTAB"),
             R("Vendas e Serviços", "#F59E0B", string.Empty),
             R("Outras Receitas", "#94A3B8", "ESTORNO; DEVOLUCAO"),
+            R(NomeResgates, CorInvestimentos, PalavrasResgates, interna: true),
+            R(NomeTransferenciaEntreContas, "#64748B", string.Empty, interna: true),
         };
 
         foreach (var (nomeCategoria, nome, palavras) in SubcategoriasPadrao)

@@ -7,6 +7,7 @@ using ControleFinanceiro.Core.Extratos.Pdf;
 using ControleFinanceiro.Infrastructure;
 using ControleFinanceiro.Infrastructure.Dados;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ControleFinanceiro.Tests;
@@ -323,5 +324,153 @@ public sealed class ServicosTests : IAsyncLifetime
         Assert.Equal(333.33m, resumoMes.Despesas);
         await Assert.ThrowsAsync<RegraNegocioException>(() =>
             cartoes.PagarFaturaAsync(cartao.Id, fevereiro.MesReferencia, conta.Id, new DateOnly(2026, 2, 20)));
+    }
+
+    [Fact]
+    public async Task MovimentacoesInternasMexemNoSaldoMasFicamForaDasReceitasEDespesas()
+    {
+        var contas = S<IContaService>();
+        var transacoes = S<ITransacaoService>();
+        var relatorios = S<IRelatorioService>();
+        var categoriasService = S<ICategoriaService>();
+
+        var conta = new Conta { Nome = "Corrente", SaldoInicial = 1000m };
+        await contas.SalvarAsync(conta);
+
+        var categorias = await categoriasService.ListarAsync();
+        Categoria Cat(string nome, TipoTransacao tipo) => categorias.Single(c => c.Nome == nome && c.Tipo == tipo);
+        var salario = Cat("Salário", TipoTransacao.Receita);
+        var mercado = Cat("Mercado", TipoTransacao.Despesa);
+        var aplicacoes = Cat(InicializadorBanco.NomeAplicacoes, TipoTransacao.Despesa);
+        var resgates = Cat(InicializadorBanco.NomeResgates, TipoTransacao.Receita);
+        var enviadas = Cat("Transferências Enviadas", TipoTransacao.Despesa);
+        Assert.True(aplicacoes.MovimentacaoInterna && resgates.MovimentacaoInterna);
+
+        // Só a subcategoria "Entre contas" é interna; o restante da categoria continua sendo despesa.
+        var entreContas = new Subcategoria { CategoriaId = enviadas.Id, Nome = "Entre contas", MovimentacaoInterna = true };
+        await categoriasService.SalvarSubcategoriaAsync(entreContas);
+
+        var janeiro = new DateOnly(2026, 1, 1);
+        async Task Lancar(string descricao, decimal valor, TipoTransacao tipo, Categoria categoria, Subcategoria? sub = null) =>
+            await transacoes.SalvarAsync(new Transacao
+            {
+                Data = janeiro.AddDays(9), Descricao = descricao, Valor = valor, Tipo = tipo,
+                ContaId = conta.Id, CategoriaId = categoria.Id, SubcategoriaId = sub?.Id,
+            });
+
+        await Lancar("Salário", 3000m, TipoTransacao.Receita, salario);
+        await Lancar("Supermercado", 200m, TipoTransacao.Despesa, mercado);
+        await Lancar("APLIC.INVEST FACIL", 1000m, TipoTransacao.Despesa, aplicacoes);
+        await Lancar("RESGATE INVEST FACIL", 300m, TipoTransacao.Receita, resgates);
+        await Lancar("PIX p/ minha outra conta", 150m, TipoTransacao.Despesa, enviadas, entreContas);
+        await Lancar("PIX p/ Fulano", 50m, TipoTransacao.Despesa, enviadas);
+
+        // Receitas/despesas sem as internas...
+        var resumo = await relatorios.ResumoDoMesAsync(janeiro);
+        Assert.Equal(3000m, resumo.Receitas);
+        Assert.Equal(250m, resumo.Despesas);
+        var mes = Assert.Single(await relatorios.EvolucaoMensalAsync(janeiro, 1));
+        Assert.Equal((3000m, 250m), (mes.Receitas, mes.Despesas));
+
+        var fim = janeiro.AddMonths(1).AddDays(-1);
+        var porCategoria = await relatorios.DespesasPorCategoriaAsync(janeiro, fim);
+        Assert.DoesNotContain(porCategoria, c => c.Categoria == InicializadorBanco.NomeAplicacoes);
+        Assert.Equal(50m, porCategoria.Single(c => c.Categoria == "Transferências Enviadas").Total);
+        Assert.DoesNotContain(await relatorios.ReceitasPorCategoriaAsync(janeiro, fim), c => c.Categoria == InicializadorBanco.NomeResgates);
+
+        // ...mas o saldo considera tudo: 1000 + 3000 - 200 - 1000 + 300 - 150 - 50.
+        Assert.Equal(2900m, Assert.Single(await contas.ListarComSaldoAsync()).Saldo);
+        Assert.Equal(2900m, Assert.Single(await relatorios.EvolucaoSaldoAsync(janeiro, 1)).Saldo);
+
+        // Total informativo das internas.
+        Assert.Equal(new TotalInterno(300m, 1150m), await relatorios.MovimentacoesInternasAsync(janeiro, fim));
+
+        var lista = await transacoes.ListarAsync(new FiltroTransacoes(janeiro, fim));
+        Assert.Equal(3, lista.Count(t => t.EhMovimentacaoInterna));
+        Assert.Equal(250m, lista.Where(t => t.Tipo == TipoTransacao.Despesa && t.ContaComoReceitaOuDespesa).Sum(t => t.Valor));
+    }
+
+    [Fact]
+    public async Task ImportacaoSugereAsCategoriasDeInvestimento()
+    {
+        var importacoes = S<IImportacaoService>();
+        var janeiro = new DateOnly(2026, 1, 1);
+        var arquivo = Extrato(janeiro,
+            (3, "APLIC.INVEST FACIL", "", -100m),
+            (4, "RESGATE INVEST FACIL", "", 60m),
+            (5, "RESG.AUTOM.INVEST FACIL*", "", 30m),
+            (6, "RENTAB.INVEST FACILCRED*", "", 0.05m));
+        var conta = await importacoes.CriarContaDoExtratoAsync(arquivo.Extrato, "next");
+        var id = await importacoes.CriarImportacaoAsync(arquivo, "a.pdf", conta.Id);
+
+        var categorias = (await S<ICategoriaService>().ListarAsync()).ToDictionary(c => c.Id, c => c.Nome);
+        var sugeridas = (await importacoes.ObterAsync(id))!.Itens.OrderBy(i => i.Ordem)
+            .Select(i => i.CategoriaId is { } c ? categorias[c] : null)
+            .ToList();
+
+        Assert.Equal(
+            [InicializadorBanco.NomeAplicacoes, InicializadorBanco.NomeResgates, InicializadorBanco.NomeResgates, "Rendimentos"],
+            sugeridas);
+    }
+}
+
+/// <summary>A migração MovimentacoesInternas sobre um banco que já tinha dados (antes da migração).</summary>
+public sealed class MigracaoMovimentacoesInternasTests : IAsyncLifetime
+{
+    private readonly string _banco = Path.Combine(Path.GetTempPath(), $"cf-migracao-{Guid.NewGuid():N}.db");
+    private ServiceProvider _servicos = null!;
+
+    public Task InitializeAsync()
+    {
+        _servicos = new ServiceCollection().AddInfraestrutura(_banco).BuildServiceProvider();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _servicos.DisposeAsync();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        File.Delete(_banco);
+    }
+
+    [Fact]
+    public async Task ReclassificaAplicacoesEResgatesExistentes()
+    {
+        var fabrica = _servicos.GetRequiredService<IDbContextFactory<AppDbContext>>();
+        await using (var db = await fabrica.CreateDbContextAsync())
+        {
+            await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync("20261126175823_DescricaoEstabelecimento");
+
+            // Categorias personalizadas, como num banco em uso, e lançamentos de investimento classificados "como dava".
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "Categorias" ("Id", "Nome", "Tipo", "Cor", "PalavrasChave", "Sistema", "CriadoEm") VALUES
+                  (1, 'Pagamentos', 1, '#000000', '', 0, '2026-01-01'),
+                  (2, 'Transferências Recebidas', 0, '#000000', '', 0, '2026-01-01'),
+                  (3, 'Rendimentos', 0, '#000000', 'RENDIMENTO; RESGATE; INVEST FACIL; RESG.AUTOM', 0, '2026-01-01');
+                INSERT INTO "Transacoes" ("Data", "Descricao", "Valor", "Tipo", "Situacao", "CategoriaId", "CriadoEm") VALUES
+                  ('2026-01-05', 'APLIC.INVEST FACIL', '500.00', 1, 2, 1, '2026-01-05'),
+                  ('2026-01-06', 'RESGATE INVEST FACIL', '200.00', 0, 2, 2, '2026-01-06'),
+                  ('2026-01-07', 'RESG.AUTOM.INVEST FACIL*', '35.00', 0, 2, NULL, '2026-01-07'),
+                  ('2026-01-08', 'RENTAB.INVEST FACILCRED*', '0.05', 0, 2, 2, '2026-01-08'),
+                  ('2026-01-09', 'Conta de luz', '90.00', 1, 2, 1, '2026-01-09');
+                """);
+        }
+
+        await InicializadorBanco.InicializarAsync(fabrica);
+
+        await using var depois = await fabrica.CreateDbContextAsync();
+        var categorias = await depois.Categorias.AsNoTracking().ToListAsync();
+        var aplicacoes = categorias.Single(c => c.Nome == InicializadorBanco.NomeAplicacoes);
+        var resgates = categorias.Single(c => c.Nome == InicializadorBanco.NomeResgates);
+        Assert.True(aplicacoes.MovimentacaoInterna && resgates.MovimentacaoInterna);
+        Assert.Equal(5, categorias.Count); // não recria as categorias padrão num banco que já tinha as suas
+        Assert.Equal("RENDIMENTO; RENTAB", categorias.Single(c => c.Nome == "Rendimentos").PalavrasChave);
+
+        var porDescricao = (await depois.Transacoes.AsNoTracking().ToListAsync()).ToDictionary(t => t.Descricao, t => t.CategoriaId);
+        Assert.Equal(aplicacoes.Id, porDescricao["APLIC.INVEST FACIL"]);
+        Assert.Equal(resgates.Id, porDescricao["RESGATE INVEST FACIL"]);
+        Assert.Equal(resgates.Id, porDescricao["RESG.AUTOM.INVEST FACIL*"]);
+        Assert.Equal(2, porDescricao["RENTAB.INVEST FACILCRED*"]); // rentabilidade é receita de verdade: não muda
+        Assert.Equal(1, porDescricao["Conta de luz"]);
     }
 }

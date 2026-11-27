@@ -20,7 +20,16 @@
                         <ui:SymbolIcon Symbol="Tag24" Foreground="White" FontSize="15" />
                     </Border>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Nome}" FontSize="14" />
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" CornerRadius="9" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                    Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                    BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                    ToolTip="Movimentação interna: altera o saldo, mas não conta como receita nem despesa nos relatórios"
+                                    Visibility="{Binding MovimentacaoInterna, Converter={StaticResource VisivelSe}}">
+                                <TextBlock Text="⇄ Interna" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </Border>
+                            <TextBlock Text="{Binding Nome}" FontSize="14" TextTrimming="CharacterEllipsis" ToolTip="{Binding Nome}" />
+                        </DockPanel>
                         <TextBlock Text="{Binding PalavrasChave}" Style="{StaticResource Rotulo}" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding PalavrasChave}"
                                    Visibility="{Binding PalavrasChave, Converter={StaticResource VisivelSe}}" />
@@ -34,7 +43,12 @@
                                     <Border CornerRadius="9" Padding="7,1" Margin="0,2,4,0"
                                             Background="{DynamicResource SubtleFillColorSecondaryBrush}"
                                             BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
-                                        <TextBlock Text="{Binding Nome}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="⇄ " FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       ToolTip="Movimentação interna"
+                                                       Visibility="{Binding MovimentacaoInterna, Converter={StaticResource VisivelSe}}" />
+                                            <TextBlock Text="{Binding Nome}" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -82,6 +96,11 @@
                 <ComboBox ItemsSource="{Binding Tipos}" SelectedValuePath="Valor" DisplayMemberPath="Descricao"
                           SelectedValue="{Binding EmEdicao.Tipo}" IsEnabled="{Binding EmEdicao.Sistema, Converter={StaticResource Negar}}" />
 
+                <CheckBox Content="Movimentação interna" IsChecked="{Binding EmEdicao.MovimentacaoInterna}" Margin="0,14,0,0"
+                          IsEnabled="{Binding EmEdicao.Sistema, Converter={StaticResource Negar}}" />
+                <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,2,0,0"
+                           Text="Para aplicações e resgates de investimento ou transferências entre contas suas: altera o saldo, mas não conta como receita nem despesa no Dashboard, nos Gráficos e nos totais." />
+
                 <TextBlock Text="Palavras-chave (separadas por ;)" Style="{StaticResource RotuloCampo}" />
                 <ui:TextBox Text="{Binding EmEdicao.PalavrasChave}" TextWrapping="Wrap" AcceptsReturn="False" MinHeight="70"
                             VerticalContentAlignment="Top" PlaceholderText="SUPERMERCADO; PADARIA; ACOUGUE" />
@@ -119,7 +138,12 @@
                                                        CommandParameter="{Binding}" />
                                         </StackPanel>
                                         <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Nome}" />
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Nome}" />
+                                                <TextBlock Text="⇄ Interna" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                           Visibility="{Binding MovimentacaoInterna, Converter={StaticResource VisivelSe}}" />
+                                            </StackPanel>
                                             <TextBlock Text="{Binding PalavrasChave}" Style="{StaticResource Rotulo}" FontSize="11"
                                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding PalavrasChave}"
                                                        Visibility="{Binding PalavrasChave, Converter={StaticResource VisivelSe}}" />
@@ -152,6 +176,9 @@
                             </ui:TextBox>
                             <ui:TextBox Text="{Binding PalavrasSubcategoria, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,0"
                                         PlaceholderText="Palavras-chave (opcional): EQUATORIAL; ENERGIA" />
+                            <CheckBox Content="Movimentação interna (ex.: entre contas próprias)" IsChecked="{Binding InternaSubcategoria}"
+                                      Margin="0,8,0,0"
+                                      ToolTip="Só esta subcategoria fica fora das receitas e despesas, mesmo que a categoria não seja interna." />
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                                 <ui:Button Content="Cancelar" Command="{Binding CancelarSubcategoriaCommand}" Margin="0,0,8,0"
                                            Visibility="{Binding EditandoSubcategoria, Converter={StaticResource VisivelSe}}" />

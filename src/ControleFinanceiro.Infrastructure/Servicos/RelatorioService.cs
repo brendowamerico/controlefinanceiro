@@ -8,7 +8,9 @@ namespace ControleFinanceiro.Infrastructure.Servicos;
 /// <summary>
 /// Indicadores e séries para dashboard e gráficos. Os valores são agregados em memória:
 /// o SQLite não agrega <see cref="decimal"/> com precisão e o volume de dados pessoal é pequeno.
-/// Pagamentos de fatura não contam como despesa (as compras do cartão já contam).
+/// Pagamentos de fatura não contam como despesa (as compras do cartão já contam) e movimentações internas
+/// (aplicação/resgate de investimento, transferência entre contas próprias) não contam como receita nem despesa —
+/// elas só aparecem no saldo e no total informativo de <see cref="MovimentacoesInternasAsync"/>.
 /// </summary>
 public sealed class RelatorioService(IDbContextFactory<AppDbContext> fabrica, IContaService contas, ICartaoService cartoes) : IRelatorioService
 {
@@ -86,14 +88,30 @@ public sealed class RelatorioService(IDbContextFactory<AppDbContext> fabrica, IC
             .ToList();
     }
 
+    public async Task<TotalInterno> MovimentacoesInternasAsync(DateOnly inicio, DateOnly fim)
+    {
+        var internos = (await CarregarAsync(inicio, fim, internas: true))
+            .Where(m => m.Situacao != SituacaoTransacao.Pendente)
+            .ToList();
+        return new TotalInterno(
+            internos.Where(m => m.Tipo == TipoTransacao.Receita).Sum(m => m.Valor),
+            internos.Where(m => m.Tipo == TipoTransacao.Despesa).Sum(m => m.Valor));
+    }
+
     private sealed record Movimento(DateOnly Data, decimal Valor, TipoTransacao Tipo, SituacaoTransacao Situacao, string? Categoria, string? Cor);
 
-    private async Task<List<Movimento>> CarregarAsync(DateOnly inicio, DateOnly fim)
+    /// <summary>
+    /// Transações do período, sem pagamentos de fatura. Por padrão traz só receitas/despesas;
+    /// com <paramref name="internas"/> = true traz só as movimentações internas.
+    /// </summary>
+    private async Task<List<Movimento>> CarregarAsync(DateOnly inicio, DateOnly fim, bool internas = false)
     {
         await using var db = await fabrica.CreateDbContextAsync();
         return await db.Transacoes.AsNoTracking()
             .Where(t => t.Data >= inicio && t.Data <= fim && t.PagamentoFaturaCartaoId == null)
             .Where(t => t.CartaoCreditoId != null || t.Conta!.Ativa)
+            .Where(t => ((t.Categoria != null && t.Categoria.MovimentacaoInterna) ||
+                         (t.Subcategoria != null && t.Subcategoria.MovimentacaoInterna)) == internas)
             .Select(t => new Movimento(t.Data, t.Valor, t.Tipo, t.Situacao,
                 t.Categoria != null ? t.Categoria.Nome : null,
                 t.Categoria != null ? t.Categoria.Cor : null))

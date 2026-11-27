@@ -41,6 +41,12 @@ public sealed record TotalMensal(DateOnly Mes, decimal Receitas, decimal Despesa
 
 public sealed record SaldoNaData(DateOnly Data, decimal Saldo);
 
+/// <summary>Movimentações internas do período (fora dos totais de receitas/despesas): entradas (ex.: resgates) e saídas (ex.: aplicações).</summary>
+public sealed record TotalInterno(decimal Entradas, decimal Saidas)
+{
+    public bool Existe => Entradas != 0 || Saidas != 0;
+}
+
 public interface IContaService
 {
     Task<IReadOnlyList<Conta>> ListarAsync(bool somenteAtivas = true);
@@ -90,6 +96,9 @@ public interface IRelatorioService
     Task<IReadOnlyList<TotalCategoria>> ReceitasPorCategoriaAsync(DateOnly inicio, DateOnly fim);
     Task<IReadOnlyList<TotalMensal>> EvolucaoMensalAsync(DateOnly mesFinal, int meses);
     Task<IReadOnlyList<SaldoNaData>> EvolucaoSaldoAsync(DateOnly mesFinal, int meses);
+
+    /// <summary>Totais das movimentações internas, que os demais relatórios deixam de fora.</summary>
+    Task<TotalInterno> MovimentacoesInternasAsync(DateOnly inicio, DateOnly fim);
 }
 
 public sealed record ArquivoLido(ExtratoImportado Extrato, FormatoImportacao Formato, string Layout, IReadOnlyList<string> Inconsistencias);

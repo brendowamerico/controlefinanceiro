@@ -179,6 +179,11 @@
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <Border Width="10" Height="10" CornerRadius="5" Margin="0,0,8,0"
                                                 Background="{Binding Categoria.Cor, Converter={StaticResource HexParaBrush}, FallbackValue=#CBD5E1}" />
+                                        <!-- Antes do nome, para não ser cortado em categorias de nome longo -->
+                                        <TextBlock Text="⇄" Margin="0,0,5,0" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                   ToolTip="Movimentação interna: altera o saldo, mas não conta como receita nem despesa"
+                                                   Visibility="{Binding EhMovimentacaoInterna, Converter={StaticResource VisivelSe}}" />
                                         <TextBlock Text="{Binding Categoria.Nome, FallbackValue=Sem categoria, TargetNullValue=Sem categoria}"
                                                    Style="{StaticResource CelulaTexto}" />
                                         <TextBlock Text="{Binding Subcategoria.Nome, StringFormat=' › {0}'}" Style="{StaticResource CelulaTexto}"

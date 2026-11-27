@@ -82,8 +82,8 @@ public partial class TransacoesViewModel(
             TextoFiltro);
 
         Lista = await transacoes.ListarAsync(filtro);
-        TotalReceitas = Lista.Where(t => t.Tipo == TipoTransacao.Receita && !t.EhPagamentoFatura).Sum(t => t.Valor);
-        TotalDespesas = Lista.Where(t => t.Tipo == TipoTransacao.Despesa && !t.EhPagamentoFatura).Sum(t => t.Valor);
+        TotalReceitas = Lista.Where(t => t.Tipo == TipoTransacao.Receita && t.ContaComoReceitaOuDespesa).Sum(t => t.Valor);
+        TotalDespesas = Lista.Where(t => t.Tipo == TipoTransacao.Despesa && t.ContaComoReceitaOuDespesa).Sum(t => t.Valor);
         OnPropertyChanged(nameof(Saldo));
     }
 

@@ -76,6 +76,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("MovimentacaoInterna")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -295,6 +298,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
 
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("MovimentacaoInterna")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Nome")
                         .IsRequired()

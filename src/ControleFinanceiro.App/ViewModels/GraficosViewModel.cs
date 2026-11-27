@@ -43,6 +43,9 @@ public partial class GraficosViewModel(INotificacao notificacao, IRelatorioServi
     [ObservableProperty] private decimal _totalDespesas;
     [ObservableProperty] private decimal _mediaDespesas;
 
+    /// <summary>Aplicações/resgates e transferências entre contas próprias do período, que ficam fora dos totais.</summary>
+    [ObservableProperty] private TotalInterno _internos = new(0, 0);
+
     public decimal Resultado => TotalReceitas - TotalDespesas;
     public string PeriodoDescricao => Meses == 1 ? "1 mês" : $"{Meses} meses";
 
@@ -97,6 +100,7 @@ public partial class GraficosViewModel(INotificacao notificacao, IRelatorioServi
         TotalDespesas = evolucao.Sum(e => e.Despesas);
         MediaDespesas = Meses == 0 ? 0 : TotalDespesas / Meses;
         OnPropertyChanged(nameof(Resultado));
+        Internos = await relatorios.MovimentacoesInternasAsync(inicio, fim);
 
         RankingDespesas = MontarRanking(despesas);
         RankingReceitas = MontarRanking(receitas);

@@ -67,6 +67,18 @@
                 </Border>
             </UniformGrid>
 
+            <!-- Movimentações internas: informadas, mas fora dos totais acima -->
+            <Border CornerRadius="8" Padding="12,8" Margin="0,-4,0,16"
+                    Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                    Visibility="{Binding Internos.Existe, Converter={StaticResource VisivelSe}}">
+                <TextBlock TextWrapping="Wrap" Style="{StaticResource Rotulo}" FontSize="13">
+                    <Run Text="⇄" FontWeight="SemiBold" /><Run Text=" Fora dos totais — movimentações internas no período: " /><Run
+                         Text="{Binding Internos.Entradas, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" de entradas (ex.: resgates) e " /><Run
+                         Text="{Binding Internos.Saidas, StringFormat=C, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" de saídas (ex.: aplicações). Elas só afetam o saldo." />
+                </TextBlock>
+            </Border>
+
+
             <Grid Margin="0,0,0,16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition />
