@@ -21,6 +21,7 @@ public partial class MainViewModel : ObservableObject
         new("Gráficos", SymbolRegular.DataPie24, typeof(GraficosViewModel)),
         new("Categorias", SymbolRegular.Tag24, typeof(CategoriasViewModel)),
         new("Importações", SymbolRegular.ArrowImport24, typeof(ImportacoesViewModel)),
+        new("Backup", SymbolRegular.ShieldCheckmark24, typeof(BackupViewModel)),
     ];
 
     [ObservableProperty]

@@ -20,6 +20,17 @@ dotnet publish src/ControleFinanceiro.App -c Release -r win-x64 --self-contained
 
 Os dados ficam em `%LOCALAPPDATA%\ControleFinanceiro\financas.db` (SQLite). Erros inesperados são registrados em `erros.log` na mesma pasta. Para usar outra pasta (ex.: testes), defina a variável `CF_PASTA_DADOS`.
 
+### Backup
+
+Os backups ficam em `%LOCALAPPDATA%\ControleFinanceiro\backups` e são gerenciados na tela **Backup**:
+
+- **Diário:** ao abrir o aplicativo, se ainda não houver backup no dia (mantidos os 10 mais recentes).
+- **Antes de atualização:** antes de aplicar migrações num banco existente (mantidos 5). Se o backup falhar, o banco não é alterado.
+- **Antes de restaurar:** os dados atuais são guardados antes de qualquer restauração (mantidos 5).
+- **Manual:** botão "Fazer backup agora"; nunca é apagado automaticamente.
+
+"Salvar cópia em..." grava uma cópia em outro lugar (pendrive, pasta da nuvem). A restauração aceita um backup da lista ou qualquer arquivo salvo, confere a integridade e se o arquivo é deste aplicativo, e atualiza a estrutura se ele for de uma versão anterior.
+
 ## Importação de extratos
 
 1. **Importações → Importar extrato** e selecione o PDF (ou OFX).

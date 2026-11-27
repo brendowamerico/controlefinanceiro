@@ -47,3 +47,12 @@ public enum StatusItemImportacao
     [Description("Aprovado")] Aprovado = 1,
     [Description("Ignorado")] Ignorado = 2,
 }
+
+/// <summary>Origem de um backup do banco; define também quantos de cada tipo são mantidos.</summary>
+public enum TipoBackup
+{
+    [Description("Automático (diário)")] Diario = 0,
+    [Description("Antes de atualização")] AntesDaAtualizacao = 1,
+    [Description("Antes de restaurar")] AntesDeRestaurar = 2,
+    [Description("Manual")] Manual = 3,
+}

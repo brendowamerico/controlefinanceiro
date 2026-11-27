@@ -7,6 +7,7 @@
     <conv:ValorParaCorConverter x:Key="ValorParaCor" />
     <conv:HexParaBrushConverter x:Key="HexParaBrush" />
     <conv:DescricaoEnumConverter x:Key="DescricaoEnum" />
+    <conv:TamanhoArquivoConverter x:Key="TamanhoArquivo" />
     <conv:VisivelSeConverter x:Key="VisivelSe" />
     <conv:IgualAoParametroConverter x:Key="IgualAoParametro" />
     <conv:NegarConverter x:Key="Negar" />

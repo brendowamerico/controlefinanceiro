@@ -1,3 +1,4 @@
+using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Core.Entities;
 using ControleFinanceiro.Core.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -16,9 +17,21 @@ public static class InicializadorBanco
     public const string PalavrasAplicacoes = "APLIC.INVEST; APLICACAO INVEST";
     public const string PalavrasResgates = "RESGATE INVEST; RESG.AUTOM.INVEST";
 
-    public static async Task InicializarAsync(IDbContextFactory<AppDbContext> fabrica)
+    /// <summary>
+    /// Aplica as migrações pendentes e cria as categorias padrão num banco novo.
+    /// Com <paramref name="backup"/>, um banco que já tem dados é copiado antes de qualquer migração.
+    /// </summary>
+    public static async Task InicializarAsync(IDbContextFactory<AppDbContext> fabrica, IBackupService? backup = null)
     {
         await using var db = await fabrica.CreateDbContextAsync();
+
+        if (backup is not null &&
+            (await db.Database.GetAppliedMigrationsAsync()).Any() &&
+            (await db.Database.GetPendingMigrationsAsync()).Any())
+        {
+            await backup.CriarAsync(TipoBackup.AntesDaAtualizacao);
+        }
+
         await db.Database.MigrateAsync();
 
         if (!await db.Categorias.AnyAsync())

@@ -71,6 +71,8 @@ internal static class CapturaTelas
         await Capturar("14-graficos");
         main.NavegarPara<CategoriasViewModel>();
         await Capturar("15-categorias");
+        main.NavegarPara<BackupViewModel>();
+        await Capturar("16-backup");
 
         // Painéis de edição numa janela baixa (como em notebooks): os botões precisam continuar visíveis.
         janela.WindowState = WindowState.Normal;

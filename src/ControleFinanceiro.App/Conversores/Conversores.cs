@@ -57,6 +57,23 @@ public sealed class HexParaBrushConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => Binding.DoNothing;
 }
 
+/// <summary>Tamanho de arquivo em bytes → texto legível (ex.: "1,4 MB").</summary>
+public sealed class TamanhoArquivoConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not long bytes) return string.Empty;
+        return bytes switch
+        {
+            < 1024 => $"{bytes} B",
+            < 1024 * 1024 => string.Format(culture, "{0:0.#} KB", bytes / 1024d),
+            _ => string.Format(culture, "{0:0.#} MB", bytes / (1024d * 1024)),
+        };
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => Binding.DoNothing;
+}
+
 /// <summary>Exibe o texto do atributo [Description] de um enum.</summary>
 public sealed class DescricaoEnumConverter : IValueConverter
 {

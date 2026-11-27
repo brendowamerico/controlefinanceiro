@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.App.ViewModels;
 using ControleFinanceiro.Core;
+using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Infrastructure;
 using ControleFinanceiro.Infrastructure.Dados;
 using Microsoft.EntityFrameworkCore;
@@ -44,9 +45,11 @@ public partial class App : Application
         Directory.CreateDirectory(PastaDados);
         Servicos = ConfigurarServicos(Path.Combine(PastaDados, "financas.db"));
 
+        var backup = Servicos.GetRequiredService<IBackupService>();
         try
         {
-            await InicializadorBanco.InicializarAsync(Servicos.GetRequiredService<IDbContextFactory<AppDbContext>>());
+            // Faz um backup antes de atualizar a estrutura de um banco existente; se o backup falhar, nada é alterado.
+            await InicializadorBanco.InicializarAsync(Servicos.GetRequiredService<IDbContextFactory<AppDbContext>>(), backup);
         }
         catch (Exception ex)
         {
@@ -55,6 +58,16 @@ public partial class App : Application
                 MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
+        }
+
+        try
+        {
+            await backup.CriarDiarioSeNecessarioAsync();
+        }
+        catch (Exception ex)
+        {
+            // O backup diário não impede o uso do aplicativo; a falha fica registrada no log.
+            RegistrarErro(ex);
         }
 
         Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(CorDestaque, Wpf.Ui.Appearance.ApplicationTheme.Light, false, false);
@@ -90,6 +103,7 @@ public partial class App : Application
         services.AddSingleton<GraficosViewModel>();
         services.AddSingleton<CategoriasViewModel>();
         services.AddSingleton<ImportacoesViewModel>();
+        services.AddSingleton<BackupViewModel>();
         services.AddSingleton<MainWindow>();
 
         return services.BuildServiceProvider();

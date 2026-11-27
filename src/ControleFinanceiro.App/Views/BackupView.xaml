@@ -1,0 +1,103 @@
+<UserControl x:Class="ControleFinanceiro.App.Views.BackupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,20">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,52,0">
+                <ui:Button Content="Salvar cópia em..." Icon="{ui:SymbolIcon Save24}" Margin="0,0,8,0"
+                           Command="{Binding SalvarCopiaCommand}"
+                           ToolTip="Salva uma cópia dos dados em outro lugar, como um pendrive ou uma pasta sincronizada com a nuvem" />
+                <ui:Button Content="Fazer backup agora" Icon="{ui:SymbolIcon DatabaseArrowDown20}" Appearance="Primary"
+                           Command="{Binding FazerBackupCommand}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Backup" Style="{StaticResource TituloPagina}" />
+                <TextBlock Style="{StaticResource SubtituloPagina}" TextWrapping="Wrap">
+                    <Run Text="Último backup:" />
+                    <Run Text="{Binding UltimoBackup.CriadoEm, StringFormat='dd/MM/yyyy HH:mm', Mode=OneWay, TargetNullValue='nenhum ainda', FallbackValue='nenhum ainda'}"
+                         FontWeight="SemiBold" />
+                </TextBlock>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Como funciona -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource Painel}" Margin="0,0,0,16">
+            <DockPanel>
+                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ShieldCheckmark24" FontSize="28" Margin="0,0,14,0" VerticalAlignment="Top"
+                               Foreground="{StaticResource CorReceita}" />
+                <StackPanel>
+                    <TextBlock Text="Seus dados são copiados automaticamente" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="Um backup por dia, ao abrir o aplicativo (são mantidos os 10 mais recentes), e outro antes de cada atualização da estrutura do banco. Backups manuais nunca são apagados automaticamente. Para se proteger também contra perda do computador, use “Salvar cópia em...” para guardar uma cópia num pendrive ou numa pasta da nuvem." />
+                    <DockPanel Margin="0,10,0,0">
+                        <ui:Button DockPanel.Dock="Right" Content="Abrir pasta" Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Transparent"
+                                   Command="{Binding AbrirPastaCommand}" />
+                        <TextBlock Text="{Binding PastaBackups}" Style="{StaticResource Rotulo}" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding PastaBackups}" />
+                    </DockPanel>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Lista -->
+        <Border Style="{StaticResource Painel}" Padding="8">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="12,6,6,8">
+                    <ui:Button DockPanel.Dock="Right" Content="Restaurar de um arquivo..." Icon="{ui:SymbolIcon ArrowUpload24}"
+                               Appearance="Transparent" Command="{Binding RestaurarDeArquivoCommand}" />
+                    <TextBlock Text="Backups disponíveis" Style="{StaticResource TituloSecao}" VerticalAlignment="Center" Margin="0" />
+                </DockPanel>
+
+                <TextBlock DockPanel.Dock="Top" Text="Nenhum backup ainda. Clique em “Fazer backup agora” para criar o primeiro."
+                           Style="{StaticResource Rotulo}" Margin="12,8"
+                           Visibility="{Binding TemBackups, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+
+                <DataGrid Style="{StaticResource Grade}" ItemsSource="{Binding Lista}" IsReadOnly="True"
+                          Visibility="{Binding TemBackups, Converter={StaticResource VisivelSe}}">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Data" Width="170">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding CriadoEm, StringFormat='dd/MM/yyyy HH:mm:ss'}" Style="{StaticResource CelulaTexto}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Tipo" Width="190">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Tipo, Converter={StaticResource DescricaoEnum}}" Style="{StaticResource CelulaTexto}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Tamanho" Width="110">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Tamanho, Converter={StaticResource TamanhoArquivo}}" Style="{StaticResource CelulaTexto}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Arquivo" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding NomeArquivo}" Style="{StaticResource CelulaTexto}"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Width="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ui:Button Content="Restaurar" Icon="{ui:SymbolIcon ArrowUndo24}" Padding="10,4"
+                                               HorizontalAlignment="Right" Margin="0,0,8,0"
+                                               Command="{Binding DataContext.RestaurarCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                               CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</UserControl>
