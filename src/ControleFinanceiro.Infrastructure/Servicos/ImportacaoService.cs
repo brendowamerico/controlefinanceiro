@@ -16,14 +16,15 @@ namespace ControleFinanceiro.Infrastructure.Servicos;
 /// Importação de extratos: leitura (<see cref="LeitorArquivoExtrato"/>), criação da conferência com sugestões de categoria,
 /// regras automáticas e conciliação, e aplicação das decisões do usuário (<see cref="ConciliacaoExtrato"/>).
 /// </summary>
-public sealed class ImportacaoService(
+public sealed partial class ImportacaoService(
     IDbContextFactory<AppDbContext> fabrica,
     IEnumerable<ILayoutExtratoPdf> layoutsPdf,
-    IContaService contas) : IImportacaoService
+    IContaService contas,
+    ICartaoService cartoes) : IImportacaoService
 {
     private readonly LeitorArquivoExtrato _leitor = new(layoutsPdf);
 
-    public Task<ArquivoLido> LerArquivoAsync(string caminho) => _leitor.LerAsync(caminho);
+    public Task<ArquivoLido> LerArquivoAsync(string caminho, string? senha = null) => _leitor.LerAsync(caminho, senha);
 
     public async Task<Conta?> LocalizarContaAsync(ExtratoImportado extrato)
     {
@@ -80,22 +81,11 @@ public sealed class ImportacaoService(
                 .ToListAsync())
             .ToHashSet();
 
-        var pendentesDaConta = await db.Transacoes.AsNoTracking()
+        var pendentes = UnirPartesDaDivisao(await db.Transacoes.AsNoTracking()
             .Where(t => t.ContaId == contaId && t.Situacao == SituacaoTransacao.Pendente)
-            .ToListAsync();
-        // Uma transação dividida é um único lançamento no banco: concilia pela principal, com o valor total das partes.
-        var somaPartes = pendentesDaConta.Where(t => t.TransacaoPrincipalId is not null)
-            .GroupBy(t => t.TransacaoPrincipalId!.Value)
-            .ToDictionary(g => g.Key, g => g.Sum(t => t.Valor));
-        var pendentes = pendentesDaConta.Where(t => t.TransacaoPrincipalId is null).ToList();
-        foreach (var p in pendentes)
-            if (somaPartes.TryGetValue(p.Id, out var soma)) p.Valor += soma;
+            .ToListAsync());
         var pendentesUsadas = new HashSet<int>();
-        var recorrenciasVariaveis = (await db.Recorrencias.AsNoTracking()
-                .Where(r => r.ValorVariavel)
-                .Select(r => r.Id)
-                .ToListAsync())
-            .ToHashSet();
+        var recorrenciasVariaveis = await RecorrenciasVariaveisAsync(db);
 
         var importacao = new Importacao
         {
@@ -120,11 +110,7 @@ public sealed class ImportacaoService(
             var tipo = lancamento.Valor >= 0 ? TipoTransacao.Receita : TipoTransacao.Despesa;
             var duplicado = chavesExistentes.Contains(chave);
 
-            // Regra automática tem prioridade sobre as palavras-chave das categorias.
-            var regra = regras.Encontrar(lancamento.TextoCategorizacao, tipo);
-            var sugerida = regra?.CategoriaId is { } categoriaRegra
-                ? new SugestaoCategoria(categoriaRegra, regra.SubcategoriaId)
-                : categorizador.Sugerir(lancamento.TextoCategorizacao, tipo);
+            var (regra, sugerida) = Sugerir(regras, categorizador, lancamento, tipo);
             var correspondente = duplicado
                 ? null
                 : ConciliacaoExtrato.LocalizarCorrespondente(pendentes, pendentesUsadas, recorrenciasVariaveis, lancamento, tipo, sugerida?.CategoriaId);
@@ -164,6 +150,7 @@ public sealed class ImportacaoService(
         await using var db = await fabrica.CreateDbContextAsync();
         return await db.Importacoes.AsNoTracking()
             .Include(i => i.Conta)
+            .Include(i => i.CartaoCredito)
             .Include(i => i.Itens)
             .OrderByDescending(i => i.CriadoEm)
             .ToListAsync();
@@ -174,6 +161,7 @@ public sealed class ImportacaoService(
         await using var db = await fabrica.CreateDbContextAsync();
         var importacao = await db.Importacoes.AsNoTracking()
             .Include(i => i.Conta)
+            .Include(i => i.CartaoCredito)
             .Include(i => i.Itens).ThenInclude(i => i.Categoria)
             .Include(i => i.Itens).ThenInclude(i => i.Subcategoria)
             .FirstOrDefaultAsync(i => i.Id == id);
@@ -207,12 +195,20 @@ public sealed class ImportacaoService(
         var categorizador = new Categorizador(categorias);
         var subcategorias = categorias.SelectMany(c => c.Subcategorias).ToDictionary(s => s.Id);
         var itens = importacao.Itens.ToDictionary(i => i.Id);
+        var cartao = importacao.CartaoCreditoId is { } idCartao ? await db.Cartoes.AsNoTracking().FirstAsync(c => c.Id == idCartao) : null;
         var novas = new List<(ItemImportacao Item, Transacao Transacao)>();
         int criadas = 0, conciliadas = 0, ignoradas = 0, reabertas = 0;
 
         foreach (var decisao in decisoes)
         {
             if (!itens.TryGetValue(decisao.ItemId, out var item)) continue;
+
+            // O pagamento da fatura anterior já saiu da conta que pagou: aprová-lo na fatura contaria duas vezes.
+            if (item.PagamentoFatura)
+            {
+                item.Status = StatusItemImportacao.Ignorado;
+                continue;
+            }
 
             if (item.Status == StatusItemImportacao.Aprovado)
             {
@@ -245,14 +241,25 @@ public sealed class ImportacaoService(
                     ConciliacaoExtrato.Aprender(categorias, categorizador, item);
                     item.Status = StatusItemImportacao.Aprovado;
 
-                    var existente = item.TransacaoCorrespondenteId is { } idCorrespondente
-                        ? await db.Transacoes.FirstOrDefaultAsync(t => t.Id == idCorrespondente && t.Situacao == SituacaoTransacao.Pendente)
-                        : null;
+                    var existente = item.TransacaoCorrespondenteId is not { } idCorrespondente ? null
+                        : cartao is not null
+                            ? await db.Transacoes.FirstOrDefaultAsync(t => t.Id == idCorrespondente && t.CartaoCreditoId == cartao.Id && t.ChaveImportacao == null)
+                            : await db.Transacoes.FirstOrDefaultAsync(t => t.Id == idCorrespondente && t.Situacao == SituacaoTransacao.Pendente);
 
                     if (existente is not null)
                     {
-                        await ConciliacaoExtrato.ConciliarAsync(db, existente, item, importacao.Id);
+                        if (cartao is not null) await ConciliacaoFatura.ConciliarAsync(db, existente, item, importacao);
+                        else await ConciliacaoExtrato.ConciliarAsync(db, existente, item, importacao.Id);
                         conciliadas++;
+                    }
+                    else if (cartao is not null)
+                    {
+                        item.TransacaoCorrespondenteId = null;
+                        var compra = ConciliacaoFatura.CriarTransacao(item, importacao, cartao);
+                        db.Transacoes.Add(compra);
+                        await ConciliacaoFatura.LancarParcelasFuturasAsync(db, compra, item, importacao);
+                        novas.Add((item, compra));
+                        criadas++;
                     }
                     else
                     {
@@ -298,9 +305,20 @@ public sealed class ImportacaoService(
     {
         await using var db = await fabrica.CreateDbContextAsync();
         var importacao = await db.Importacoes.AsNoTracking().FirstAsync(i => i.Id == importacaoId);
-        var dataFinal = importacao.PeriodoFim ?? DateOnly.FromDateTime(DateTime.Today);
 
-        var saldoSistema = await contas.SaldoAteAsync(importacao.ContaId, dataFinal);
+        // Fatura: o total da fatura no sistema (compras menos estornos do mês) contra o total a pagar do documento.
+        if (importacao is { CartaoCreditoId: { } cartaoId, MesFatura: { } mes })
+        {
+            var lancamentos = await db.Transacoes.AsNoTracking()
+                .Where(t => t.CartaoCreditoId == cartaoId && t.MesFatura == mes)
+                .Select(t => new { t.Valor, t.Tipo })
+                .ToListAsync();
+            var totalSistema = lancamentos.Sum(t => t.Tipo == TipoTransacao.Despesa ? t.Valor : -t.Valor);
+            return new ConferenciaSaldo(totalSistema, importacao.TotalFatura);
+        }
+
+        var dataFinal = importacao.PeriodoFim ?? DateOnly.FromDateTime(DateTime.Today);
+        var saldoSistema = await contas.SaldoAteAsync(importacao.ContaId!.Value, dataFinal);
         return new ConferenciaSaldo(saldoSistema, importacao.SaldoFinal);
     }
 
@@ -321,12 +339,13 @@ public sealed class ImportacaoService(
         {
             if (desfazerTransacoes && conciliadasDeManuais.TryGetValue(t.Id, out var itemConciliado))
             {
-                t.Situacao = SituacaoTransacao.Pendente;
+                // Volta como o lançamento estava antes de ser conciliado (data, valor, situação e, no cartão, mês da fatura).
+                t.Situacao = itemConciliado.SituacaoAntesDaConciliacao ?? SituacaoTransacao.Pendente;
                 t.ChaveImportacao = null;
                 t.ImportacaoId = null;
-                // Volta a data e o valor que o lançamento manual tinha antes de ser conciliado.
                 if (itemConciliado.DataAntesDaConciliacao is { } data) t.Data = data;
                 if (itemConciliado.ValorAntesDaConciliacao is { } valor) t.Valor = valor;
+                if (itemConciliado.MesFaturaAntesDaConciliacao is { } mes) t.MesFatura = mes;
             }
             else if (desfazerTransacoes)
             {

@@ -16,6 +16,8 @@ public static class InjecaoDependencia
 
         // Layouts de PDF suportados — adicione aqui novos bancos.
         services.AddSingleton<ILayoutExtratoPdf, LayoutBradescoNextPdf>();
+        // A leitura genérica de fatura de cartão fica por último: layouts específicos têm prioridade.
+        services.AddSingleton<ILayoutExtratoPdf, LayoutFaturaCartaoPdf>();
 
         services.AddSingleton<IContaService, ContaService>();
         services.AddSingleton<ICategoriaService, CategoriaService>();

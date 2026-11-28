@@ -153,7 +153,7 @@ public partial class CartoesViewModel(
         {
             Id = c.Id, CriadoEm = c.CriadoEm, Nome = c.Nome, Bandeira = c.Bandeira, Limite = c.Limite,
             DiaFechamento = c.DiaFechamento, DiaVencimento = c.DiaVencimento, ContaPagamentoId = c.ContaPagamentoId,
-            Cor = c.Cor, Ativo = c.Ativo,
+            Cor = c.Cor, Ativo = c.Ativo, Final = c.Final,
         };
         ContaPagamentoEdicao = Contas.FirstOrDefault(x => x.Id == c.ContaPagamentoId);
     }

@@ -2,7 +2,7 @@
 
 Aplicativo desktop (Windows) para controle financeiro pessoal — simples, prático e moderno.
 
-**Funcionalidades:** Dashboard (contas a vencer, previsão de saldo, alertas) · Contas · Transações (etiquetas, divisão em categorias, exportação) · Lançamentos recorrentes · Orçamentos · Metas · Cartões de Crédito (faturas, parcelamento, pagamento) · Gráficos (previsão, patrimônio líquido, etiquetas, exportação) · Categorias · Regras automáticas · Importação de extratos (PDF e OFX) com conferência e aprovação · Backup.
+**Funcionalidades:** Dashboard (contas a vencer, previsão de saldo, alertas) · Contas · Transações (etiquetas, divisão em categorias, exportação) · Lançamentos recorrentes · Orçamentos · Metas · Cartões de Crédito (faturas, parcelamento, pagamento) · Gráficos (previsão, patrimônio líquido, etiquetas, exportação) · Categorias · Regras automáticas · Importação de extratos e faturas de cartão (PDF e OFX) com conferência e aprovação · Backup.
 
 ## Como executar
 
@@ -84,12 +84,27 @@ Os backups ficam em `%LOCALAPPDATA%\ControleFinanceiro\backups` e são gerenciad
    - Aprovados podem voltar para pendente: o lançamento manual conciliado volta com a data e o valor de antes, e o termo aprendido sai da categoria.
 4. O card **Saldo no sistema** mostra se o saldo do app bate com o saldo final do extrato.
 
-Modelos de PDF suportados: **next / Bradesco — Extrato de Conta Corrente**. OFX: qualquer banco.
+Modelos de PDF suportados: **next / Bradesco — Extrato de Conta Corrente** e **fatura de cartão (leitura genérica)**. OFX: qualquer banco, de conta ou de cartão. PDF com senha: o aplicativo pede a senha para abrir (não guarda).
+
+### Fatura do cartão de crédito
+
+O mesmo botão importa a fatura (PDF ou OFX). O tipo é reconhecido na leitura e pode ser trocado na prévia ("Este arquivo é: Extrato de conta / Fatura de cartão").
+
+- **Prévia:** final do cartão, vencimento, compras, estornos, pagamentos e total da fatura. O cartão é reconhecido pelo **final** (campo novo no cadastro do cartão) ou criado com os dados da fatura. O **mês da fatura** vem do vencimento e pode ser ajustado.
+- **Conferência:** igual à do extrato, com sugestão de categoria e aprendizado.
+  - **Pagamento da fatura anterior** fica ignorado, porque já entrou pela conta que pagou.
+  - **Estornos** entram como crédito no cartão.
+  - Uma compra já lançada (à mão, por recorrência ou como parcela futura) aparece como *Conciliar*: à vista pelo mesmo valor até 5 dias; parcela pelo mesmo número/total e valor (tolerância de R$ 0,10).
+- **Parcelas:** ao aprovar a parcela 3/10 de uma compra nova, as parcelas 4 a 10 são lançadas nas faturas seguintes (entram na previsão e no limite). A próxima fatura importada as confirma em vez de duplicar.
+- O card **Fatura no sistema** compara o total do mês no cartão com o total a pagar do documento.
+- Desfazer a aprovação ou excluir a importação remove o que ela criou (inclusive as parcelas futuras ainda não confirmadas) e devolve as compras conciliadas como estavam.
+
+A leitura genérica de PDF entende linhas "data, descrição, valor" (`15/03 LOJA 03/10 123,45` ou `15 MAR LOJA 123,45`), inclusive em duas colunas. Se a soma não bater com o total da fatura, a prévia avisa. Para um banco com layout diferente, implemente um `ILayoutExtratoPdf` próprio (veja abaixo).
 
 ### Adicionar outro banco (PDF)
 
 Implemente `ILayoutExtratoPdf` em `src/ControleFinanceiro.Core/Extratos/Pdf/` (veja `LayoutBradescoNextPdf`, que lê
-as palavras pela posição na página) e registre em `InjecaoDependencia.cs`:
+as palavras pela posição na página) e registre em `InjecaoDependencia.cs`, antes da leitura genérica de fatura (o primeiro layout que reconhece o arquivo é o usado):
 
 ```csharp
 services.AddSingleton<ILayoutExtratoPdf, LayoutMeuBancoPdf>();
@@ -123,6 +138,12 @@ Para validar o leitor contra um extrato real (sem colocá-lo no repositório):
 
 ```powershell
 $env:CF_EXTRATO_PDF = "C:\caminho\Extrato.pdf"; dotnet test --filter ExtratoRealTests
+```
+
+E uma fatura de cartão em PDF (sem senha), mostrando cada lançamento lido no resultado detalhado:
+
+```powershell
+$env:CF_FATURA_PDF = "C:\caminho\Fatura.pdf"; dotnet test --filter FaturaCartaoReal --logger "console;verbosity=detailed"
 ```
 
 ### Migrations

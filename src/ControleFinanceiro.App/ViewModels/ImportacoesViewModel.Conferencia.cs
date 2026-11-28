@@ -121,7 +121,7 @@ public partial class ImportacoesViewModel
     {
         if (Importacao is null) return;
 
-        var selecionados = Itens.Where(i => i.Selecionado).ToList();
+        var selecionados = Itens.Where(i => i.Selecionado && !i.PagamentoFatura).ToList();
         if (acaoSelecionados == AcaoItem.Aprovar)
             selecionados = selecionados.Where(i => i.Editavel).ToList();
 
@@ -141,8 +141,8 @@ public partial class ImportacoesViewModel
             var destino = acaoSelecionados == AcaoItem.Ignorar ? "ser ignorado(s)" : "voltar para pendente";
             if (!await dialogos.ConfirmarAsync("Desfazer aprovação",
                     $"{aprovadosAReabrir} lançamento(s) já aprovado(s) vão {destino}.\n\n" +
-                    "Os lançamentos que a importação criou em Transações serão excluídos (alterações feitas neles serão perdidas). " +
-                    "Lançamentos manuais que tinham sido conciliados voltam a ficar pendentes.",
+                    "Os lançamentos que a importação criou em Transações serão excluídos (alterações feitas neles serão perdidas), " +
+                    "inclusive as parcelas futuras lançadas por eles. Lançamentos manuais que tinham sido conciliados voltam a ser como eram antes.",
                     "Desfazer aprovação"))
                 return;
         }

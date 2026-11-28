@@ -223,6 +223,11 @@ public sealed class CartaoService(IDbContextFactory<AppDbContext> fabrica) : ICa
         if (cartao.DiaFechamento is < 1 or > 31 || cartao.DiaVencimento is < 1 or > 31)
             throw new RegraNegocioException("Os dias de fechamento e vencimento devem estar entre 1 e 31.");
 
+        // Final: só os últimos 4 dígitos (nunca o número completo do cartão).
+        var digitos = new string((cartao.Final ?? string.Empty).Where(char.IsDigit).ToArray());
+        if (digitos.Length is > 0 and < 4) throw new RegraNegocioException("O final do cartão deve ter 4 dígitos.");
+        cartao.Final = digitos.Length == 0 ? null : digitos[^4..];
+
         await using var db = await fabrica.CreateDbContextAsync();
         cartao.Nome = cartao.Nome.Trim();
         cartao.ContaPagamento = null;

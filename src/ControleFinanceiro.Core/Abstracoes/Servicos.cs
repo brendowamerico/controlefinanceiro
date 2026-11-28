@@ -285,8 +285,11 @@ public sealed record ConferenciaSaldo(decimal SaldoSistema, decimal? SaldoExtrat
 
 public interface IImportacaoService
 {
-    /// <summary>Lê e interpreta o arquivo (PDF ou OFX) sem gravar nada.</summary>
-    Task<ArquivoLido> LerArquivoAsync(string caminho);
+    /// <summary>
+    /// Lê e interpreta o arquivo (PDF ou OFX) sem gravar nada. PDF com senha sem a senha certa gera
+    /// <see cref="PdfProtegidoException"/>; a senha não é guardada.
+    /// </summary>
+    Task<ArquivoLido> LerArquivoAsync(string caminho, string? senha = null);
 
     /// <summary>Procura uma conta cadastrada com a mesma agência/número do extrato.</summary>
     Task<Conta?> LocalizarContaAsync(ExtratoImportado extrato);
@@ -296,6 +299,18 @@ public interface IImportacaoService
 
     /// <summary>Grava a importação em conferência: categoriza, marca duplicados e procura lançamentos manuais correspondentes.</summary>
     Task<int> CriarImportacaoAsync(ArquivoLido arquivo, string nomeArquivo, int contaId);
+
+    /// <summary>Procura o cartão cadastrado com o mesmo final (últimos 4 dígitos) da fatura.</summary>
+    Task<CartaoCredito?> LocalizarCartaoAsync(ExtratoImportado fatura);
+
+    /// <summary>Cadastra um cartão a partir da fatura: final, vencimento e fechamento estimado (7 dias antes do vencimento).</summary>
+    Task<CartaoCredito> CriarCartaoDaFaturaAsync(ExtratoImportado fatura, string nome);
+
+    /// <summary>
+    /// Grava a fatura do cartão em conferência: categoriza, marca duplicados, deixa os pagamentos da fatura anterior ignorados
+    /// e procura as compras já lançadas no cartão (à mão, por recorrência ou como parcela futura de outra fatura).
+    /// </summary>
+    Task<int> CriarImportacaoFaturaAsync(ArquivoLido arquivo, string nomeArquivo, int cartaoId, DateOnly mesFatura);
 
     Task<IReadOnlyList<Importacao>> ListarAsync();
     Task<Importacao?> ObterAsync(int id);

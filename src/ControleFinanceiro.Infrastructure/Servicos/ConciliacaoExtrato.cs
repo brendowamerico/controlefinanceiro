@@ -83,27 +83,36 @@ internal static class ConciliacaoExtrato
         {
             if (item.TransacaoCorrespondenteId == transacao.Id)
             {
-                transacao.Situacao = SituacaoTransacao.Pendente;
+                // Na fatura de cartão o lançamento conciliado podia estar efetivado; no extrato, sempre pendente.
+                transacao.Situacao = item.SituacaoAntesDaConciliacao ?? SituacaoTransacao.Pendente;
                 transacao.ChaveImportacao = null;
                 transacao.ImportacaoId = null;
                 if (item.DataAntesDaConciliacao is { } data) transacao.Data = data;
                 if (item.ValorAntesDaConciliacao is { } valor) transacao.Valor = valor;
+                if (item.MesFaturaAntesDaConciliacao is { } mes) transacao.MesFatura = mes;
 
                 foreach (var parte in await db.Transacoes.Where(t => t.TransacaoPrincipalId == transacao.Id).ToListAsync())
                 {
-                    parte.Situacao = SituacaoTransacao.Pendente;
+                    parte.Situacao = transacao.Situacao;
                     parte.Data = transacao.Data;
+                    parte.MesFatura = transacao.MesFatura;
                 }
             }
             else
             {
                 db.Transacoes.Remove(transacao);
+                // Parcelas futuras lançadas por esta aprovação, desde que nenhuma fatura posterior as tenha confirmado.
+                db.Transacoes.RemoveRange(await db.Transacoes
+                    .Where(t => t.ItemImportacaoOrigemId == item.Id && t.ChaveImportacao == null)
+                    .ToListAsync());
             }
         }
 
         EsquecerTermo(item, categorias);
         item.DataAntesDaConciliacao = null;
         item.ValorAntesDaConciliacao = null;
+        item.SituacaoAntesDaConciliacao = null;
+        item.MesFaturaAntesDaConciliacao = null;
         item.TransacaoId = null;
         item.Status = StatusItemImportacao.Pendente;
     }

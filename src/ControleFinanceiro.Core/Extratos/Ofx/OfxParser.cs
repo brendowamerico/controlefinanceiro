@@ -24,6 +24,14 @@ public static partial class OfxParser
             PeriodoFim = LerData(Tag(conteudo, "DTEND")),
         };
 
+        // Fatura de cartão: o OFX usa CREDITCARDMSGSRSV1/CCSTMTRS em vez do extrato bancário (STMTRS).
+        extrato.EhFaturaCartao = Regex.IsMatch(conteudo, @"<(CCSTMTRS|CCACCTFROM|CREDITCARDMSGSRSV1)>", RegexOptions.IgnoreCase);
+        if (extrato.EhFaturaCartao)
+        {
+            var digitos = new string((extrato.NumeroConta ?? string.Empty).Where(char.IsDigit).ToArray());
+            extrato.FinalCartao = digitos.Length >= 4 ? digitos[^4..] : null;
+        }
+
         foreach (Match bloco in BlocoTransacao().Matches(conteudo))
         {
             var trn = bloco.Groups[1].Value;
@@ -36,6 +44,28 @@ public static partial class OfxParser
             var complemento = !string.IsNullOrWhiteSpace(memo) && !string.IsNullOrWhiteSpace(nome) && !Texto.Normalizar(memo).Contains(Texto.Normalizar(nome))
                 ? nome
                 : null;
+            var textoOriginal = string.Join(" / ", new[] { memo, nome }.Where(t => !string.IsNullOrWhiteSpace(t)));
+
+            if (extrato.EhFaturaCartao)
+            {
+                // Na fatura a descrição é o estabelecimento: vira o complemento (termo aprendido pela categoria), sem a parcela.
+                var (descricao, parcela, total) = FaturaCartao.SepararParcela(complemento ?? historico);
+                extrato.Lancamentos.Add(new LancamentoExtrato
+                {
+                    Data = data.Value,
+                    Historico = descricao,
+                    Complemento = descricao,
+                    Documento = Tag(trn, "CHECKNUM") ?? Tag(trn, "REFNUM"),
+                    IdentificadorOrigem = Tag(trn, "FITID"),
+                    Valor = valor,
+                    TextoOriginal = textoOriginal,
+                    Parcela = parcela,
+                    TotalParcelas = total,
+                    EhPagamentoFatura = valor > 0 && (FaturaCartao.EhPagamento(textoOriginal) ||
+                                                      string.Equals(Tag(trn, "TRNTYPE"), "PAYMENT", StringComparison.OrdinalIgnoreCase)),
+                });
+                continue;
+            }
 
             extrato.Lancamentos.Add(new LancamentoExtrato
             {
@@ -45,16 +75,42 @@ public static partial class OfxParser
                 Documento = Tag(trn, "CHECKNUM") ?? Tag(trn, "REFNUM"),
                 IdentificadorOrigem = Tag(trn, "FITID"),
                 Valor = valor,
-                TextoOriginal = string.Join(" / ", new[] { memo, nome }.Where(t => !string.IsNullOrWhiteSpace(t))),
+                TextoOriginal = textoOriginal,
             });
         }
 
+        // O padrão é compra negativa; alguns bancos exportam a fatura com as compras positivas. Sem contar pagamentos,
+        // se a maioria é positiva, inverte os sinais (assim compra é despesa e estorno é crédito).
+        if (extrato.EhFaturaCartao)
+        {
+            var semPagamentos = extrato.Lancamentos.Where(l => !FaturaCartao.EhPagamento(l.TextoOriginal)).ToList();
+            if (semPagamentos.Count(l => l.Valor > 0) > semPagamentos.Count(l => l.Valor < 0))
+            {
+                var invertidos = extrato.Lancamentos.Select(l => l with
+                {
+                    Valor = -l.Valor,
+                    EhPagamentoFatura = -l.Valor > 0 && FaturaCartao.EhPagamento(l.TextoOriginal),
+                }).ToList();
+                extrato.Lancamentos.Clear();
+                extrato.Lancamentos.AddRange(invertidos);
+            }
+        }
+
         // OFX traz o saldo final (LEDGERBAL); o anterior é deduzido das movimentações.
+        // Na fatura de cartão o saldo é o que se deve (negativo): vira o total da fatura.
         var saldoFinal = SaldoFinal().Match(conteudo);
         if (saldoFinal.Success && TryLerDecimal(Tag(saldoFinal.Value, "BALAMT"), out var balamt))
         {
-            extrato.SaldoFinal = balamt;
-            extrato.SaldoAnterior = balamt - extrato.Lancamentos.Sum(l => l.Valor);
+            if (extrato.EhFaturaCartao)
+            {
+                // O sinal do saldo varia entre bancos (negativo = devido é o padrão); o total a pagar é o valor absoluto.
+                extrato.TotalFatura = balamt == 0 ? null : Math.Abs(balamt);
+            }
+            else
+            {
+                extrato.SaldoFinal = balamt;
+                extrato.SaldoAnterior = balamt - extrato.Lancamentos.Sum(l => l.Valor);
+            }
         }
 
         extrato.Lancamentos.Sort((a, b) => a.Data.CompareTo(b.Data));

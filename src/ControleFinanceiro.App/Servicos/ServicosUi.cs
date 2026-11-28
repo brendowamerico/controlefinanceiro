@@ -19,6 +19,9 @@ public interface IDialogos
 
     /// <summary>Diálogo com duas opções. Retorna 1 (primária), 2 (secundária) ou 0 (cancelado).</summary>
     Task<int> EscolherAsync(string titulo, string mensagem, string opcaoPrimaria, string opcaoSecundaria, bool destrutivo = false);
+
+    /// <summary>Pede uma senha (campo mascarado). Retorna nulo se o usuário cancelar.</summary>
+    Task<string?> PedirSenhaAsync(string titulo, string mensagem);
 }
 
 public sealed class Notificacao(ISnackbarService snackbar) : INotificacao
@@ -71,6 +74,28 @@ public sealed class Dialogos(IContentDialogService dialogos) : IDialogos
             ContentDialogResult.Secondary => 2,
             _ => 0,
         };
+    }
+
+    public async Task<string?> PedirSenhaAsync(string titulo, string mensagem)
+    {
+        var senha = new Wpf.Ui.Controls.PasswordBox { PlaceholderText = "Senha do arquivo", Margin = new System.Windows.Thickness(0, 12, 0, 0) };
+        var conteudo = new System.Windows.Controls.StackPanel { MaxWidth = 420 };
+        conteudo.Children.Add(new System.Windows.Controls.TextBlock { Text = mensagem, TextWrapping = System.Windows.TextWrapping.Wrap });
+        conteudo.Children.Add(senha);
+
+        var dialogo = new ContentDialog
+        {
+            Title = titulo,
+            Content = conteudo,
+            PrimaryButtonText = "Abrir",
+            PrimaryButtonAppearance = ControlAppearance.Primary,
+            CloseButtonText = "Cancelar",
+        };
+        dialogo.Loaded += (_, _) => senha.Focus();
+
+        return await dialogos.ShowAsync(dialogo, CancellationToken.None) == ContentDialogResult.Primary && senha.Password.Length > 0
+            ? senha.Password
+            : null;
     }
 
     public string? SelecionarArquivo(string titulo, string filtro)

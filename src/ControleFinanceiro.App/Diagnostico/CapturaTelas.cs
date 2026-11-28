@@ -59,6 +59,41 @@ internal static class CapturaTelas
             servicos.GetRequiredService<GraficosViewModel>().DefinirPeriodo(mesExtrato.AddMonths(-1), mesExtrato.AddMonths(2));
         }
 
+        // Fatura de cartão (CF_CAPTURA_FATURA): prévia, conferência, aprovação e a fatura na tela de Cartões.
+        if (Environment.GetEnvironmentVariable("CF_CAPTURA_FATURA") is { Length: > 0 } fatura && File.Exists(fatura))
+        {
+            main.NavegarPara<ImportacoesViewModel>();
+            var importacoes = servicos.GetRequiredService<ImportacoesViewModel>();
+            await importacoes.AbrirArquivoAsync(fatura);
+            await Capturar("40-fatura-previa");
+
+            await importacoes.IniciarConferenciaCommand.ExecuteAsync(null);
+            importacoes.FiltroStatus = "Todos";
+            await Capturar("41-fatura-conferencia");
+
+            importacoes.FiltroStatus = "Pendentes";
+            importacoes.SelecionarTodosCommand.Execute(null);
+            await importacoes.AprovarSelecionadosCommand.ExecuteAsync(null);
+            importacoes.FiltroStatus = "Todos";
+            await Capturar("42-fatura-aprovada");
+
+            var cartaoId = importacoes.Importacao?.CartaoCreditoId;
+            var mesFatura = importacoes.Importacao?.MesFatura;
+            await importacoes.VoltarAoHistoricoCommand.ExecuteAsync(null);
+            await Capturar("43-fatura-historico");
+
+            if (cartaoId is { } id)
+            {
+                var cartoesFatura = servicos.GetRequiredService<CartoesViewModel>();
+                cartoesFatura.AbrirAoCarregar(id, mesFatura);
+                main.NavegarPara<CartoesViewModel>();
+                await Capturar("44-fatura-no-cartao");
+                cartoesFatura.EditarCommand.Execute(cartoesFatura.Cartoes.FirstOrDefault(c => c.Cartao.Id == id));
+                await Capturar("45-editor-cartao-final");
+                cartoesFatura.CancelarCommand.Execute(null);
+            }
+        }
+
         main.NavegarPara<DashboardViewModel>();
         await Capturar("10-dashboard");
         main.NavegarPara<ContasViewModel>();

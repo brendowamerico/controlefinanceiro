@@ -49,6 +49,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.Property(x => x.Nome).HasMaxLength(80).IsRequired();
             e.Property(x => x.Bandeira).HasMaxLength(40);
+            e.Property(x => x.Final).HasMaxLength(4);
             e.Property(x => x.Cor).HasMaxLength(9);
             e.HasOne(x => x.ContaPagamento).WithMany().HasForeignKey(x => x.ContaPagamentoId).OnDelete(DeleteBehavior.SetNull);
         });
@@ -80,6 +81,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne<Transacao>().WithMany().HasForeignKey(x => x.TransacaoPrincipalId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Recorrencia>().WithMany().HasForeignKey(x => x.RecorrenciaId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => new { x.RecorrenciaId, x.RecorrenciaNumero });
+            e.HasIndex(x => x.ItemImportacaoOrigemId);
         });
 
         model.Entity<Recorrencia>(e =>
@@ -126,6 +128,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Agencia).HasMaxLength(20);
             e.Property(x => x.NumeroConta).HasMaxLength(30);
             e.HasOne(x => x.Conta).WithMany().HasForeignKey(x => x.ContaId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.CartaoCredito).WithMany().HasForeignKey(x => x.CartaoCreditoId).OnDelete(DeleteBehavior.Cascade);
+            e.Ignore(x => x.EhFaturaCartao);
+            e.Ignore(x => x.Destino);
             e.HasMany(x => x.Itens).WithOne(i => i.Importacao!).HasForeignKey(i => i.ImportacaoId).OnDelete(DeleteBehavior.Cascade);
         });
 

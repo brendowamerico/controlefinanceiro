@@ -33,8 +33,22 @@
                 <TextBlock Text="Nome" Style="{StaticResource RotuloCampo}" Margin="0,0,0,4" />
                 <ui:TextBox Text="{Binding EmEdicao.Nome}" PlaceholderText="Ex.: Nubank" />
 
-                <TextBlock Text="Bandeira" Style="{StaticResource RotuloCampo}" />
-                <ComboBox ItemsSource="{Binding Bandeiras}" SelectedItem="{Binding EmEdicao.Bandeira}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="110" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Bandeira" Style="{StaticResource RotuloCampo}" />
+                        <ComboBox ItemsSource="{Binding Bandeiras}" SelectedItem="{Binding EmEdicao.Bandeira}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Final" Style="{StaticResource RotuloCampo}" />
+                        <ui:TextBox Text="{Binding EmEdicao.Final}" PlaceholderText="1234" MaxLength="4"
+                                    ToolTip="Últimos 4 dígitos do cartão: a fatura importada é reconhecida por eles." />
+                    </StackPanel>
+                </Grid>
 
                 <TextBlock Text="Limite (R$)" Style="{StaticResource RotuloCampo}" />
                 <ui:TextBox Text="{Binding EmEdicao.Limite, StringFormat=N2}" />

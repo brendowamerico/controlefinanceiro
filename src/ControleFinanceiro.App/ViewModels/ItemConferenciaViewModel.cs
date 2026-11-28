@@ -36,6 +36,10 @@ public partial class ItemConferenciaViewModel : ObservableObject
     {
         get
         {
+            // Na fatura de cartão a linha de apoio mostra a parcela.
+            if (_item is { Parcela: { } parcela, TotalParcelas: { } total }) return $"Parcela {parcela} de {total}";
+            if (_item.PagamentoFatura) return "Pagamento da fatura anterior";
+
             var primeiraLinha = _item.DescricaoOriginal.Split(" / ")[0];
             var tipo = System.Text.RegularExpressions.Regex.Replace(primeiraLinha, @"^\d+-", string.Empty).Trim();
             return tipo.Length == 0 || string.Equals(tipo, Descricao, StringComparison.OrdinalIgnoreCase) ? null : tipo;
@@ -45,12 +49,14 @@ public partial class ItemConferenciaViewModel : ObservableObject
     public decimal? SaldoApos => _item.SaldoApos;
     public StatusItemImportacao Status => _item.Status;
     public bool Duplicado => _item.Duplicado;
-    public bool Editavel => Status != StatusItemImportacao.Aprovado;
+    public bool PagamentoFatura => _item.PagamentoFatura;
+    public bool Editavel => Status != StatusItemImportacao.Aprovado && !PagamentoFatura;
     public IReadOnlyList<Categoria> Categorias { get; }
     public Transacao? Correspondente { get; }
 
     public string Situacao => Status switch
     {
+        _ when PagamentoFatura => "Pagamento",
         StatusItemImportacao.Aprovado => "Aprovado",
         StatusItemImportacao.Ignorado when Duplicado => "Já importado",
         StatusItemImportacao.Ignorado => "Ignorado",
@@ -58,9 +64,13 @@ public partial class ItemConferenciaViewModel : ObservableObject
         _ => "Pendente",
     };
 
-    public string? Dica => Correspondente is not null && Status == StatusItemImportacao.Pendente
-        ? $"Será conciliado com o lançamento manual \"{Correspondente.Descricao}\" de {Correspondente.Data:dd/MM/yyyy}"
-        : Duplicado ? "Este lançamento já existe no sistema (importado anteriormente)." : DescricaoOriginal;
+    public string? Dica => PagamentoFatura
+        ? "Pagamento da fatura anterior: já foi registrado na conta que pagou, por isso fica fora da fatura (não conta duas vezes)."
+        : Correspondente is not null && Status == StatusItemImportacao.Pendente
+            ? Correspondente.CartaoCreditoId is not null
+                ? $"Será conciliado com a compra já lançada \"{Correspondente.Descricao}\" de {Correspondente.Data:dd/MM/yyyy} (fatura {Correspondente.MesFatura:MM/yyyy})"
+                : $"Será conciliado com o lançamento manual \"{Correspondente.Descricao}\" de {Correspondente.Data:dd/MM/yyyy}"
+            : Duplicado ? "Este lançamento já existe no sistema (importado anteriormente)." : DescricaoOriginal;
 
     [ObservableProperty] private bool _selecionado;
     [ObservableProperty] private string _descricao = string.Empty;

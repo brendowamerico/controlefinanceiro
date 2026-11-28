@@ -47,6 +47,10 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int>("DiaVencimento")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Final")
+                        .HasMaxLength(4)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("Limite")
                         .HasColumnType("TEXT");
 
@@ -162,10 +166,13 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("CartaoCreditoId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("ConcluidaEm")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("ContaId")
+                    b.Property<int?>("ContaId")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("CriadoEm")
@@ -173,6 +180,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
 
                     b.Property<int>("Formato")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("MesFatura")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("NomeArquivo")
                         .IsRequired()
@@ -204,7 +214,12 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<decimal>("TotalDebitos")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("TotalFatura")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CartaoCreditoId");
 
                     b.HasIndex("ContaId");
 
@@ -258,11 +273,23 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int>("ImportacaoId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateOnly?>("MesFaturaAntesDaConciliacao")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Ordem")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("PagamentoFatura")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Parcela")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal?>("SaldoApos")
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("SituacaoAntesDaConciliacao")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
@@ -277,6 +304,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int?>("TermoAprendidoSubcategoriaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("TotalParcelas")
                         .HasColumnType("INTEGER");
 
                     b.Property<int?>("TransacaoCorrespondenteId")
@@ -551,6 +581,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int?>("ImportacaoId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ItemImportacaoOrigemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateOnly?>("MesFatura")
                         .HasColumnType("TEXT");
 
@@ -597,6 +630,8 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
 
                     b.HasIndex("Data");
 
+                    b.HasIndex("ItemImportacaoOrigemId");
+
                     b.HasIndex("SubcategoriaId");
 
                     b.HasIndex("TransacaoPrincipalId");
@@ -622,11 +657,17 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
 
             modelBuilder.Entity("ControleFinanceiro.Core.Entities.Importacao", b =>
                 {
+                    b.HasOne("ControleFinanceiro.Core.Entities.CartaoCredito", "CartaoCredito")
+                        .WithMany()
+                        .HasForeignKey("CartaoCreditoId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("ControleFinanceiro.Core.Entities.Conta", "Conta")
                         .WithMany()
                         .HasForeignKey("ContaId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("CartaoCredito");
 
                     b.Navigation("Conta");
                 });

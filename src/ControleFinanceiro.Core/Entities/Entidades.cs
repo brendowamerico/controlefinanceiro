@@ -81,6 +81,9 @@ public class CartaoCredito : Entidade
     public string Cor { get; set; } = "#7C3AED";
     public bool Ativo { get; set; } = true;
 
+    /// <summary>Últimos 4 dígitos do cartão, usados para reconhecer a fatura na importação.</summary>
+    public string? Final { get; set; }
+
     public ICollection<Transacao> Transacoes { get; set; } = new List<Transacao>();
 
     /// <summary>
@@ -147,6 +150,12 @@ public class Transacao : Entidade
     /// <summary>Lançamento recorrente que gerou esta transação e o número da ocorrência (0 = primeira).</summary>
     public int? RecorrenciaId { get; set; }
     public int? RecorrenciaNumero { get; set; }
+
+    /// <summary>
+    /// Parcela futura lançada ao aprovar uma compra parcelada de uma fatura importada: aponta para o item da importação
+    /// que a gerou, para ser removida se a aprovação for desfeita (enquanto nenhuma fatura posterior a confirmar).
+    /// </summary>
+    public int? ItemImportacaoOrigemId { get; set; }
 
     /// <summary>Etiquetas livres separadas por "; " (ex.: "viagem 2026; reforma"), para agrupar gastos de várias categorias.</summary>
     public string? Etiquetas { get; set; }
@@ -294,8 +303,27 @@ public class Importacao : Entidade
     public FormatoImportacao Formato { get; set; }
     public StatusImportacao Status { get; set; } = StatusImportacao.EmConferencia;
     public string NomeArquivo { get; set; } = string.Empty;
-    public int ContaId { get; set; }
+
+    /// <summary>Conta do extrato (nulo quando a importação é a fatura de um cartão).</summary>
+    public int? ContaId { get; set; }
     public Conta? Conta { get; set; }
+
+    /// <summary>Cartão da fatura importada (nulo quando é o extrato de uma conta).</summary>
+    public int? CartaoCreditoId { get; set; }
+    public CartaoCredito? CartaoCredito { get; set; }
+
+    /// <summary>Mês da fatura (dia 1), o mesmo <see cref="Transacao.MesFatura"/> das compras dela.</summary>
+    public DateOnly? MesFatura { get; set; }
+
+    /// <summary>Total a pagar informado na fatura, para conferir com o total no sistema.</summary>
+    public decimal? TotalFatura { get; set; }
+
+    public bool EhFaturaCartao => CartaoCreditoId.HasValue;
+
+    /// <summary>Onde os lançamentos entram: nome da conta, ou do cartão com o mês da fatura.</summary>
+    public string Destino => CartaoCredito is { } cartao
+        ? $"{cartao.Nome} · fatura {MesFatura:MM/yyyy}"
+        : Conta?.Nome ?? string.Empty;
 
     public string? Banco { get; set; }
     public string? Agencia { get; set; }
@@ -350,6 +378,17 @@ public class ItemImportacao : Entidade
     /// <summary>Data e valor do lançamento manual antes da conciliação, para restaurá-los se a aprovação for desfeita.</summary>
     public DateOnly? DataAntesDaConciliacao { get; set; }
     public decimal? ValorAntesDaConciliacao { get; set; }
+
+    /// <summary>Na fatura de cartão: situação e mês da fatura do lançamento antes da conciliação.</summary>
+    public SituacaoTransacao? SituacaoAntesDaConciliacao { get; set; }
+    public DateOnly? MesFaturaAntesDaConciliacao { get; set; }
+
+    /// <summary>Compra parcelada na fatura: número da parcela e total de parcelas (ex.: 3 de 10).</summary>
+    public int? Parcela { get; set; }
+    public int? TotalParcelas { get; set; }
+
+    /// <summary>Pagamento da fatura anterior: já entra pela conta que pagou, então fica ignorado.</summary>
+    public bool PagamentoFatura { get; set; }
 
     /// <summary>
     /// Termo que esta aprovação ensinou à categoria (ou subcategoria) escolhida. Se a aprovação for desfeita,

@@ -10,25 +10,29 @@ namespace ControleFinanceiro.Infrastructure.Servicos;
 /// <summary>Lê um extrato em PDF (pelos layouts registrados) ou OFX, sem gravar nada.</summary>
 internal sealed class LeitorArquivoExtrato(IEnumerable<ILayoutExtratoPdf> layoutsPdf)
 {
-    public async Task<ArquivoLido> LerAsync(string caminho)
+    public async Task<ArquivoLido> LerAsync(string caminho, string? senha = null)
     {
         if (!File.Exists(caminho)) throw new RegraNegocioException("Arquivo não encontrado.");
 
         var extensao = Path.GetExtension(caminho).ToLowerInvariant();
         return extensao switch
         {
-            ".pdf" => await Task.Run(() => LerPdf(caminho)),
+            ".pdf" => await Task.Run(() => LerPdf(caminho, senha)),
             ".ofx" => await Task.Run(() => LerOfx(caminho)),
             _ => throw new RegraNegocioException("Formato não suportado. Selecione um extrato em PDF ou OFX."),
         };
     }
 
-    private ArquivoLido LerPdf(string caminho)
+    private ArquivoLido LerPdf(string caminho, string? senha)
     {
         DocumentoPdf documento;
         try
         {
-            documento = LeitorPdf.Ler(caminho);
+            documento = LeitorPdf.Ler(caminho, senha);
+        }
+        catch (PdfProtegidoException)
+        {
+            throw; // a tela pede a senha e tenta de novo
         }
         catch (Exception ex)
         {

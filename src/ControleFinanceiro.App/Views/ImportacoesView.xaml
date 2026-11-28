@@ -2,8 +2,11 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-             xmlns:enums="clr-namespace:ControleFinanceiro.Core.Enums;assembly=ControleFinanceiro.Core">
+             xmlns:enums="clr-namespace:ControleFinanceiro.Core.Enums;assembly=ControleFinanceiro.Core"
+             xmlns:conv="clr-namespace:ControleFinanceiro.App.Conversores">
     <UserControl.Resources>
+        <conv:ProxyBinding x:Key="Proxy" Dados="{Binding}" />
+
         <Style x:Key="EtiquetaItem" TargetType="Border" BasedOn="{StaticResource Etiqueta}">
             <Setter Property="Background" Value="{StaticResource CorAvisoSuave}" />
             <Style.Triggers>
@@ -17,6 +20,9 @@
                     <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Situacao}" Value="Já importado">
+                    <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Situacao}" Value="Pagamento">
                     <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -43,11 +49,11 @@
         <!-- ======================= HISTÓRICO ======================= -->
         <DockPanel Visibility="{Binding EmHistorico, Converter={StaticResource VisivelSe}}">
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,20">
-                <ui:Button DockPanel.Dock="Right" Content="Importar extrato" Icon="{ui:SymbolIcon ArrowImport24}" Appearance="Primary"
+                <ui:Button DockPanel.Dock="Right" Content="Importar extrato ou fatura" Icon="{ui:SymbolIcon ArrowImport24}" Appearance="Primary"
                            VerticalAlignment="Center" Margin="0,0,52,0" Command="{Binding SelecionarArquivoCommand}" />
                 <StackPanel>
                     <TextBlock Text="Importações" Style="{StaticResource TituloPagina}" />
-                    <TextBlock Text="Importe o extrato mensal (PDF ou OFX), confira cada lançamento e aprove o que deve entrar no sistema."
+                    <TextBlock Text="Importe o extrato da conta ou a fatura do cartão (PDF ou OFX), confira cada lançamento e aprove o que deve entrar no sistema."
                                Style="{StaticResource SubtituloPagina}" />
                 </StackPanel>
             </DockPanel>
@@ -62,7 +68,7 @@
                         </Border>
                         <TextBlock Text="Nenhum extrato importado ainda" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,6" />
                         <TextBlock Style="{StaticResource Rotulo}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
-                                   Text="Formatos suportados: PDF do extrato de conta corrente next/Bradesco e arquivos OFX de qualquer banco. Os lançamentos ficam em conferência até você aprová-los." />
+                                   Text="Formatos suportados: PDF do extrato de conta corrente next/Bradesco, PDF de fatura de cartão (leitura genérica) e arquivos OFX de qualquer banco, de conta ou de cartão. Os lançamentos ficam em conferência até você aprová-los." />
                         <ui:Button Content="Selecionar arquivo" Icon="{ui:SymbolIcon ArrowImport24}" Appearance="Primary"
                                    HorizontalAlignment="Center" Margin="0,20,0,0" Command="{Binding SelecionarArquivoCommand}" />
                     </StackPanel>
@@ -84,7 +90,12 @@
                                         </StackPanel>
 
                                         <Border Style="{StaticResource IconeCirculo}" Width="44" Height="44" CornerRadius="22" Margin="0,0,16,0">
-                                            <ui:SymbolIcon Symbol="DocumentPdf24" Foreground="{StaticResource CorPrimaria}" FontSize="20" />
+                                            <Grid>
+                                                <ui:SymbolIcon Symbol="DocumentPdf24" Foreground="{StaticResource CorPrimaria}" FontSize="20"
+                                                               Visibility="{Binding Importacao.EhFaturaCartao, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+                                                <ui:SymbolIcon Symbol="Payment24" Foreground="{StaticResource CorRoxo}" FontSize="20" ToolTip="Fatura de cartão"
+                                                               Visibility="{Binding Importacao.EhFaturaCartao, Converter={StaticResource VisivelSe}}" />
+                                            </Grid>
                                         </Border>
 
                                         <StackPanel Width="190" DockPanel.Dock="Right" Margin="0,0,24,0" VerticalAlignment="Center">
@@ -104,7 +115,7 @@
                                                 </Border>
                                             </StackPanel>
                                             <TextBlock Style="{StaticResource Rotulo}" Margin="0,4,0,0">
-                                                <Run Text="{Binding Importacao.Conta.Nome, Mode=OneWay}" />
+                                                <Run Text="{Binding Importacao.Destino, Mode=OneWay}" />
                                                 <Run Text="·" />
                                                 <Run Text="{Binding Importacao.PeriodoInicio, StringFormat=dd/MM/yyyy, Mode=OneWay}" />
                                                 <Run Text="a" />
@@ -127,7 +138,7 @@
         <ScrollViewer Visibility="{Binding EmPrevia, Converter={StaticResource VisivelSe}}" VerticalScrollBarVisibility="Auto">
             <StackPanel MaxWidth="920" HorizontalAlignment="Left">
                 <StackPanel Margin="0,0,0,20">
-                    <TextBlock Text="Novo extrato" Style="{StaticResource TituloPagina}" />
+                    <TextBlock Text="Nova importação" Style="{StaticResource TituloPagina}" />
                     <TextBlock Style="{StaticResource SubtituloPagina}">
                         <Run Text="{Binding NomeArquivo, Mode=OneWay}" FontWeight="SemiBold" />
                         <Run Text="·  modelo:" />
@@ -135,10 +146,60 @@
                     </TextBlock>
                 </StackPanel>
 
+                <!-- Tipo do arquivo: reconhecido na leitura, mas o usuário pode trocar -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBlock Text="Este arquivo é:" Style="{StaticResource Rotulo}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <RadioButton Style="{StaticResource Pilula}" GroupName="TipoArquivo" Content="Extrato de conta"
+                                 IsChecked="{Binding DestinoCartao, Converter={StaticResource Negar}}" />
+                    <RadioButton Style="{StaticResource Pilula}" GroupName="TipoArquivo" Content="Fatura de cartão de crédito"
+                                 IsChecked="{Binding DestinoCartao}" />
+                </StackPanel>
+
                 <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
                     <StackPanel>
-                        <TextBlock Text="Dados do extrato" Style="{StaticResource TituloSecao}" />
-                        <UniformGrid Columns="4">
+                        <TextBlock Text="{Binding TituloDados}" Style="{StaticResource TituloSecao}" />
+
+                        <!-- Fatura de cartão -->
+                        <UniformGrid Columns="4" Visibility="{Binding DestinoCartao, Converter={StaticResource VisivelSe}}">
+                            <StackPanel>
+                                <TextBlock Text="Banco" Style="{StaticResource Rotulo}" />
+                                <TextBlock Text="{Binding Arquivo.Extrato.Banco, TargetNullValue=—}" Style="{StaticResource InfoValor}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Final do cartão" Style="{StaticResource Rotulo}" />
+                                <TextBlock Text="{Binding Arquivo.Extrato.FinalCartao, TargetNullValue=—}" Style="{StaticResource InfoValor}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Vencimento" Style="{StaticResource Rotulo}" />
+                                <TextBlock Text="{Binding Arquivo.Extrato.Vencimento, StringFormat=dd/MM/yyyy, TargetNullValue=—}" Style="{StaticResource InfoValor}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Compras de" Style="{StaticResource Rotulo}" />
+                                <TextBlock Style="{StaticResource InfoValor}">
+                                    <Run Text="{Binding Arquivo.Extrato.PeriodoInicio, StringFormat=dd/MM/yyyy, Mode=OneWay}" /><Run Text=" a " /><Run Text="{Binding Arquivo.Extrato.PeriodoFim, StringFormat=dd/MM/yyyy, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Compras e encargos" Style="{StaticResource Rotulo}" />
+                                <TextBlock Text="{Binding Arquivo.Extrato.TotalCompras, StringFormat=C}" Style="{StaticResource InfoValor}" Foreground="{StaticResource CorDespesa}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Estornos e créditos" Style="{StaticResource Rotulo}" />
+                                <TextBlock Text="{Binding Arquivo.Extrato.TotalEstornos, StringFormat=C}" Style="{StaticResource InfoValor}" Foreground="{StaticResource CorReceita}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Pagamentos (ignorados)" Style="{StaticResource Rotulo}"
+                                           ToolTip="O pagamento da fatura anterior já entra pela conta que pagou; na fatura ele fica ignorado." />
+                                <TextBlock Text="{Binding Arquivo.Extrato.TotalPagamentos, StringFormat=C}" Style="{StaticResource InfoValor}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Total da fatura" Style="{StaticResource Rotulo}" />
+                                <TextBlock Text="{Binding Arquivo.Extrato.TotalFatura, StringFormat=C, TargetNullValue=—}" Style="{StaticResource InfoValor}" />
+                            </StackPanel>
+                        </UniformGrid>
+
+                        <!-- Extrato de conta -->
+                        <UniformGrid Columns="4" Visibility="{Binding DestinoCartao, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
                             <StackPanel>
                                 <TextBlock Text="Banco" Style="{StaticResource Rotulo}" />
                                 <TextBlock Text="{Binding Arquivo.Extrato.Banco, TargetNullValue=—}" Style="{StaticResource InfoValor}" />
@@ -184,7 +245,7 @@
                                 <ui:SymbolIcon Symbol="CheckmarkCircle24" Foreground="{StaticResource CorReceita}" Margin="0,0,10,0" />
                                 <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
                                     <Run Text="{Binding Arquivo.Extrato.Lancamentos.Count, Mode=OneWay}" FontWeight="SemiBold" />
-                                    <Run Text="lançamentos lidos. Saldos conferidos: saldo anterior + movimentações = saldo final." />
+                                    <Run Text="{Binding MensagemLeitura, Mode=OneWay}" />
                                 </TextBlock>
                             </StackPanel>
                         </Border>
@@ -207,7 +268,47 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
+                <!-- Cartão da fatura -->
+                <Border Style="{StaticResource Painel}" Margin="0,0,0,16" Visibility="{Binding DestinoCartao, Converter={StaticResource VisivelSe}}">
+                    <StackPanel>
+                        <TextBlock Text="Cartão e mês da fatura" Style="{StaticResource TituloSecao}" />
+                        <Border CornerRadius="8" Padding="12,8" Margin="0,0,0,12" Background="{StaticResource CorPrimariaSuave}"
+                                Visibility="{Binding CartaoReconhecido, Converter={StaticResource VisivelSe}}">
+                            <TextBlock>
+                                <Run Text="✓ Cartão reconhecido pelo final:" />
+                                <Run Text="{Binding CartaoDestino.Nome, Mode=OneWay}" FontWeight="SemiBold" />
+                            </TextBlock>
+                        </Border>
+
+                        <RadioButton Content="Usar um cartão cadastrado" GroupName="DestinoCartao"
+                                     IsChecked="{Binding CriarNovoCartao, Converter={StaticResource Negar}}" />
+                        <ComboBox ItemsSource="{Binding Cartoes}" SelectedItem="{Binding CartaoDestino}" DisplayMemberPath="Nome"
+                                  Width="320" HorizontalAlignment="Left" Margin="28,6,0,12"
+                                  IsEnabled="{Binding CriarNovoCartao, Converter={StaticResource Negar}}" />
+
+                        <RadioButton Content="Criar novo cartão com os dados da fatura" GroupName="DestinoCartao" IsChecked="{Binding CriarNovoCartao}" />
+                        <StackPanel Margin="28,6,0,0" IsEnabled="{Binding CriarNovoCartao}">
+                            <ui:TextBox Text="{Binding NomeNovoCartao, UpdateSourceTrigger=PropertyChanged}" Width="320" HorizontalAlignment="Left" />
+                            <TextBlock Style="{StaticResource Rotulo}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Text="Vencimento e final vêm da fatura; o fechamento fica 7 dias antes do vencimento (ajuste em Cartões, se precisar)." />
+                        </StackPanel>
+
+                        <TextBlock Text="Mês da fatura" Style="{StaticResource RotuloCampo}" Margin="0,16,0,4" />
+                        <StackPanel Orientation="Horizontal">
+                            <ComboBox ItemsSource="{Binding MesesFatura}" SelectedItem="{Binding MesFatura}" Width="200">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding StringFormat=MMMM/yyyy}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Style="{StaticResource Rotulo}" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="460"
+                                       Text="Os lançamentos entram nesta fatura do cartão (o mês do vencimento). Compras parceladas também lançam as parcelas seguintes nas próximas faturas." />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Painel}" Margin="0,0,0,16" Visibility="{Binding DestinoCartao, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
                     <StackPanel>
                         <TextBlock Text="Conta de destino" Style="{StaticResource TituloSecao}" />
                         <Border CornerRadius="8" Padding="12,8" Margin="0,0,0,12" Background="{StaticResource CorPrimariaSuave}"
@@ -247,11 +348,11 @@
                 <ui:Button DockPanel.Dock="Left" Icon="{ui:SymbolIcon ArrowLeft24}" Appearance="Transparent" VerticalAlignment="Top"
                            Margin="-8,2,8,0" ToolTip="Voltar ao histórico" Command="{Binding VoltarAoHistoricoCommand}" />
                 <StackPanel>
-                    <TextBlock Text="Conferência do extrato" Style="{StaticResource TituloPagina}" />
+                    <TextBlock Text="{Binding TituloConferencia}" Style="{StaticResource TituloPagina}" />
                     <TextBlock Style="{StaticResource SubtituloPagina}">
                         <Run Text="{Binding Importacao.NomeArquivo, Mode=OneWay}" FontWeight="SemiBold" />
                         <Run Text="·" />
-                        <Run Text="{Binding Importacao.Conta.Nome, Mode=OneWay}" />
+                        <Run Text="{Binding Importacao.Destino, Mode=OneWay}" />
                         <Run Text="·" />
                         <Run Text="{Binding Importacao.PeriodoInicio, StringFormat=dd/MM/yyyy, Mode=OneWay}" />
                         <Run Text="a" />
@@ -260,8 +361,43 @@
                 </StackPanel>
             </DockPanel>
 
+            <!-- Resumo da fatura e conferência do total -->
+            <UniformGrid DockPanel.Dock="Top" Columns="4" Margin="-6,0,-6,14" Visibility="{Binding EhFatura, Converter={StaticResource VisivelSe}}">
+                <Border Style="{StaticResource Painel}" Margin="6,0" Padding="16,12">
+                    <StackPanel>
+                        <TextBlock Text="Compras e encargos" Style="{StaticResource Rotulo}" />
+                        <TextBlock Text="{Binding Importacao.TotalDebitos, StringFormat=C}" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource CorDespesa}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Painel}" Margin="6,0" Padding="16,12">
+                    <StackPanel>
+                        <TextBlock Text="Estornos e créditos" Style="{StaticResource Rotulo}" />
+                        <TextBlock Text="{Binding Importacao.TotalCreditos, StringFormat=C}" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource CorReceita}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Painel}" Margin="6,0" Padding="16,12">
+                    <StackPanel>
+                        <TextBlock Text="Total da fatura (documento)" Style="{StaticResource Rotulo}" />
+                        <TextBlock Text="{Binding Importacao.TotalFatura, StringFormat=C, TargetNullValue=—}" FontSize="18" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Painel}" Margin="6,0" Padding="16,12">
+                    <StackPanel>
+                        <TextBlock Text="Fatura no sistema" Style="{StaticResource Rotulo}"
+                                   ToolTip="Compras menos estornos lançados neste cartão no mês da fatura." />
+                        <TextBlock Text="{Binding ConferenciaSaldo.SaldoSistema, StringFormat=C}" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock FontSize="12" Visibility="{Binding ConferenciaSaldo.Confere, Converter={StaticResource VisivelSe}, FallbackValue=Collapsed}"
+                                   Foreground="{StaticResource CorReceita}" Text="✓ Confere com a fatura" />
+                        <TextBlock FontSize="12" Foreground="{StaticResource CorAviso}"
+                                   Visibility="{Binding ConferenciaSaldo.Confere, Converter={StaticResource VisivelSe}, ConverterParameter=inverter, FallbackValue=Collapsed}">
+                            <Run Text="Diferença:" /> <Run Text="{Binding ConferenciaSaldo.Diferenca, StringFormat=C, Mode=OneWay, TargetNullValue=—}" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
             <!-- Resumo e conferência de saldo -->
-            <UniformGrid DockPanel.Dock="Top" Columns="5" Margin="-6,0,-6,14">
+            <UniformGrid DockPanel.Dock="Top" Columns="5" Margin="-6,0,-6,14" Visibility="{Binding EhFatura, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
                 <Border Style="{StaticResource Painel}" Margin="6,0" Padding="16,12">
                     <StackPanel>
                         <TextBlock Text="Saldo anterior (extrato)" Style="{StaticResource Rotulo}" />
@@ -348,7 +484,8 @@
                                 <DataTemplate>
                                     <!-- Sempre selecionável: um item aprovado pode voltar para pendente ou ser ignorado (a aprovação é desfeita). -->
                                     <CheckBox IsChecked="{Binding Selecionado, UpdateSourceTrigger=PropertyChanged}"
-                                              HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0" />
+                                              HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Padding="0"
+                                              Visibility="{Binding PagamentoFatura, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -383,7 +520,8 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="Saldo" Width="104" MinWidth="104">
+                        <DataGridTemplateColumn Header="Saldo" Width="104" MinWidth="104"
+                                                Visibility="{Binding Dados.EhFatura, Source={StaticResource Proxy}, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding SaldoApos, StringFormat=C}" Style="{StaticResource CelulaDireita}"
