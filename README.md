@@ -14,9 +14,13 @@ dotnet run --project src/ControleFinanceiro.App
 
 ### Instalador
 
+Dê dois cliques em `instalador\gerar-instalador.cmd` (a janela fica aberta no fim, com o resultado), ou no terminal:
+
 ```powershell
-.\instalador\gerar-instalador.ps1
+powershell -ExecutionPolicy Bypass -File .\instalador\gerar-instalador.ps1
 ```
+
+O `-ExecutionPolicy Bypass` vale só para essa execução; sem ele, um Windows com a política `AllSigned` ou `Restricted` recusa o script e a janela fecha na hora.
 
 Roda os testes, publica o aplicativo como um executável único (com o .NET embutido, não precisa instalar nada no computador) e gera `instalador\saida\ControleFinanceiro-Setup-<versão>.exe` com o [Inno Setup 6](https://jrsoftware.org/isdl.php). Sem o Inno Setup, o aplicativo fica pronto em `publicar\instalador\`.
 
