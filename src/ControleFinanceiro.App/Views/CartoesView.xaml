@@ -156,6 +156,11 @@
                                             <Run Text="Fecha dia" /> <Run Text="{Binding Cartao.DiaFechamento, Mode=OneWay}" />
                                             <Run Text="· vence dia" /> <Run Text="{Binding Cartao.DiaVencimento, Mode=OneWay}" />
                                         </TextBlock>
+                                        <TextBlock Foreground="White" Opacity="0.85" FontSize="12" Margin="0,2,0,0"
+                                                   ToolTip="Parte do limite que é dinheiro seu guardado como garantia (aumentos menos resgates de limite)"
+                                                   Visibility="{Binding TemLimiteGarantido, Converter={StaticResource VisivelSe}}">
+                                            <Run Text="🔒 Limite garantido" /> <Run Text="{Binding LimiteGarantido, StringFormat=C, Mode=OneWay}" />
+                                        </TextBlock>
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
@@ -201,6 +206,12 @@
                                 <StackPanel>
                                     <TextBlock Text="Total" Style="{StaticResource Rotulo}" />
                                     <TextBlock Text="{Binding FaturaSelecionada.Total, StringFormat=C}" FontSize="22" FontWeight="SemiBold" />
+                                    <!-- Estornos e pagamentos antecipados já abatidos -->
+                                    <TextBlock Style="{StaticResource Rotulo}" Margin="0,2,0,0"
+                                               Visibility="{Binding FaturaSelecionada.TemCreditos, Converter={StaticResource VisivelSe}, FallbackValue=Collapsed}">
+                                        <Run Text="Compras" /> <Run Text="{Binding FaturaSelecionada.Compras, StringFormat=C, Mode=OneWay}" />
+                                        <Run Text="− créditos" /> <Run Text="{Binding FaturaSelecionada.Creditos, StringFormat=C, Mode=OneWay}" Foreground="{StaticResource CorReceita}" />
+                                    </TextBlock>
                                 </StackPanel>
                                 <StackPanel Margin="36,0,0,0">
                                     <TextBlock Text="Vencimento" Style="{StaticResource Rotulo}" />
@@ -226,6 +237,15 @@
                                 <StackPanel Width="160">
                                     <TextBlock Text="Data do pagamento" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
                                     <DatePicker SelectedDate="{Binding DataPagamento}" SelectedDateFormat="Short" />
+                                </StackPanel>
+                                <StackPanel Margin="20,0,0,0" VerticalAlignment="Bottom">
+                                    <TextBlock Style="{StaticResource Rotulo}" Text="Valor a pagar" Margin="0,0,0,2" />
+                                    <TextBlock Text="{Binding FaturaSelecionada.Total, StringFormat=C}" FontSize="16" FontWeight="SemiBold" />
+                                    <TextBlock Style="{StaticResource Rotulo}" FontSize="11"
+                                               Visibility="{Binding FaturaSelecionada.TemCreditos, Converter={StaticResource VisivelSe}, FallbackValue=Collapsed}">
+                                        <Run Text="já descontados" /> <Run Text="{Binding FaturaSelecionada.Creditos, StringFormat=C, Mode=OneWay}" />
+                                        <Run Text="de créditos" />
+                                    </TextBlock>
                                 </StackPanel>
                             </StackPanel>
                         </DockPanel>

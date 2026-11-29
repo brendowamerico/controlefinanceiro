@@ -152,6 +152,7 @@ public sealed class CartaoService(IDbContextFactory<AppDbContext> fabrica) : ICa
         var cartoes = await db.Cartoes.AsNoTracking().Include(c => c.ContaPagamento)
             .OrderByDescending(c => c.Ativo).ThenBy(c => c.Nome).ToListAsync();
         var faturas = await CalcularFaturasAsync(db);
+        var garantias = await TransferenciaService.LimiteGarantidoAsync(db, null);
         var hoje = DateOnly.FromDateTime(DateTime.Today);
 
         return cartoes.Select(c =>
@@ -160,7 +161,7 @@ public sealed class CartaoService(IDbContextFactory<AppDbContext> fabrica) : ICa
             var mesAtual = c.CalcularMesFatura(hoje);
             var atual = doCartao.FirstOrDefault(f => f.Mes == mesAtual)?.Total ?? 0m;
             var utilizado = doCartao.Where(f => !f.Paga).Sum(f => f.Total);
-            return new CartaoResumo(c, atual, mesAtual, Math.Max(0, utilizado));
+            return new CartaoResumo(c, atual, mesAtual, Math.Max(0, utilizado), Math.Max(0, garantias.GetValueOrDefault(c.Id)));
         }).ToList();
     }
 
@@ -171,11 +172,11 @@ public sealed class CartaoService(IDbContextFactory<AppDbContext> fabrica) : ICa
         var faturas = (await CalcularFaturasAsync(db, cartaoId)).ToDictionary(f => f.Mes);
 
         var mesAtual = cartao.CalcularMesFatura(DateOnly.FromDateTime(DateTime.Today));
-        faturas.TryAdd(mesAtual, new FaturaCalculada(cartaoId, mesAtual, 0, false));
+        faturas.TryAdd(mesAtual, new FaturaCalculada(cartaoId, mesAtual, 0, false, 0, 0));
 
         return faturas.Values
             .OrderByDescending(f => f.Mes)
-            .Select(f => new FaturaResumo(f.Mes, cartao.CalcularVencimento(f.Mes), f.Total, f.Paga))
+            .Select(f => new FaturaResumo(f.Mes, cartao.CalcularVencimento(f.Mes), f.Total, f.Paga, f.Compras, f.Creditos))
             .ToList();
     }
 
@@ -252,7 +253,8 @@ public sealed class CartaoService(IDbContextFactory<AppDbContext> fabrica) : ICa
         await db.Cartoes.Where(c => c.Id == id).ExecuteDeleteAsync();
     }
 
-    private sealed record FaturaCalculada(int CartaoId, DateOnly Mes, decimal Total, bool Paga);
+    /// <summary>Total = compras − créditos (estornos e pagamentos antecipados lançados na fatura).</summary>
+    private sealed record FaturaCalculada(int CartaoId, DateOnly Mes, decimal Total, bool Paga, decimal Compras, decimal Creditos);
 
     private static async Task<List<FaturaCalculada>> CalcularFaturasAsync(AppDbContext db, int? cartaoId = null)
     {
@@ -274,7 +276,9 @@ public sealed class CartaoService(IDbContextFactory<AppDbContext> fabrica) : ICa
                 g.Key.CartaoId,
                 g.Key.Mes,
                 g.Sum(c => c.Tipo == TipoTransacao.Despesa ? c.Valor : -c.Valor),
-                pagamentos.Contains((g.Key.CartaoId, (DateOnly?)g.Key.Mes))))
+                pagamentos.Contains((g.Key.CartaoId, (DateOnly?)g.Key.Mes)),
+                g.Where(c => c.Tipo == TipoTransacao.Despesa).Sum(c => c.Valor),
+                g.Where(c => c.Tipo == TipoTransacao.Receita).Sum(c => c.Valor)))
             .ToList();
     }
 }

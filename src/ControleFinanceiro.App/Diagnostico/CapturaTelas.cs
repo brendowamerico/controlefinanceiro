@@ -175,6 +175,15 @@ internal static class CapturaTelas
                 await transacoesDivisao.SalvarTransferenciaCommand.ExecuteAsync(null);
                 await Capturar("53-transferencia-na-lista");
 
+                // Pagamento antecipado na fatura em aberto: aparece como crédito abatido na tela de Cartões.
+                transacoesDivisao.NovaTransferenciaCommand.Execute(null);
+                if (transacoesDivisao.EditorTransferencia is { } antecipado)
+                {
+                    antecipado.EhParaCartao = true;
+                    antecipado.Valor = 10m;
+                    await transacoesDivisao.SalvarTransferenciaCommand.ExecuteAsync(null);
+                }
+
                 if (cartaoId is { } idCartao)
                 {
                     servicos.GetRequiredService<CartoesViewModel>().AbrirAoCarregar(idCartao, null);

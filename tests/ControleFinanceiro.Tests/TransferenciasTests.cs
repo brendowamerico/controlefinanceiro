@@ -157,7 +157,8 @@ public sealed class TransferenciasTests : IAsyncLifetime
         await S<ITransferenciaService>().SalvarAsync(transferencia);
 
         Assert.Equal(880m, await SaldoAsync(conta.Id));
-        Assert.Equal(180m, (await S<ICartaoService>().ListarFaturasAsync(cartao.Id)).Single(f => f.MesReferencia == mes).Total);
+        var fatura = (await S<ICartaoService>().ListarFaturasAsync(cartao.Id)).Single(f => f.MesReferencia == mes);
+        Assert.Equal((180m, 300m, 120m, true), (fatura.Total, fatura.Compras, fatura.Creditos, fatura.TemCreditos));
         var resumo = (await S<ICartaoService>().ListarComResumoAsync()).Single(c => c.Cartao.Id == cartao.Id);
         Assert.Equal(180m, resumo.LimiteUtilizado);
         Assert.Equal(500m, await LimiteAsync(cartao.Id)); // o limite total não muda
@@ -188,6 +189,8 @@ public sealed class TransferenciasTests : IAsyncLifetime
         // O dinheiro em garantia continua sendo patrimônio.
         Assert.Equal(patrimonioAntes, (await S<IRelatorioService>().EvolucaoPatrimonioAsync(mesAtual, 1)).Single().Patrimonio);
         Assert.Equal(200m, (await servico.LimiteGarantidoAsync())[cartao.Id]);
+        var resumo = (await S<ICartaoService>().ListarComResumoAsync()).Single(c => c.Cartao.Id == cartao.Id);
+        Assert.Equal((200m, true), (resumo.LimiteGarantido, resumo.TemLimiteGarantido));
 
         // Alterar o valor desfaz o efeito anterior antes de aplicar o novo.
         aumento = (await servico.ObterAsync(aumento.Id))!;

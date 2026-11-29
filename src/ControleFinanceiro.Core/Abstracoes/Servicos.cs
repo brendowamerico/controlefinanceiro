@@ -6,15 +6,22 @@ namespace ControleFinanceiro.Core.Abstracoes;
 
 public sealed record ContaResumo(Conta Conta, decimal Saldo, decimal SaldoPrevisto);
 
-public sealed record FaturaResumo(DateOnly MesReferencia, DateOnly Vencimento, decimal Total, bool Paga)
+/// <summary>
+/// Fatura do cartão. <see cref="Total"/> é o valor a pagar: <see cref="Compras"/> menos <see cref="Creditos"/>
+/// (estornos e pagamentos antecipados já lançados na fatura).
+/// </summary>
+public sealed record FaturaResumo(DateOnly MesReferencia, DateOnly Vencimento, decimal Total, bool Paga, decimal Compras = 0, decimal Creditos = 0)
 {
     public string Descricao => MesReferencia.ToString("MMMM 'de' yyyy");
+    public bool TemCreditos => Creditos > 0;
 }
 
-public sealed record CartaoResumo(CartaoCredito Cartao, decimal FaturaAtual, DateOnly MesFaturaAtual, decimal LimiteUtilizado)
+/// <param name="LimiteGarantido">Parte do limite que é dinheiro guardado como garantia (aumentos menos resgates de limite).</param>
+public sealed record CartaoResumo(CartaoCredito Cartao, decimal FaturaAtual, DateOnly MesFaturaAtual, decimal LimiteUtilizado, decimal LimiteGarantido = 0)
 {
     public decimal LimiteDisponivel => Cartao.Limite - LimiteUtilizado;
     public double PercentualUtilizado => Cartao.Limite <= 0 ? 0 : (double)Math.Min(1m, LimiteUtilizado / Cartao.Limite);
+    public bool TemLimiteGarantido => LimiteGarantido > 0;
 }
 
 public sealed record FiltroTransacoes(

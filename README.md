@@ -57,6 +57,7 @@ Botão **Transferir** em Transações (ou **Transferir para o cartão** em Cart�
 - **Para o cartão → Abater a fatura:** pagamento antecipado. O valor sai da conta e entra como crédito na fatura escolhida: diminui o valor a pagar e libera limite. O limite total não muda.
 - **Para o cartão → Aumentar o limite:** limite garantido (como no PagBank). O valor sai da conta e fica como garantia; o limite total do cartão sobe no mesmo valor. O dinheiro em garantia continua contando no patrimônio.
 - **Do cartão (resgate):** a garantia volta para a conta e o limite total desce.
+- Em **Cartões**, o cartão mostra quanto do limite é garantia ("🔒 Limite garantido"), e a fatura mostra "Compras − créditos" quando há estornos ou pagamentos antecipados abatidos (também no valor a pagar, ao pagar a fatura).
 - Editar ou excluir a saída ou a entrada altera a transferência inteira (o limite do cartão volta ao que era ao excluir). Na importação do extrato, a transferência já lançada é conciliada em vez de duplicada.
 
 ### Lançamentos recorrentes
