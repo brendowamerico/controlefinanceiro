@@ -152,6 +152,62 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.ToTable("Contas");
                 });
 
+            modelBuilder.Entity("ControleFinanceiro.Core.Entities.Divida", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ContaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Data")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Parcelas")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ParcelasPagasAntes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Pessoa")
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("PrimeiroVencimento")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("RegistrarMovimentoInicial")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Sentido")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("ValorEmprestado")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ValorParcela")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContaId");
+
+                    b.ToTable("Dividas");
+                });
+
             modelBuilder.Entity("ControleFinanceiro.Core.Entities.Importacao", b =>
                 {
                     b.Property<int>("Id")
@@ -570,6 +626,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("DividaId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Documento")
                         .HasMaxLength(60)
                         .HasColumnType("TEXT");
@@ -632,6 +691,8 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.HasIndex("CategoriaId");
 
                     b.HasIndex("Data");
+
+                    b.HasIndex("DividaId");
 
                     b.HasIndex("ItemImportacaoOrigemId");
 
@@ -712,6 +773,17 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("ContaPagamento");
+                });
+
+            modelBuilder.Entity("ControleFinanceiro.Core.Entities.Divida", b =>
+                {
+                    b.HasOne("ControleFinanceiro.Core.Entities.Conta", "Conta")
+                        .WithMany()
+                        .HasForeignKey("ContaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Conta");
                 });
 
             modelBuilder.Entity("ControleFinanceiro.Core.Entities.Importacao", b =>
@@ -859,6 +931,11 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                         .WithMany("Transacoes")
                         .HasForeignKey("ContaId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ControleFinanceiro.Core.Entities.Divida", null)
+                        .WithMany()
+                        .HasForeignKey("DividaId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("ControleFinanceiro.Core.Entities.Recorrencia", null)
                         .WithMany()

@@ -2,7 +2,7 @@
 
 Aplicativo desktop (Windows) para controle financeiro pessoal — simples, prático e moderno.
 
-**Funcionalidades:** Dashboard (contas a vencer, previsão de saldo, alertas) · Contas · Transações (etiquetas, divisão em categorias, exportação) · Transferências (entre contas e para o cartão) · Lançamentos recorrentes · Orçamentos · Metas · Cartões de Crédito (faturas, parcelamento, pagamento) · Gráficos (previsão, patrimônio líquido, etiquetas, exportação) · Lembretes (notificações do Windows) · Categorias · Regras automáticas · Importação de extratos e faturas de cartão (PDF e OFX) com conferência e aprovação · Backup.
+**Funcionalidades:** Dashboard (contas a vencer, previsão de saldo, alertas) · Contas · Transações (etiquetas, divisão em categorias, exportação) · Transferências (entre contas e para o cartão) · Empréstimos e dívidas · Lançamentos recorrentes · Orçamentos · Metas · Cartões de Crédito (faturas, parcelamento, pagamento) · Gráficos (previsão, patrimônio líquido, etiquetas, exportação) · Lembretes (notificações do Windows) · Categorias · Regras automáticas · Importação de extratos e faturas de cartão (PDF e OFX) com conferência e aprovação · Backup.
 
 ## Como executar
 
@@ -91,6 +91,18 @@ Na tela **Orçamentos** você define um limite mensal para uma categoria de desp
 - **Etiquetas:** texto livre por transação ("viagem 2026, reforma") para somar gastos de várias categorias; a busca de Transações encontra pela etiqueta e Gráficos mostra o total por etiqueta.
 - **Dividir em categorias** (editor da transação): reparte o valor entre várias categorias. A primeira parte fica com o que sobrar, então a soma sempre bate com o banco; as partes acompanham data, conta e situação da principal. Excluir uma parte devolve o valor à principal; "Juntar" desfaz a divisão.
 - **Exportação CSV** (Transações e Gráficos): planilha que o Excel em português abre direto (";", vírgula decimal, UTF-8).
+
+### Empréstimos e dívidas
+
+Na tela **Empréstimos**: o que você deve (empréstimo, financiamento, dívida) e o que te devem (dinheiro que você emprestou).
+
+- Informe o valor emprestado, as parcelas, o valor da parcela e o 1º vencimento. O editor mostra o total, os juros e a taxa mensal aproximada.
+- As parcelas viram transações **pendentes** na conta: aparecem em contas a vencer, lembretes, previsão de saldo e são conciliadas com o extrato.
+- Em cada parcela, a devolução do valor emprestado é movimentação interna e os **juros** ficam numa parte separada: despesa ("Juros de Empréstimos") quando você deve, receita ("Juros Recebidos") quando te devem.
+- Opcionalmente lança a entrada (ou saída) do dinheiro emprestado na conta, e aceita parcelas já pagas antes do cadastro.
+- **Pagar / Receber parcela** marca a próxima como paga hoje; parcela de quem te deve que vence ou atrasa vira lembrete de cobrança.
+- O que falta devolver conta como dívida no patrimônio; o que falta receber, como patrimônio.
+- Editar refaz só as parcelas pendentes; excluir remove as pendentes e mantém as pagas no histórico.
 
 ### Lembretes
 

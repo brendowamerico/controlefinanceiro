@@ -28,6 +28,7 @@ public sealed class LembreteService(
         var lista = new List<Lembrete>();
 
         await ContasAVencerAsync(opcoes, hoje, lista);
+        await CobrancasAsync(hoje, lista);
         if (opcoes.FaturaFechando) await FaturasFechandoAsync(hoje, lista);
         if (opcoes.Orcamentos) await OrcamentosAsync(hoje, lista);
         if (opcoes.ImportarExtrato && hoje.Day >= opcoes.DiaParaImportar) await ImportacoesAsync(hoje, lista);
@@ -59,6 +60,38 @@ public sealed class LembreteService(
             var tipo = dias < 0 ? TipoLembrete.ContaAtrasada : conta.EhFatura ? TipoLembrete.FaturaVencendo : TipoLembrete.ContaAVencer;
             var titulo = dias < 0 ? $"Conta atrasada: {conta.Descricao}" : conta.EhFatura ? conta.Descricao : $"Conta a pagar: {conta.Descricao}";
             lista.Add(new Lembrete(tipo, $"{id}:{etapa}", titulo, $"{valor} — {momento}.", Urgente: dias <= 0));
+        }
+    }
+
+    /// <summary>Parcelas de empréstimos feitos (me devem) que venceram e não foram recebidas: no dia e, atrasadas, uma vez por dia.</summary>
+    private async Task CobrancasAsync(DateOnly hoje, List<Lembrete> lista)
+    {
+        await using var db = await fabrica.CreateDbContextAsync();
+        var vencidas = await db.Transacoes.AsNoTracking()
+            .Where(t => t.DividaId != null && t.Parcela != null && t.TransacaoPrincipalId == null && t.Tipo == TipoTransacao.Receita &&
+                        t.Situacao == SituacaoTransacao.Pendente && t.Data <= hoje)
+            .Select(t => new { t.Id, t.DividaId, t.Data, t.Valor, t.Parcela, t.TotalParcelas })
+            .ToListAsync();
+        if (vencidas.Count == 0) return;
+
+        var ids = vencidas.Select(v => v.Id).ToList();
+        var juros = (await db.Transacoes.AsNoTracking()
+                .Where(t => t.TransacaoPrincipalId != null && ids.Contains(t.TransacaoPrincipalId.Value))
+                .Select(t => new { Id = t.TransacaoPrincipalId!.Value, t.Valor })
+                .ToListAsync())
+            .GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.Sum(t => t.Valor));
+        var dividas = await db.Dividas.AsNoTracking().ToDictionaryAsync(d => d.Id);
+
+        foreach (var parcela in vencidas.Where(v => dividas.ContainsKey(v.DividaId!.Value)))
+        {
+            var divida = dividas[parcela.DividaId!.Value];
+            var dias = hoje.DayNumber - parcela.Data.DayNumber;
+            var valor = (parcela.Valor + juros.GetValueOrDefault(parcela.Id)).ToString("C", PtBr);
+            lista.Add(new Lembrete(TipoLembrete.Cobranca,
+                $"cobranca:{parcela.Id}:{(dias == 0 ? "hoje" : $"atrasada:{hoje:yyyyMMdd}")}",
+                $"Receber de {divida.Pessoa ?? divida.Descricao}",
+                $"Parcela {parcela.Parcela}/{parcela.TotalParcelas} de {valor} — {(dias == 0 ? "vence hoje" : $"venceu há {dias} dia(s)")}.",
+                Urgente: dias > 0));
         }
     }
 

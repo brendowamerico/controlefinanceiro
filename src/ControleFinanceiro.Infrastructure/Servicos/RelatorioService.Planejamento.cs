@@ -96,11 +96,18 @@ public sealed partial class RelatorioService
         var limite = hoje.AddDays(dias);
         await using var db = await fabrica.CreateDbContextAsync();
 
-        var lista = (await db.Transacoes.AsNoTracking()
-                .Include(t => t.Conta)
-                .Where(t => t.ContaId != null && t.Conta!.Ativa && t.Situacao == SituacaoTransacao.Pendente && t.Data <= limite)
-                .ToListAsync())
-            .Select(t => new ContaAVencer(t.Descricao, t.Data, t.ValorComSinal, t.Conta!.Nome, TransacaoId: t.Id))
+        var pendentes = await db.Transacoes.AsNoTracking()
+            .Include(t => t.Conta)
+            .Where(t => t.ContaId != null && t.Conta!.Ativa && t.Situacao == SituacaoTransacao.Pendente && t.Data <= limite)
+            .ToListAsync();
+
+        // Transação dividida (ex.: parcela de empréstimo com os juros à parte) é uma conta só, com o valor total.
+        var partes = pendentes.Where(t => t.TransacaoPrincipalId is not null)
+            .GroupBy(t => t.TransacaoPrincipalId!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(t => t.ValorComSinal));
+        var lista = pendentes
+            .Where(t => t.TransacaoPrincipalId is null)
+            .Select(t => new ContaAVencer(t.Descricao, t.Data, t.ValorComSinal + partes.GetValueOrDefault(t.Id), t.Conta!.Nome, TransacaoId: t.Id))
             .ToList();
 
         foreach (var fatura in await FaturasEmAbertoAsync(db, []))
@@ -139,6 +146,9 @@ public sealed partial class RelatorioService
             .Select(t => new { t.Data, Valor = t.Tipo == TipoTransferencia.AumentoDeLimite ? t.Valor : -t.Valor })
             .ToListAsync();
 
+        // Empréstimos: o que falta pagar do valor emprestado é dívida; o que falta receber é patrimônio.
+        var emprestimos = await DividaService.ParcelasEmAbertoAsync(db);
+
         var primeiroMes = PrimeiroDia(mesFinal).AddMonths(-(meses - 1));
         return Enumerable.Range(0, meses)
             .Select(i => Intervalo(primeiroMes.AddMonths(i)).Fim)
@@ -148,8 +158,13 @@ public sealed partial class RelatorioService
                                + garantias.Where(g => g.Data <= fim).Sum(g => g.Valor);
                 var divida = comprasCartao.Where(c => c.Data <= fim).Sum(c => -Sinal(c.Tipo, c.Valor))
                              - pagamentosFatura.Where(p => p.Data <= fim).Sum(p => p.Valor);
+
+                var emAberto = emprestimos.Where(e => e.Inicio <= fim && (e.PagaEm is null || e.PagaEm > fim)).ToList();
+                var devoEmprestimos = emAberto.Where(e => e.Sentido == SentidoDivida.EuDevo).Sum(e => e.Amortizacao);
+                var aReceber = emAberto.Where(e => e.Sentido == SentidoDivida.MeDevem).Sum(e => e.Amortizacao);
+
                 // Pago a mais no cartão (pagamento antecipado maior que a dívida) é crédito a favor: conta como patrimônio.
-                return new PatrimonioNaData(fim, emContas + Math.Max(0, -divida), Math.Max(0, divida));
+                return new PatrimonioNaData(fim, emContas + Math.Max(0, -divida) + aReceber, Math.Max(0, divida) + devoEmprestimos);
             })
             .ToList();
     }

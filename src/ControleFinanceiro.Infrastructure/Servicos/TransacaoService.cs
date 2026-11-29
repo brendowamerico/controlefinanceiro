@@ -197,6 +197,7 @@ public sealed class TransacaoService(IDbContextFactory<AppDbContext> fabrica) : 
         var (principal, existentes) = await CarregarDivisaoAsync(db, transacaoId);
         if (principal.EhPagamentoFatura) throw new RegraNegocioException("Pagamentos de fatura não podem ser divididos.");
         if (principal.EhTransferencia) throw new RegraNegocioException("Transferências não podem ser divididas em categorias.");
+        if (principal.EhDivida) throw new RegraNegocioException("Parcelas de empréstimo já separam os juros; altere pela tela Empréstimos.");
         if (partes.Count < 2) throw new RegraNegocioException("Informe pelo menos duas partes para dividir.");
         if (partes.Any(p => p.Valor <= 0)) throw new RegraNegocioException("Todas as partes precisam ter valor maior que zero.");
 

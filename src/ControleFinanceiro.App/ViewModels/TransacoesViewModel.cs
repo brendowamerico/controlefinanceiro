@@ -615,6 +615,7 @@ public partial class TransacaoEditorViewModel : ObservableObject
             RecorrenciaNumero = _original.RecorrenciaNumero,
             TransacaoPrincipalId = _original.TransacaoPrincipalId,
             ItemImportacaoOrigemId = _original.ItemImportacaoOrigemId,
+            DividaId = _original.DividaId,
             Etiquetas = Etiquetas,
         };
 

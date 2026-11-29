@@ -214,6 +214,7 @@ public partial class App : Application
         services.AddSingleton<GraficosViewModel>();
         services.AddSingleton<CategoriasViewModel>();
         services.AddSingleton<ImportacoesViewModel>();
+        services.AddSingleton<EmprestimosViewModel>();
         services.AddSingleton<LembretesViewModel>();
         services.AddSingleton<BackupViewModel>();
         services.AddSingleton<MainWindow>();

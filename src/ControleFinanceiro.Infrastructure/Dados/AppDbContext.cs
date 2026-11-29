@@ -18,9 +18,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Meta> Metas => Set<Meta>();
     public DbSet<Regra> Regras => Set<Regra>();
     public DbSet<Transferencia> Transferencias => Set<Transferencia>();
+    public DbSet<Divida> Dividas => Set<Divida>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<Divida>(e =>
+        {
+            e.Property(x => x.Descricao).HasMaxLength(150).IsRequired();
+            e.Property(x => x.Pessoa).HasMaxLength(120);
+            e.Property(x => x.Observacao).HasMaxLength(1000);
+            e.HasOne(x => x.Conta).WithMany().HasForeignKey(x => x.ContaId).OnDelete(DeleteBehavior.Restrict);
+            e.Ignore(x => x.TotalAPagar);
+            e.Ignore(x => x.Juros);
+            e.Ignore(x => x.EuDevo);
+        });
+
         model.Entity<Transferencia>(e =>
         {
             e.Property(x => x.Descricao).HasMaxLength(200);
@@ -96,6 +108,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.RecorrenciaId, x.RecorrenciaNumero });
             e.HasIndex(x => x.ItemImportacaoOrigemId);
             e.Ignore(x => x.EhTransferencia);
+            e.Ignore(x => x.EhDivida);
+            e.HasOne<Divida>().WithMany().HasForeignKey(x => x.DividaId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => x.DividaId);
             e.HasOne<Transferencia>().WithMany().HasForeignKey(x => x.TransferenciaId).OnDelete(DeleteBehavior.Cascade);
         });
 

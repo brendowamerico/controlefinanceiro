@@ -15,6 +15,7 @@ public sealed record LinhaLembrete(Lembrete Lembrete)
         TipoLembrete.FaturaVencendo or TipoLembrete.FaturaFechando => SymbolRegular.Payment24,
         TipoLembrete.Orcamento => SymbolRegular.TargetArrow24,
         TipoLembrete.ImportarExtrato => SymbolRegular.ArrowImport24,
+        TipoLembrete.Cobranca => SymbolRegular.MoneyHand24,
         _ => SymbolRegular.CalendarClock24,
     };
 }

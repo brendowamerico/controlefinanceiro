@@ -1,0 +1,236 @@
+<UserControl x:Class="ControleFinanceiro.App.Views.EmprestimosView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <DockPanel>
+        <!-- Cabeçalho -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,52,0">
+                <ui:Button Content="Me devem" Icon="{ui:SymbolIcon MoneyHand24}" Command="{Binding NovoCommand}" CommandParameter="MeDevem" Margin="0,0,8,0"
+                           ToolTip="Dinheiro que você emprestou e vai receber" />
+                <ui:Button Content="Eu devo" Icon="{ui:SymbolIcon PersonMoney24}" Appearance="Primary" Command="{Binding NovoCommand}" CommandParameter="EuDevo"
+                           ToolTip="Empréstimo, financiamento ou dívida que você paga" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Empréstimos e dívidas" Style="{StaticResource TituloPagina}" />
+                <TextBlock Style="{StaticResource SubtituloPagina}" TextWrapping="Wrap"
+                           Text="Parcelas lançadas como pendentes na conta: entram em contas a vencer, lembretes e previsão. Só os juros contam como despesa ou receita." />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Resumo -->
+        <UniformGrid DockPanel.Dock="Top" Columns="3" Margin="-6,0,-6,14">
+            <Border Style="{StaticResource Painel}" Margin="6,0" Padding="16,12">
+                <StackPanel>
+                    <TextBlock Text="Você deve (com juros)" Style="{StaticResource Rotulo}" />
+                    <TextBlock Text="{Binding TotalDevo, StringFormat=C}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource CorDespesa}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Painel}" Margin="6,0" Padding="16,12">
+                <StackPanel>
+                    <TextBlock Text="Te devem (com juros)" Style="{StaticResource Rotulo}" />
+                    <TextBlock Text="{Binding TotalAReceber, StringFormat=C}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource CorReceita}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Painel}" Margin="6,0" Padding="16,12">
+                <StackPanel>
+                    <TextBlock Text="Próximo vencimento" Style="{StaticResource Rotulo}" />
+                    <TextBlock Text="{Binding ProximoVencimento, TargetNullValue=—}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Filtro -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+            <RadioButton Style="{StaticResource Pilula}" GroupName="FiltroDividas" Content="Em aberto"
+                         IsChecked="{Binding Filtro, Converter={StaticResource IgualAoParametro}, ConverterParameter='Em aberto'}" />
+            <RadioButton Style="{StaticResource Pilula}" GroupName="FiltroDividas" Content="Quitados"
+                         IsChecked="{Binding Filtro, Converter={StaticResource IgualAoParametro}, ConverterParameter=Quitados}" />
+            <RadioButton Style="{StaticResource Pilula}" GroupName="FiltroDividas" Content="Todos"
+                         IsChecked="{Binding Filtro, Converter={StaticResource IgualAoParametro}, ConverterParameter=Todos}" />
+        </StackPanel>
+
+        <!-- Editor -->
+        <Border DockPanel.Dock="Right" Style="{StaticResource PainelEditor}" Visibility="{Binding Editor, Converter={StaticResource VisivelSe}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Editor.Titulo}" Style="{StaticResource TituloSecao}" />
+
+                <DockPanel DockPanel.Dock="Bottom" Style="{StaticResource RodapeEditor}">
+                    <ui:Button DockPanel.Dock="Left" Content="Excluir" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding ExcluirCommand}"
+                               Visibility="{Binding Editor.Novo, Converter={StaticResource VisivelSe}, ConverterParameter=inverter, FallbackValue=Collapsed}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <ui:Button Content="Cancelar" Command="{Binding CancelarCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Salvar" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SalvarCommand}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Conferência: total, juros e taxa -->
+                <Border DockPanel.Dock="Bottom" CornerRadius="8" Padding="12,10" Margin="0,10,0,0" Background="{StaticResource CorPrimariaSuave}">
+                    <DockPanel>
+                        <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Info24" Foreground="{StaticResource CorPrimaria}" Margin="0,0,10,0" VerticalAlignment="Top" />
+                        <TextBlock Text="{Binding Editor.Resumo}" TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+
+                <ScrollViewer Style="{StaticResource RolagemEditor}">
+                    <StackPanel DataContext="{Binding Editor}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource Pilula}" Content="Eu devo" GroupName="SentidoDivida" IsChecked="{Binding EuDevo}" />
+                            <RadioButton Style="{StaticResource Pilula}" Content="Me devem" GroupName="SentidoDivida" IsChecked="{Binding EhMeDevem}" />
+                        </StackPanel>
+
+                        <TextBlock Text="Descrição" Style="{StaticResource RotuloCampo}" />
+                        <ui:TextBox Text="{Binding Descricao}" PlaceholderText="Ex.: Empréstimo do banco, Moto, Empréstimo para o João" />
+
+                        <TextBlock Text="{Binding RotuloPessoa}" Style="{StaticResource RotuloCampo}" />
+                        <ui:TextBox Text="{Binding Pessoa}" />
+
+                        <TextBlock Text="Conta das parcelas" Style="{StaticResource RotuloCampo}" />
+                        <ComboBox ItemsSource="{Binding Contas}" SelectedItem="{Binding Conta}" DisplayMemberPath="Nome" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Valor emprestado (R$)" Style="{StaticResource RotuloCampo}" />
+                                <ui:TextBox Text="{Binding ValorEmprestado, StringFormat=N2}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Data do empréstimo" Style="{StaticResource RotuloCampo}" />
+                                <DatePicker SelectedDate="{Binding Data}" SelectedDateFormat="Short" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Parcelas" Style="{StaticResource RotuloCampo}" />
+                                <ui:NumberBox Value="{Binding Parcelas}" Minimum="1" Maximum="480" MaxDecimalPlaces="0" SmallChange="1" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Valor da parcela (R$)" Style="{StaticResource RotuloCampo}" />
+                                <ui:TextBox Text="{Binding ValorParcela, StringFormat=N2}" ToolTip="Com juros, informe o valor que é cobrado por parcela" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="1º vencimento" Style="{StaticResource RotuloCampo}" />
+                                <DatePicker SelectedDate="{Binding PrimeiroVencimento}" SelectedDateFormat="Short" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Já pagas antes" Style="{StaticResource RotuloCampo}" ToolTip="Parcelas pagas antes de cadastrar aqui: não são lançadas" />
+                                <ui:NumberBox Value="{Binding ParcelasPagasAntes}" Minimum="0" Maximum="479" MaxDecimalPlaces="0" SmallChange="1" />
+                            </StackPanel>
+                        </Grid>
+
+                        <CheckBox IsChecked="{Binding RegistrarMovimentoInicial}" Margin="0,12,0,0">
+                            <TextBlock Text="{Binding TextoMovimentoInicial}" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="28,2,0,0"
+                                   Text="Desmarque se o dinheiro já está nos seus lançamentos (ex.: veio num extrato importado)." />
+
+                        <TextBlock Text="Observação" Style="{StaticResource RotuloCampo}" />
+                        <ui:TextBox Text="{Binding Observacao}" TextWrapping="Wrap" MinHeight="48" VerticalContentAlignment="Top" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- Lista -->
+        <Grid>
+            <Border Style="{StaticResource Painel}" VerticalAlignment="Top"
+                    Visibility="{Binding Vazia, Converter={StaticResource VisivelSe}}">
+                <StackPanel HorizontalAlignment="Center" Margin="0,30">
+                    <ui:SymbolIcon Symbol="Handshake24" FontSize="34" Foreground="{StaticResource CorPrimaria}" HorizontalAlignment="Center" />
+                    <TextBlock Text="Nenhum empréstimo aqui" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,4" />
+                    <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="480"
+                               Text="Cadastre um empréstimo, financiamento ou dívida (Eu devo) ou um dinheiro que você emprestou (Me devem)." />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Lista}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Painel}" Margin="0,0,0,10" Padding="18,14">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ui:Button Content="{Binding TextoBotao}" Icon="{ui:SymbolIcon Checkmark24}" Margin="0,0,6,0"
+                                                   Command="{Binding DataContext.PagarProximaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}"
+                                                   Visibility="{Binding Situacao.Quitada, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+                                        <ui:Button Icon="{ui:SymbolIcon Edit24}" Appearance="Transparent" Padding="6" ToolTip="Editar"
+                                                   Command="{Binding DataContext.EditarCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                        <ui:Button Icon="{ui:SymbolIcon Delete24}" Appearance="Transparent" Padding="6" ToolTip="Excluir"
+                                                   Command="{Binding DataContext.ExcluirCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   CommandParameter="{Binding}" />
+                                    </StackPanel>
+
+                                    <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="20" Margin="0,0,14,0" VerticalAlignment="Top">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{StaticResource CorDespesaSuave}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding EuDevo}" Value="False">
+                                                        <Setter Property="Background" Value="{StaticResource CorReceitaSuave}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <Grid>
+                                            <ui:SymbolIcon Symbol="PersonMoney24" Foreground="{StaticResource CorDespesa}" FontSize="20"
+                                                           Visibility="{Binding EuDevo, Converter={StaticResource VisivelSe}}" />
+                                            <ui:SymbolIcon Symbol="MoneyHand24" Foreground="{StaticResource CorReceita}" FontSize="20"
+                                                           Visibility="{Binding EuDevo, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+                                        </Grid>
+                                    </Border>
+
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Etiqueta}" Background="{StaticResource CorReceitaSuave}" Margin="8,0,0,0"
+                                                    Visibility="{Binding Situacao.Quitada, Converter={StaticResource VisivelSe}}">
+                                                <TextBlock Text="Quitado" FontSize="12" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Titulo}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                        <ProgressBar Value="{Binding Situacao.Progresso, Mode=OneWay}" Maximum="1" Height="6" Margin="0,8,0,6" Width="420" HorizontalAlignment="Left" />
+                                        <TextBlock Text="{Binding Andamento}" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Proxima}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                                   Visibility="{Binding Proxima, Converter={StaticResource VisivelSe}}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ProximaAtrasada}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource CorDespesa}" />
+                                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Taxa}" Style="{StaticResource Rotulo}" Margin="0,2,0,0"
+                                                   Visibility="{Binding Taxa, Converter={StaticResource VisivelSe}}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</UserControl>

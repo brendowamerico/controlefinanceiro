@@ -97,3 +97,13 @@ public enum TipoTransferencia
     /// <summary>A garantia volta do cartão para a conta: o limite total desce.</summary>
     [Description("Resgate de limite do cartão")] ResgateDeLimite = 3,
 }
+
+/// <summary>De que lado está a dívida.</summary>
+public enum SentidoDivida
+{
+    /// <summary>Empréstimo ou dívida que o usuário paga (banco, financiamento, alguém que emprestou).</summary>
+    [Description("Eu devo")] EuDevo = 0,
+
+    /// <summary>Dinheiro que o usuário emprestou e vai receber.</summary>
+    [Description("Me devem")] MeDevem = 1,
+}

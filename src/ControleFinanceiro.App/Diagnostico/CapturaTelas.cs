@@ -110,6 +110,43 @@ internal static class CapturaTelas
         await Capturar("16-backup");
         main.NavegarPara<LembretesViewModel>();
         await Capturar("16b-lembretes");
+
+        // Empréstimos (dados fictícios, só na cópia): um que eu devo, com juros, e um que me devem, com parcela atrasada.
+        var emprestimos = servicos.GetRequiredService<EmprestimosViewModel>();
+        main.NavegarPara<EmprestimosViewModel>();
+        await Task.Delay(800);
+        emprestimos.NovoCommand.Execute("EuDevo");
+        if (emprestimos.Editor is { } devo)
+        {
+            devo.Descricao = "Empréstimo do banco";
+            devo.Pessoa = "Banco Exemplo";
+            devo.ValorEmprestado = 1000m;
+            devo.Parcelas = 10;
+            devo.ValorParcela = 120m;
+            devo.Data = DateTime.Today.AddMonths(-2);
+            devo.PrimeiroVencimento = DateTime.Today.AddMonths(-1);
+            devo.RegistrarMovimentoInicial = false;
+            await Capturar("17a-editor-emprestimo");
+            await emprestimos.SalvarCommand.ExecuteAsync(null);
+        }
+
+        emprestimos.NovoCommand.Execute("MeDevem");
+        if (emprestimos.Editor is { } medevem)
+        {
+            medevem.Descricao = "Empréstimo para amigo";
+            medevem.Pessoa = "Amigo Exemplo";
+            medevem.ValorEmprestado = 300m;
+            medevem.Parcelas = 3;
+            medevem.Data = DateTime.Today.AddDays(-40);
+            medevem.PrimeiroVencimento = DateTime.Today.AddDays(-10);
+            medevem.RegistrarMovimentoInicial = false;
+            await emprestimos.SalvarCommand.ExecuteAsync(null);
+        }
+
+        await Capturar("17b-emprestimos");
+        main.NavegarPara<LembretesViewModel>();
+        await Capturar("17c-lembretes-cobranca");
+
         main.NavegarPara<RecorrenciasViewModel>();
         await Capturar("17-recorrentes");
 

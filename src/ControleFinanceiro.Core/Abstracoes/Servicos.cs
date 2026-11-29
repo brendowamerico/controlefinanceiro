@@ -111,7 +111,39 @@ public interface ITransacaoService
     Task JuntarAsync(int transacaoId);
 }
 
-public enum TipoLembrete { ContaAVencer, ContaAtrasada, FaturaVencendo, FaturaFechando, Orcamento, ImportarExtrato }
+/// <summary>Andamento de um empréstimo/dívida, calculado pelas parcelas lançadas.</summary>
+/// <param name="ParcelasPagas">Pagas (ou recebidas) no aplicativo mais as pagas antes do cadastro.</param>
+/// <param name="ValorPago">Total já pago (ou recebido), com juros.</param>
+/// <param name="SaldoRestante">Total que ainda falta pagar (ou receber), com juros.</param>
+/// <param name="Proxima">Próxima parcela pendente, se houver.</param>
+public sealed record SituacaoDivida(Divida Divida, int ParcelasPagas, decimal ValorPago, decimal SaldoRestante, Transacao? Proxima)
+{
+    public double Progresso => Divida.Parcelas == 0 ? 1 : (double)ParcelasPagas / Divida.Parcelas;
+    public bool Quitada => Proxima is null;
+    public double? TaxaMensal => Util.CalculoEmprestimo.TaxaMensal(Divida.ValorEmprestado, Divida.ValorParcela, Divida.Parcelas);
+}
+
+public interface IDividaService
+{
+    /// <summary>Empréstimos e dívidas com o andamento (em aberto primeiro, por próximo vencimento).</summary>
+    Task<IReadOnlyList<SituacaoDivida>> ListarAsync();
+
+    Task<Divida?> ObterAsync(int id);
+
+    /// <summary>
+    /// Cria ou altera. Lança as parcelas que faltam como pendentes na conta (e o movimento inicial, se pedido);
+    /// numa alteração, refaz só as parcelas ainda pendentes — as pagas ficam como estão.
+    /// </summary>
+    Task SalvarAsync(Divida divida);
+
+    /// <summary>Exclui a dívida e as parcelas pendentes; as já pagas continuam no histórico (sem o vínculo).</summary>
+    Task ExcluirAsync(int id);
+
+    /// <summary>Marca a próxima parcela pendente como paga (ou recebida) na data informada.</summary>
+    Task PagarProximaAsync(int id, DateOnly data);
+}
+
+public enum TipoLembrete { ContaAVencer, ContaAtrasada, FaturaVencendo, FaturaFechando, Orcamento, ImportarExtrato, Cobranca }
 
 /// <summary>
 /// Um aviso para o usuário. <see cref="Chave"/> identifica o aviso para não repetir a notificação: muda quando a situação

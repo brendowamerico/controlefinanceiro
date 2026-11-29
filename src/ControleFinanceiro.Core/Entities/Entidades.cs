@@ -162,6 +162,11 @@ public class Transacao : Entidade
 
     public bool EhTransferencia => TransferenciaId.HasValue;
 
+    /// <summary>Parcela (ou movimento inicial) de um empréstimo/dívida; o número da parcela fica em <see cref="Parcela"/>.</summary>
+    public int? DividaId { get; set; }
+
+    public bool EhDivida => DividaId.HasValue;
+
     /// <summary>Etiquetas livres separadas por "; " (ex.: "viagem 2026; reforma"), para agrupar gastos de várias categorias.</summary>
     public string? Etiquetas { get; set; }
 
@@ -515,4 +520,61 @@ public class Transferencia : Entidade
         TipoTransferencia.ResgateDeLimite => -Valor,
         _ => 0m,
     };
+}
+
+/// <summary>
+/// Empréstimo ou dívida, nos dois sentidos (eu devo / me devem), pago em parcelas mensais. Cada parcela é uma transação
+/// pendente na conta: a parte do valor emprestado é movimentação interna (não é despesa nem receita) e os juros, quando
+/// há, ficam numa parte separada da mesma transação, como despesa (eu devo) ou receita (me devem).
+/// </summary>
+public class Divida : Entidade
+{
+    public SentidoDivida Sentido { get; set; } = SentidoDivida.EuDevo;
+    public string Descricao { get; set; } = string.Empty;
+
+    /// <summary>Pessoa ou instituição (opcional).</summary>
+    public string? Pessoa { get; set; }
+
+    /// <summary>Conta em que as parcelas são pagas ou recebidas (e a entrada/saída inicial, se registrada).</summary>
+    public int ContaId { get; set; }
+    public Conta? Conta { get; set; }
+
+    /// <summary>Valor emprestado (sem juros).</summary>
+    public decimal ValorEmprestado { get; set; }
+
+    /// <summary>Data do empréstimo.</summary>
+    public DateOnly Data { get; set; }
+
+    /// <summary>Registrar na conta a entrada (eu devo) ou a saída (me devem) do valor emprestado, na data do empréstimo.</summary>
+    public bool RegistrarMovimentoInicial { get; set; } = true;
+
+    public int Parcelas { get; set; } = 1;
+    public decimal ValorParcela { get; set; }
+    public DateOnly PrimeiroVencimento { get; set; }
+
+    /// <summary>Parcelas pagas antes de a dívida ser cadastrada no aplicativo (não geram lançamento).</summary>
+    public int ParcelasPagasAntes { get; set; }
+
+    public string? Observacao { get; set; }
+
+    public decimal TotalAPagar => ValorParcela * Parcelas;
+    public decimal Juros => Math.Max(0, TotalAPagar - ValorEmprestado);
+    public bool EuDevo => Sentido == SentidoDivida.EuDevo;
+
+    /// <summary>Parte de cada parcela que devolve o valor emprestado; a sobra vai para a primeira parcela.</summary>
+    public decimal AmortizacaoDaParcela(int numero)
+    {
+        var basica = Math.Round(ValorEmprestado / Parcelas, 2, MidpointRounding.ToZero);
+        return numero == 1 ? ValorEmprestado - basica * (Parcelas - 1) : basica;
+    }
+
+    public DateOnly VencimentoDaParcela(int numero)
+    {
+        var mes = PrimeiroVencimento.AddMonths(numero - 1);
+        // Mantém o dia do primeiro vencimento quando o mês tem (ex.: 31 → 30/28 → 31 de novo).
+        var dia = Math.Min(PrimeiroVencimento.Day, DateTime.DaysInMonth(mes.Year, mes.Month));
+        return new DateOnly(mes.Year, mes.Month, dia);
+    }
+
+    public override string ToString() => Descricao;
 }
