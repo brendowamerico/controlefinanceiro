@@ -5,13 +5,23 @@ using CommunityToolkit.Mvvm.Input;
 using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Core.Enums;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ControleFinanceiro.App.ViewModels;
 
 /// <summary>Backups do banco: lista, backup manual, cópia para outro lugar e restauração.</summary>
-public partial class BackupViewModel(INotificacao notificacao, IDialogos dialogos, IBackupService backups) : PaginaViewModel(notificacao)
+public partial class BackupViewModel(INotificacao notificacao, IDialogos dialogos, IBackupService backups, IServiceProvider servicos)
+    : PaginaViewModel(notificacao)
 {
     private const string FiltroArquivos = "Backup do Controle Financeiro (*.db)|*.db";
+
+    /// <summary>Estado da atualização (versão instalada, versão nova, download), o mesmo mostrado no menu.</summary>
+    public MainViewModel Principal => servicos.GetRequiredService<MainViewModel>();
+
+    /// <summary>Abre no navegador a página com todas as versões publicadas e o que mudou em cada uma.</summary>
+    [RelayCommand]
+    private static void AbrirPaginaVersoes() =>
+        Process.Start(new ProcessStartInfo($"https://github.com/{Atualizador.Repositorio}/releases") { UseShellExecute = true });
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(UltimoBackup), nameof(TemBackups))]

@@ -61,7 +61,8 @@ public partial class MainViewModel : ObservableObject
 
     private IAtualizador Atualizador => _servicos.GetRequiredService<IAtualizador>();
 
-    public string VersaoAtualTexto => $"Versão {Atualizador.VersaoAtual.ToString(3)}";
+    public string VersaoAtualNumero => Atualizador.VersaoAtual.ToString(3);
+    public string VersaoAtualTexto => $"Versão {VersaoAtualNumero}";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TemAtualizacao))]

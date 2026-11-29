@@ -40,6 +40,39 @@
             </DockPanel>
         </Border>
 
+        <!-- Versão do aplicativo e atualização -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource Painel}" Margin="0,0,0,16" DataContext="{Binding Principal}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:Button Content="Ver versões" Icon="{ui:SymbolIcon Open24}" Appearance="Transparent" Margin="0,0,8,0"
+                               Command="{Binding DataContext.AbrirPaginaVersoesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                               ToolTip="Abre no navegador a lista de versões publicadas e o que mudou em cada uma" />
+                    <ui:Button Content="Verificar atualizações" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding VerificarAtualizacoesCommand}"
+                               IsEnabled="{Binding VerificandoAtualizacao, Converter={StaticResource Negar}}"
+                               Visibility="{Binding TemAtualizacao, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+                    <ui:Button Content="Atualizar" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" Command="{Binding AtualizarCommand}"
+                               Visibility="{Binding TemAtualizacao, Converter={StaticResource VisivelSe}}"
+                               IsEnabled="{Binding BaixandoAtualizacao, Converter={StaticResource Negar}}" />
+                </StackPanel>
+                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Info24" FontSize="28" Margin="0,0,14,0" VerticalAlignment="Top"
+                               Foreground="{StaticResource CorPrimaria}" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontSize="14" FontWeight="SemiBold">
+                        <Run Text="Versão do aplicativo:" /> <Run Text="{Binding VersaoAtualNumero, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Visibility="{Binding TemAtualizacao, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}"
+                               Text="As versões novas são verificadas ao abrir o aplicativo; o backup é feito antes de cada atualização." />
+                    <TextBlock Margin="0,4,0,0" FontWeight="SemiBold" Foreground="{StaticResource CorPrimaria}" TextWrapping="Wrap"
+                               Visibility="{Binding TemAtualizacao, Converter={StaticResource VisivelSe}}">
+                        <Run Text="Nova versão" /> <Run Text="{Binding Atualizacao.Versao, Mode=OneWay}" /> <Run Text="disponível." />
+                    </TextBlock>
+                    <ProgressBar Value="{Binding ProgressoAtualizacao, Mode=OneWay}" Maximum="100" Height="6" Margin="0,8,0,0" MaxWidth="320" HorizontalAlignment="Left"
+                                 Visibility="{Binding BaixandoAtualizacao, Converter={StaticResource VisivelSe}}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
         <!-- Lista -->
         <Border Style="{StaticResource Painel}" Padding="8">
             <DockPanel>
