@@ -2,7 +2,7 @@
 
 Aplicativo desktop (Windows) para controle financeiro pessoal — simples, prático e moderno.
 
-**Funcionalidades:** Dashboard (contas a vencer, previsão de saldo, alertas) · Contas · Transações (etiquetas, divisão em categorias, exportação) · Transferências (entre contas e para o cartão) · Lançamentos recorrentes · Orçamentos · Metas · Cartões de Crédito (faturas, parcelamento, pagamento) · Gráficos (previsão, patrimônio líquido, etiquetas, exportação) · Categorias · Regras automáticas · Importação de extratos e faturas de cartão (PDF e OFX) com conferência e aprovação · Backup.
+**Funcionalidades:** Dashboard (contas a vencer, previsão de saldo, alertas) · Contas · Transações (etiquetas, divisão em categorias, exportação) · Transferências (entre contas e para o cartão) · Lançamentos recorrentes · Orçamentos · Metas · Cartões de Crédito (faturas, parcelamento, pagamento) · Gráficos (previsão, patrimônio líquido, etiquetas, exportação) · Lembretes (notificações do Windows) · Categorias · Regras automáticas · Importação de extratos e faturas de cartão (PDF e OFX) com conferência e aprovação · Backup.
 
 ## Como executar
 
@@ -91,6 +91,21 @@ Na tela **Orçamentos** você define um limite mensal para uma categoria de desp
 - **Etiquetas:** texto livre por transação ("viagem 2026, reforma") para somar gastos de várias categorias; a busca de Transações encontra pela etiqueta e Gráficos mostra o total por etiqueta.
 - **Dividir em categorias** (editor da transação): reparte o valor entre várias categorias. A primeira parte fica com o que sobrar, então a soma sempre bate com o banco; as partes acompanham data, conta e situação da principal. Excluir uma parte devolve o valor à principal; "Juntar" desfaz a divisão.
 - **Exportação CSV** (Transações e Gráficos): planilha que o Excel em português abre direto (";", vírgula decimal, UTF-8).
+
+### Lembretes
+
+Notificações do Windows (no canto da tela) e a tela **Lembretes**, com o que está pendente agora:
+
+- **Contas e faturas a vencer:** avisa ao entrar no prazo (3 dias antes, ajustável) e de novo no dia do vencimento; atrasadas, uma vez por dia.
+- **Fatura fechando:** 2 dias antes do fechamento, com o total até agora.
+- **Orçamentos:** perto do limite (80%) ou estourado.
+- **Extrato/fatura para importar:** a partir do dia 5 (ajustável), para as contas e cartões que você já importa, quando falta o do mês anterior.
+
+Cada aviso aparece uma vez (as notificações enviadas ficam em `lembretes-enviados.json`); clicar nele abre a tela Lembretes. O aplicativo verifica ao abrir e a cada 30 minutos.
+
+- **Bandeja:** fechar a janela deixa o aplicativo perto do relógio (desligável), para os lembretes continuarem; sair pelo botão direito no ícone → Sair.
+- **Abrir com o Windows** (opcional): abre só o ícone na bandeja. Abrir o aplicativo de novo traz para a frente o que já está aberto (uma instância por pasta de dados).
+- As preferências ficam em `configuracoes.json`, na pasta de dados.
 
 ### Backup
 

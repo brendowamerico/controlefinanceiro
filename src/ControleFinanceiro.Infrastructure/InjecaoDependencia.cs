@@ -24,6 +24,7 @@ public static class InjecaoDependencia
         services.AddSingleton<ICartaoService, CartaoService>();
         services.AddSingleton<ITransacaoService, TransacaoService>();
         services.AddSingleton<ITransferenciaService, TransferenciaService>();
+        services.AddSingleton<ILembreteService, LembreteService>();
         services.AddSingleton<IRelatorioService, RelatorioService>();
         services.AddSingleton<IImportacaoService, ImportacaoService>();
         services.AddSingleton<IOrcamentoService, OrcamentoService>();

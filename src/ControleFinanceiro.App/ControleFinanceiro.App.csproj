@@ -18,15 +18,23 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <!-- Só para o ícone na bandeja (NotifyIcon) e as notificações do Windows. -->
+    <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>ControleFinanceiro</AssemblyName>
     <!-- Versão do aplicativo (usada também pelo instalador) -->
-    <Version>1.3.2</Version>
+    <Version>1.4.0</Version>
     <Product>Controle Financeiro</Product>
     <!-- Ícone do executável (Explorer, atalhos) -->
     <ApplicationIcon>Recursos\lucro-financeiro.ico</ApplicationIcon>
     <!-- Dependências do LiveCharts (SkiaSharp.Views.WPF/OpenTK) só publicam alvo .NET Framework, mas funcionam no .NET 10. -->
     <NoWarn>$(NoWarn);NU1701</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Sem os usings globais do Windows Forms, que conflitam com os tipos do WPF (Application, MessageBox...). -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- Mesmo ícone embutido como recurso WPF para a janela, barra de tarefas e barra de título -->

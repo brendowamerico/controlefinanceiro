@@ -23,6 +23,37 @@ public partial class MainWindow : FluentWindow
     }
 
     /// <summary>
+    /// Fechar a janela, com "manter na bandeja" ligado, só a esconde: o aplicativo continua perto do relógio para os
+    /// lembretes. Na primeira vez, uma notificação explica onde ele ficou. Sair de verdade: menu da bandeja → Sair.
+    /// </summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        var bandeja = App.Servicos.GetService(typeof(Servicos.Bandeja)) as Servicos.Bandeja;
+        if (!App.Saindo && bandeja is { Ativa: true, Configuracoes.ManterNaBandeja: true })
+        {
+            e.Cancel = true;
+            Hide();
+            if (!bandeja.Configuracoes.AvisoBandejaMostrado)
+            {
+                bandeja.Notificar("O Controle Financeiro continua aberto",
+                    "Ele fica aqui perto do relógio para avisar de contas e faturas. Para sair, clique com o botão direito no ícone → Sair.");
+                bandeja.Configuracoes.AvisoBandejaMostrado = true;
+                bandeja.SalvarConfiguracoes();
+            }
+
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        App.Sair();
+    }
+
+    /// <summary>
     /// Dimensiona a janela pela área útil do monitor (descontando a barra de tarefas), para que
     /// a barra de título fique sempre visível. Em telas menores que o tamanho ideal (ex.: 1366×768),
     /// o aplicativo abre maximizado, como os aplicativos nativos do Windows.

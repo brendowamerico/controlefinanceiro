@@ -108,6 +108,8 @@ internal static class CapturaTelas
         await Capturar("15-categorias");
         main.NavegarPara<BackupViewModel>();
         await Capturar("16-backup");
+        main.NavegarPara<LembretesViewModel>();
+        await Capturar("16b-lembretes");
         main.NavegarPara<RecorrenciasViewModel>();
         await Capturar("17-recorrentes");
 
@@ -266,7 +268,7 @@ internal static class CapturaTelas
             TesteBotaoPressionado.Registrar(relatorio, "erro", ex.Message);
         }
 
-        Application.Current.Shutdown();
+        App.Sair();
     }
 
     /// <summary>Rola a página atual (o maior ScrollViewer com conteúdo a rolar).</summary>

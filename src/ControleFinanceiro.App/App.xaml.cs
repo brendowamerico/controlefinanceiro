@@ -36,6 +36,61 @@ public partial class App : Application
         }
     }
 
+    /// <summary>O aplicativo está saindo de verdade (menu Sair, atualização, desligamento): fechar a janela não vai para a bandeja.</summary>
+    public static bool Saindo { get; private set; }
+
+    /// <summary>Sai do aplicativo (inclusive quando ele está só na bandeja).</summary>
+    public static void Sair()
+    {
+        Saindo = true;
+        Current.Shutdown();
+    }
+
+    private Mutex? _instancia;
+    private EventWaitHandle? _pedidoParaMostrar;
+
+    /// <summary>
+    /// Uma instância por pasta de dados: abrir de novo (atalho, menu Iniciar) só traz para a frente a que já está aberta,
+    /// inclusive quando ela está só na bandeja. Evita dois aplicativos mexendo no mesmo banco e lembretes em dobro.
+    /// </summary>
+    private bool GarantirInstanciaUnica()
+    {
+        var nome = @"Local\ControleFinanceiro-" + Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(PastaDados.ToUpperInvariant())))[..16];
+
+        _instancia = new Mutex(initiallyOwned: true, nome, out var primeira);
+        if (!primeira)
+        {
+            try
+            {
+                EventWaitHandle.OpenExisting(nome + "-mostrar").Set();
+            }
+            catch (WaitHandleCannotBeOpenedException)
+            {
+            }
+
+            return false;
+        }
+
+        _pedidoParaMostrar = new EventWaitHandle(false, EventResetMode.AutoReset, nome + "-mostrar");
+        ThreadPool.RegisterWaitForSingleObject(_pedidoParaMostrar,
+            (_, _) => Dispatcher.BeginInvoke(() => Servicos?.GetService<Bandeja>()?.MostrarJanela()), null, Timeout.Infinite, executeOnlyOnce: false);
+        return true;
+    }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        // Desligar/reiniciar o Windows (ou um instalador pedindo para fechar): sai de verdade, sem ir para a bandeja.
+        Saindo = true;
+        base.OnSessionEnding(e);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        Servicos?.GetService<Bandeja>()?.Dispose();
+        base.OnExit(e);
+    }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -43,6 +98,16 @@ public partial class App : Application
         DispatcherUnhandledException += AoOcorrerErroNaoTratado;
 
         Directory.CreateDirectory(PastaDados);
+        if (!GarantirInstanciaUnica())
+        {
+            Saindo = true;
+            Shutdown();
+            return;
+        }
+
+        // A janela pode ficar escondida (na bandeja); o aplicativo só termina por Sair().
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        var iniciarNaBandeja = e.Args.Contains("--bandeja", StringComparer.OrdinalIgnoreCase);
         Servicos = ConfigurarServicos(Path.Combine(PastaDados, "financas.db"));
 
         var backup = Servicos.GetRequiredService<IBackupService>();
@@ -56,6 +121,7 @@ public partial class App : Application
             RegistrarErro(ex);
             MessageBox.Show($"Não foi possível abrir o banco de dados.\n\n{ex.Message}", "Controle Financeiro",
                 MessageBoxButton.OK, MessageBoxImage.Error);
+            Saindo = true;
             Shutdown(1);
             return;
         }
@@ -84,13 +150,29 @@ public partial class App : Application
         var janela = Servicos.GetRequiredService<MainWindow>();
         MainWindow = janela;
 
+        var emCaptura = false;
 #if DEBUG
         if (Environment.GetEnvironmentVariable("CF_CAPTURA") is { Length: > 0 } pastaCaptura)
         {
+            emCaptura = true;
             janela.Loaded += async (_, _) => await Diagnostico.CapturaTelas.ExecutarAsync(
                 janela, Servicos, pastaCaptura, Environment.GetEnvironmentVariable("CF_CAPTURA_PDF"));
         }
 #endif
+
+        // Bandeja e lembretes: fora do modo de captura (cópias de teste nunca mostram notificação).
+        if (!emCaptura)
+        {
+            var bandeja = Servicos.GetRequiredService<Bandeja>();
+            bandeja.Iniciar();
+#if !DEBUG
+            bandeja.Configuracoes.AplicarInicioComWindows(); // acompanha o caminho do executável depois de uma atualização
+#endif
+        }
+        else
+        {
+            iniciarNaBandeja = false;
+        }
 
 #if !DEBUG
         // Procura versão nova alguns segundos depois de abrir (sem atrasar a abertura). CF_SEM_ATUALIZACAO desliga.
@@ -104,7 +186,8 @@ public partial class App : Application
         }
 #endif
 
-        janela.Show();
+        // Aberto com o Windows (--bandeja): fica só no ícone perto do relógio até o usuário abrir.
+        if (!iniciarNaBandeja) janela.Show();
     }
 
     private static IServiceProvider ConfigurarServicos(string caminhoBanco)
@@ -117,6 +200,7 @@ public partial class App : Application
         services.AddSingleton<INotificacao, Notificacao>();
         services.AddSingleton<IDialogos, Dialogos>();
         services.AddSingleton<IAtualizador, Atualizador>();
+        services.AddSingleton<Bandeja>();
 
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<DashboardViewModel>();
@@ -130,6 +214,7 @@ public partial class App : Application
         services.AddSingleton<GraficosViewModel>();
         services.AddSingleton<CategoriasViewModel>();
         services.AddSingleton<ImportacoesViewModel>();
+        services.AddSingleton<LembretesViewModel>();
         services.AddSingleton<BackupViewModel>();
         services.AddSingleton<MainWindow>();
 

@@ -27,6 +27,7 @@ public partial class MainViewModel : ObservableObject
         new("Categorias", SymbolRegular.Tag24, typeof(CategoriasViewModel)),
         new("Regras", SymbolRegular.Flash24, typeof(RegrasViewModel)),
         new("Importações", SymbolRegular.ArrowImport24, typeof(ImportacoesViewModel)),
+        new("Lembretes", SymbolRegular.Alert24, typeof(LembretesViewModel)),
         new("Backup", SymbolRegular.ShieldCheckmark24, typeof(BackupViewModel)),
     ];
 
@@ -124,7 +125,7 @@ public partial class MainViewModel : ObservableObject
         {
             var instalador = await Atualizador.BaixarAsync(release, new Progress<double>(p => ProgressoAtualizacao = p * 100));
             Atualizador.Instalar(instalador);
-            System.Windows.Application.Current.Shutdown();
+            App.Sair();
         }
         catch (Exception ex)
         {

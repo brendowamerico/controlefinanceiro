@@ -111,6 +111,28 @@ public interface ITransacaoService
     Task JuntarAsync(int transacaoId);
 }
 
+public enum TipoLembrete { ContaAVencer, ContaAtrasada, FaturaVencendo, FaturaFechando, Orcamento, ImportarExtrato }
+
+/// <summary>
+/// Um aviso para o usuário. <see cref="Chave"/> identifica o aviso para não repetir a notificação: muda quando a situação
+/// muda (ex.: "vence em 3 dias" → "vence hoje" → "atrasada", que repete uma vez por dia).
+/// </summary>
+public sealed record Lembrete(TipoLembrete Tipo, string Chave, string Titulo, string Mensagem, bool Urgente = false);
+
+/// <summary>O que entra nos lembretes; vem das configurações da tela Lembretes.</summary>
+public sealed record OpcoesLembretes(
+    int DiasAntesDoVencimento = 3,
+    bool FaturaFechando = true,
+    bool Orcamentos = true,
+    bool ImportarExtrato = true,
+    int DiaParaImportar = 5);
+
+public interface ILembreteService
+{
+    /// <summary>Os lembretes de hoje: contas e faturas a vencer ou atrasadas, fatura fechando, orçamentos e extratos a importar.</summary>
+    Task<IReadOnlyList<Lembrete>> CalcularAsync(OpcoesLembretes opcoes);
+}
+
 public interface ITransferenciaService
 {
     Task<Transferencia?> ObterAsync(int id);

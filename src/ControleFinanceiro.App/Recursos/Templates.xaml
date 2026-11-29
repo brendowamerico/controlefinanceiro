@@ -15,6 +15,7 @@
     <DataTemplate DataType="{x:Type vm:GraficosViewModel}"><v:GraficosView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:CategoriasViewModel}"><v:CategoriasView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:ImportacoesViewModel}"><v:ImportacoesView /></DataTemplate>
+    <DataTemplate DataType="{x:Type vm:LembretesViewModel}"><v:LembretesView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:BackupViewModel}"><v:BackupView /></DataTemplate>
 
     <!-- Seletor de cor reutilizado nos formulários (DataContext = página com Cores e DefinirCorCommand) -->

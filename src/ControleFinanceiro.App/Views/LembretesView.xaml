@@ -1,0 +1,98 @@
+<UserControl x:Class="ControleFinanceiro.App.Views.LembretesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <DockPanel>
+        <!-- Cabeçalho -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,20">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,52,0">
+                <ui:Button Content="Testar notificação" Icon="{ui:SymbolIcon Alert24}" Margin="0,0,8,0"
+                           Command="{Binding TestarNotificacaoCommand}" IsEnabled="{Binding BandejaAtiva}"
+                           ToolTip="Mostra uma notificação de exemplo no canto da tela" />
+                <ui:Button Content="Verificar agora" Icon="{ui:SymbolIcon ArrowSync24}" Appearance="Primary"
+                           Command="{Binding VerificarAgoraCommand}"
+                           ToolTip="Recalcula os lembretes e notifica todos os pendentes" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Lembretes" Style="{StaticResource TituloPagina}" />
+                <TextBlock Style="{StaticResource SubtituloPagina}" TextWrapping="Wrap"
+                           Text="Avisos no canto da tela (notificações do Windows) sobre contas, faturas, orçamentos e extratos a importar." />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Configurações -->
+        <Border DockPanel.Dock="Right" Style="{StaticResource Painel}" Width="380" Margin="16,0,0,0" Padding="0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,18,20,18">
+            <StackPanel>
+                <TextBlock Text="Configurações" Style="{StaticResource TituloSecao}" />
+
+                <ui:ToggleSwitch Content="Mostrar notificações" IsChecked="{Binding Ativos}" />
+                <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,4,0,12"
+                           Text="Desligado, os lembretes continuam nesta tela, mas não aparecem no canto da tela." />
+
+                <TextBlock Text="Avisar contas e faturas a vencer com antecedência de (dias)" Style="{StaticResource RotuloCampo}" TextWrapping="Wrap" />
+                <ui:NumberBox Value="{Binding DiasAntesDoVencimento}" Minimum="0" Maximum="30" MaxDecimalPlaces="0" SmallChange="1" Width="140" HorizontalAlignment="Left" />
+                <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Text="Avisa ao entrar nesse prazo e de novo no dia do vencimento; atrasadas, uma vez por dia." />
+
+                <ui:ToggleSwitch Content="Fatura do cartão perto de fechar" IsChecked="{Binding FaturaFechando}" Margin="0,16,0,0" />
+                <ui:ToggleSwitch Content="Orçamento perto do limite ou estourado" IsChecked="{Binding Orcamentos}" Margin="0,10,0,0" />
+                <ui:ToggleSwitch Content="Extrato ou fatura do mês para importar" IsChecked="{Binding ImportarExtrato}" Margin="0,10,0,0" />
+                <StackPanel Orientation="Horizontal" Margin="40,6,0,0" IsEnabled="{Binding ImportarExtrato}">
+                    <TextBlock Text="a partir do dia" Style="{StaticResource Rotulo}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ui:NumberBox Value="{Binding DiaParaImportar}" Minimum="1" Maximum="28" MaxDecimalPlaces="0" SmallChange="1" Width="120" />
+                </StackPanel>
+
+                <Separator Margin="0,18,0,14" />
+                <TextBlock Text="Bandeja do Windows" Style="{StaticResource TituloSecao}" />
+                <ui:ToggleSwitch Content="Ao fechar, continuar perto do relógio" IsChecked="{Binding ManterNaBandeja}" />
+                <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,4,0,10"
+                           Text="Assim os lembretes chegam mesmo com a janela fechada. Para sair: botão direito no ícone → Sair." />
+                <ui:ToggleSwitch Content="Abrir junto com o Windows" IsChecked="{Binding IniciarComWindows}" />
+                <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Text="Abre só o ícone perto do relógio, sem a janela, para avisar já ao ligar o computador." />
+            </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Lembretes de agora -->
+        <Border Style="{StaticResource Painel}" VerticalAlignment="Stretch">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Agora" Style="{StaticResource TituloSecao}" />
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,8,0,0"
+                            Visibility="{Binding TemLembretes, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
+                    <ui:SymbolIcon Symbol="CheckmarkCircle24" Foreground="{StaticResource CorReceita}" FontSize="22" Margin="0,0,10,0" />
+                    <TextBlock Text="Nenhum lembrete: está tudo em dia." VerticalAlignment="Center" FontSize="14" />
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Lista}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="8" Padding="14,10" Margin="0,0,0,8" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                    <DockPanel>
+                                        <ui:SymbolIcon DockPanel.Dock="Left" Symbol="{Binding Icone}" FontSize="22" Margin="0,0,12,0" VerticalAlignment="Top">
+                                            <ui:SymbolIcon.Style>
+                                                <Style TargetType="ui:SymbolIcon">
+                                                    <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Lembrete.Urgente}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource CorDespesa}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ui:SymbolIcon.Style>
+                                        </ui:SymbolIcon>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Lembrete.Titulo}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Lembrete.Mensagem}" Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </DockPanel>
+</UserControl>
