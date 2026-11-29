@@ -50,3 +50,5 @@ Name: "{autodesktop}\Controle Financeiro"; Filename: "{app}\ControleFinanceiro.e
 
 [Run]
 Filename: "{app}\ControleFinanceiro.exe"; Description: "{cm:LaunchProgram,Controle Financeiro}"; Flags: nowait postinstall skipifsilent
+; Atualização automática: o aplicativo roda o instalador em modo silencioso e fecha; aqui ele é aberto de novo.
+Filename: "{app}\ControleFinanceiro.exe"; Flags: nowait skipifnotsilent

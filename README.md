@@ -28,6 +28,25 @@ Roda os testes, publica o aplicativo como um executável único (com o .NET embu
 - **Atualizar:** rode o instalador da versão nova por cima. Os dados não são tocados; o aplicativo faz um backup antes de atualizar a estrutura do banco.
 - A versão vem de `<Version>` em `src/ControleFinanceiro.App/ControleFinanceiro.App.csproj`. Opções: `-Runtime win-x86` e `-PularTestes`.
 
+### Atualização automática (GitHub Releases)
+
+A partir da 1.3.0, o aplicativo procura versão nova ao abrir (e pelo botão ⟳ ao lado da versão, no rodapé do menu). Havendo uma, aparece **Nova versão X → Atualizar**: ele baixa o instalador, confere o tamanho e o SHA-256 informados pelo GitHub, fecha, instala em modo silencioso e abre de novo. Os dados não são tocados (backup antes de atualizar o banco).
+
+Para publicar uma versão:
+
+1. Mude `<Version>` no `.csproj` (ex.: `1.4.0`) e faça o commit.
+2. Crie e envie a tag com o mesmo número:
+
+```powershell
+git tag v1.4.0
+```
+
+```powershell
+git push origin v1.4.0
+```
+
+O workflow `.github/workflows/release.yml` roda os testes, gera o instalador e cria a Release com ele anexado; a partir daí os aplicativos instalados oferecem a atualização. O repositório precisa ser público (a consulta é feita sem login). A verificação é desligada nas compilações de depuração e pela variável `CF_SEM_ATUALIZACAO`.
+
 Os dados ficam em `%LOCALAPPDATA%\ControleFinanceiro\financas.db` (SQLite). Erros inesperados são registrados em `erros.log` na mesma pasta. Para usar outra pasta (ex.: testes), defina a variável `CF_PASTA_DADOS`.
 
 ### Transferências

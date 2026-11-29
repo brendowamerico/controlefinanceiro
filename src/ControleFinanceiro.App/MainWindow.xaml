@@ -43,6 +43,31 @@
                            Appearance="Transparent" Padding="12,9" Command="{Binding AlternarTemaCommand}"
                            Icon="{ui:SymbolIcon WeatherMoon24}" Content="Alternar tema" />
 
+                <!-- Versão instalada e verificação manual de atualização -->
+                <DockPanel DockPanel.Dock="Bottom" Margin="12,0,4,2">
+                    <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ArrowSync24}" Appearance="Transparent" Padding="5"
+                               ToolTip="Verificar atualizações" Command="{Binding VerificarAtualizacoesCommand}"
+                               IsEnabled="{Binding VerificandoAtualizacao, Converter={StaticResource Negar}}" />
+                    <TextBlock Text="{Binding VersaoAtualTexto}" Style="{StaticResource Rotulo}" VerticalAlignment="Center" />
+                </DockPanel>
+
+                <!-- Versão nova disponível -->
+                <Border DockPanel.Dock="Bottom" CornerRadius="8" Padding="12,10" Margin="4,0,4,8" Background="{StaticResource CorPrimariaSuave}"
+                        Visibility="{Binding TemAtualizacao, Converter={StaticResource VisivelSe}}">
+                    <StackPanel>
+                        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                            <Run Text="Nova versão" /> <Run Text="{Binding Atualizacao.Versao, Mode=OneWay}" />
+                        </TextBlock>
+                        <ui:Button Content="Atualizar" Icon="{ui:SymbolIcon ArrowDownload24}" Appearance="Primary" HorizontalAlignment="Stretch"
+                                   Margin="0,8,0,0" Command="{Binding AtualizarCommand}"
+                                   Visibility="{Binding BaixandoAtualizacao, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+                        <StackPanel Margin="0,8,0,0" Visibility="{Binding BaixandoAtualizacao, Converter={StaticResource VisivelSe}}">
+                            <TextBlock Text="Baixando..." Style="{StaticResource Rotulo}" />
+                            <ProgressBar Value="{Binding ProgressoAtualizacao, Mode=OneWay}" Maximum="100" Height="6" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
                 <ListBox ItemsSource="{Binding Menu}" SelectedItem="{Binding ItemSelecionado}"
                          Background="Transparent" BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">

@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ControleFinanceiro.App.Servicos;
+using ControleFinanceiro.Core.Util;
 using Microsoft.Extensions.DependencyInjection;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
@@ -54,6 +56,92 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Permite que uma página leve o usuário a outra (ex.: dashboard → importações).</summary>
     public void NavegarPara<T>() where T : PaginaViewModel =>
         ItemSelecionado = Menu.First(m => m.TipoPagina == typeof(T));
+
+    // ---------- Atualização automática ----------
+
+    private IAtualizador Atualizador => _servicos.GetRequiredService<IAtualizador>();
+
+    public string VersaoAtualTexto => $"Versão {Atualizador.VersaoAtual.ToString(3)}";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemAtualizacao))]
+    private ReleaseGitHub? _atualizacao;
+
+    public bool TemAtualizacao => Atualizacao is not null;
+
+    [ObservableProperty] private bool _verificandoAtualizacao;
+    [ObservableProperty] private bool _baixandoAtualizacao;
+    [ObservableProperty] private double _progressoAtualizacao;
+
+    /// <summary>
+    /// Procura uma versão nova no GitHub. Automática (ao abrir): falhas só vão para o log, sem incomodar.
+    /// Manual: o resultado sempre aparece numa notificação.
+    /// </summary>
+    public async Task VerificarAtualizacaoAsync(bool automatica)
+    {
+        if (VerificandoAtualizacao || BaixandoAtualizacao) return;
+        var notificacao = _servicos.GetRequiredService<INotificacao>();
+        VerificandoAtualizacao = true;
+        try
+        {
+            Atualizacao = await Atualizador.VerificarAsync();
+            if (automatica) return;
+            if (Atualizacao is { } nova) notificacao.Sucesso($"A versão {nova.Versao.ToString(3)} está disponível. Clique em \"Atualizar\" no menu.", "Atualização");
+            else notificacao.Sucesso($"Você já está na versão mais recente ({Atualizador.VersaoAtual.ToString(3)}).", "Atualização");
+        }
+        catch (Exception ex)
+        {
+            App.RegistrarErro(ex);
+            if (!automatica) notificacao.Erro(MensagemDeErro(ex), "Não foi possível verificar");
+        }
+        finally
+        {
+            VerificandoAtualizacao = false;
+        }
+    }
+
+    [RelayCommand]
+    private Task VerificarAtualizacoes() => VerificarAtualizacaoAsync(automatica: false);
+
+    [RelayCommand]
+    private async Task Atualizar()
+    {
+        if (Atualizacao is not { } release || BaixandoAtualizacao) return;
+
+        var notas = string.IsNullOrWhiteSpace(release.Notas) ? string.Empty
+            : "\n\nNovidades:\n" + (release.Notas.Length > 700 ? release.Notas[..700].TrimEnd() + "…" : release.Notas.Trim());
+        var confirmar = await _servicos.GetRequiredService<IDialogos>().ConfirmarAsync($"Atualizar para a versão {release.Versao.ToString(3)}",
+            $"O aplicativo vai baixar a versão nova ({release.Tamanho / 1024d / 1024d:0.0} MB), fechar, instalar e abrir de novo. " +
+            "Seus dados não são alterados; antes de atualizar o banco é feito um backup." + notas,
+            "Baixar e instalar");
+        if (!confirmar) return;
+
+        var notificacao = _servicos.GetRequiredService<INotificacao>();
+        BaixandoAtualizacao = true;
+        ProgressoAtualizacao = 0;
+        try
+        {
+            var instalador = await Atualizador.BaixarAsync(release, new Progress<double>(p => ProgressoAtualizacao = p * 100));
+            Atualizador.Instalar(instalador);
+            System.Windows.Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            App.RegistrarErro(ex);
+            notificacao.Erro(MensagemDeErro(ex), "Não foi possível atualizar");
+        }
+        finally
+        {
+            BaixandoAtualizacao = false;
+        }
+    }
+
+    private static string MensagemDeErro(Exception ex) => ex switch
+    {
+        Core.RegraNegocioException => ex.Message,
+        System.Net.Http.HttpRequestException or TaskCanceledException => "Sem conexão com a internet, ou o GitHub não respondeu. Tente mais tarde.",
+        _ => ex.Message,
+    };
 
     [RelayCommand]
     private void AlternarTema()

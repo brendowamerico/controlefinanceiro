@@ -1,0 +1,49 @@
+# Publica uma versão: ao enviar uma tag "v1.2.3", roda os testes, gera o instalador e cria a Release no GitHub
+# com o instalador anexado. O aplicativo instalado encontra a Release e oferece a atualização.
+#
+#   git tag v1.3.0
+#   git push origin v1.3.0
+#
+# A tag precisa ser igual a <Version> de src/ControleFinanceiro.App/ControleFinanceiro.App.csproj.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Conferir a versão
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $versao = ([xml](Get-Content src/ControleFinanceiro.App/ControleFinanceiro.App.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ("v$versao" -ne $env:TAG) { throw "A tag $env:TAG não bate com <Version>$versao</Version> do projeto." }
+
+      - name: Instalar o Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Testes, publicação e instalador
+        shell: pwsh
+        run: ./instalador/gerar-instalador.ps1
+
+      - name: Criar a Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: instalador/saida/ControleFinanceiro-Setup-*.exe
+          fail_on_unmatched_files: true
+          generate_release_notes: true

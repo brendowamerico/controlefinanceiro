@@ -92,6 +92,18 @@ public partial class App : Application
         }
 #endif
 
+#if !DEBUG
+        // Procura versão nova alguns segundos depois de abrir (sem atrasar a abertura). CF_SEM_ATUALIZACAO desliga.
+        if (Environment.GetEnvironmentVariable("CF_SEM_ATUALIZACAO") is not { Length: > 0 })
+        {
+            janela.Loaded += async (_, _) =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(4));
+                await Servicos.GetRequiredService<MainViewModel>().VerificarAtualizacaoAsync(automatica: true);
+            };
+        }
+#endif
+
         janela.Show();
     }
 
@@ -104,6 +116,7 @@ public partial class App : Application
         services.AddSingleton<IContentDialogService, ContentDialogService>();
         services.AddSingleton<INotificacao, Notificacao>();
         services.AddSingleton<IDialogos, Dialogos>();
+        services.AddSingleton<IAtualizador, Atualizador>();
 
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<DashboardViewModel>();
