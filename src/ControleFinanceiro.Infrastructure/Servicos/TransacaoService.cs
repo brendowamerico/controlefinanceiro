@@ -69,6 +69,8 @@ public sealed class TransacaoService(IDbContextFactory<AppDbContext> fabrica) : 
 
         await using var db = await fabrica.CreateDbContextAsync();
         await using var tx = await db.Database.BeginTransactionAsync();
+        if (transacao.Id != 0 && await db.Transacoes.AnyAsync(t => t.Id == transacao.Id && t.TransferenciaId != null))
+            throw new RegraNegocioException("Esta transação faz parte de uma transferência: altere pela transferência.");
         transacao.Descricao = transacao.Descricao.Trim();
         transacao.Etiquetas = Transacao.NormalizarEtiquetas(transacao.Etiquetas);
         transacao.Categoria = null;
@@ -156,6 +158,20 @@ public sealed class TransacaoService(IDbContextFactory<AppDbContext> fabrica) : 
     public async Task AlterarSituacaoAsync(int id, SituacaoTransacao situacao)
     {
         await using var db = await fabrica.CreateDbContextAsync();
+
+        // Transferência: saída e entrada mudam juntas (só entre contas; com o cartão o efeito é imediato).
+        if (await db.Transacoes.Where(t => t.Id == id).Select(t => t.TransferenciaId).FirstOrDefaultAsync() is { } transferenciaId)
+        {
+            var transferencia = await db.Transferencias.FirstAsync(t => t.Id == transferenciaId);
+            if (transferencia.EnvolveCartao)
+                throw new RegraNegocioException("Transferências com o cartão ficam sempre efetivadas. Para desfazer, exclua a transferência.");
+            transferencia.Situacao = situacao;
+            await db.SaveChangesAsync();
+            await db.Transacoes.Where(t => t.TransferenciaId == transferenciaId)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.Situacao, situacao));
+            return;
+        }
+
         var principalId = await db.Transacoes.Where(t => t.Id == id).Select(t => t.TransacaoPrincipalId ?? t.Id).FirstOrDefaultAsync();
         await db.Transacoes.Where(t => t.Id == principalId || t.TransacaoPrincipalId == principalId)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.Situacao, situacao));
@@ -180,6 +196,7 @@ public sealed class TransacaoService(IDbContextFactory<AppDbContext> fabrica) : 
 
         var (principal, existentes) = await CarregarDivisaoAsync(db, transacaoId);
         if (principal.EhPagamentoFatura) throw new RegraNegocioException("Pagamentos de fatura não podem ser divididos.");
+        if (principal.EhTransferencia) throw new RegraNegocioException("Transferências não podem ser divididas em categorias.");
         if (partes.Count < 2) throw new RegraNegocioException("Informe pelo menos duas partes para dividir.");
         if (partes.Any(p => p.Valor <= 0)) throw new RegraNegocioException("Todas as partes precisam ter valor maior que zero.");
 
@@ -245,8 +262,18 @@ public sealed class TransacaoService(IDbContextFactory<AppDbContext> fabrica) : 
         await using var db = await fabrica.CreateDbContextAsync();
         await using var tx = await db.Database.BeginTransactionAsync();
 
+        var alvo = await db.Transacoes.FirstOrDefaultAsync(t => t.Id == id);
+
+        // Saída ou entrada de uma transferência: a transferência inteira sai (e o limite do cartão volta ao que era).
+        if (alvo?.TransferenciaId is { } transferenciaId)
+        {
+            await TransferenciaService.ExcluirAsync(db, transferenciaId);
+            await tx.CommitAsync();
+            return;
+        }
+
         // Parte de uma divisão: o valor volta para a transação principal (o total continua igual ao do banco).
-        if (await db.Transacoes.FirstOrDefaultAsync(t => t.Id == id) is { TransacaoPrincipalId: { } principalId } parte)
+        if (alvo is { TransacaoPrincipalId: { } principalId } parte)
         {
             var principal = await db.Transacoes.FirstAsync(t => t.Id == principalId);
             principal.Valor += parte.Valor;
@@ -257,17 +284,7 @@ public sealed class TransacaoService(IDbContextFactory<AppDbContext> fabrica) : 
         }
 
         // Lançamentos aprovados em uma importação voltam a ficar pendentes de conferência.
-        var itens = await db.ItensImportacao.Include(i => i.Importacao).Where(i => i.TransacaoId == id).ToListAsync();
-        foreach (var item in itens)
-        {
-            item.TransacaoId = null;
-            item.Status = StatusItemImportacao.Pendente;
-            if (item.Importacao is { } importacao)
-            {
-                importacao.Status = StatusImportacao.EmConferencia;
-                importacao.ConcluidaEm = null;
-            }
-        }
+        await TransferenciaService.ReabrirItensImportacaoAsync(db, [id]);
 
         await db.SaveChangesAsync();
         await db.Transacoes.Where(t => t.Id == id).ExecuteDeleteAsync();

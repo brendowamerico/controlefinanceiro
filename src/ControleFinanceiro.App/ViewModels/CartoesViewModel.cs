@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Core.Entities;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ControleFinanceiro.App.ViewModels;
 
@@ -10,8 +11,18 @@ public partial class CartoesViewModel(
     INotificacao notificacao,
     IDialogos dialogos,
     ICartaoService cartoes,
-    IContaService contas) : PaginaViewModel(notificacao)
+    IContaService contas,
+    IServiceProvider servicos) : PaginaViewModel(notificacao)
 {
+    /// <summary>Abre Transações com a transferência para o cartão selecionado (abater a fatura ou aumentar o limite).</summary>
+    [RelayCommand]
+    private void TransferirParaCartao()
+    {
+        if (Selecionado is null) return;
+        servicos.GetRequiredService<TransacoesViewModel>().TransferirParaCartaoAoCarregar(Selecionado.Cartao.Id);
+        servicos.GetRequiredService<MainViewModel>().NavegarPara<TransacoesViewModel>();
+    }
+
     [ObservableProperty] private IReadOnlyList<CartaoResumo> _cartoes = [];
     [ObservableProperty] private IReadOnlyList<Conta> _contas = [];
 

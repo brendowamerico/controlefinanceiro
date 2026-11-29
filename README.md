@@ -2,7 +2,7 @@
 
 Aplicativo desktop (Windows) para controle financeiro pessoal — simples, prático e moderno.
 
-**Funcionalidades:** Dashboard (contas a vencer, previsão de saldo, alertas) · Contas · Transações (etiquetas, divisão em categorias, exportação) · Lançamentos recorrentes · Orçamentos · Metas · Cartões de Crédito (faturas, parcelamento, pagamento) · Gráficos (previsão, patrimônio líquido, etiquetas, exportação) · Categorias · Regras automáticas · Importação de extratos e faturas de cartão (PDF e OFX) com conferência e aprovação · Backup.
+**Funcionalidades:** Dashboard (contas a vencer, previsão de saldo, alertas) · Contas · Transações (etiquetas, divisão em categorias, exportação) · Transferências (entre contas e para o cartão) · Lançamentos recorrentes · Orçamentos · Metas · Cartões de Crédito (faturas, parcelamento, pagamento) · Gráficos (previsão, patrimônio líquido, etiquetas, exportação) · Categorias · Regras automáticas · Importação de extratos e faturas de cartão (PDF e OFX) com conferência e aprovação · Backup.
 
 ## Como executar
 
@@ -29,6 +29,16 @@ Roda os testes, publica o aplicativo como um executável único (com o .NET embu
 - A versão vem de `<Version>` em `src/ControleFinanceiro.App/ControleFinanceiro.App.csproj`. Opções: `-Runtime win-x86` e `-PularTestes`.
 
 Os dados ficam em `%LOCALAPPDATA%\ControleFinanceiro\financas.db` (SQLite). Erros inesperados são registrados em `erros.log` na mesma pasta. Para usar outra pasta (ex.: testes), defina a variável `CF_PASTA_DADOS`.
+
+### Transferências
+
+Botão **Transferir** em Transações (ou **Transferir para o cartão** em Cartões). A saída e a entrada são lançadas na categoria interna "Transferência entre Contas": mudam os saldos, mas não contam como receita nem despesa. O painel mostra, antes de salvar, o que vai acontecer.
+
+- **Entre contas:** sai de uma conta e entra na outra (ex.: deixar saldo na conta que paga as contas). Pode ficar *agendada* (pendente).
+- **Para o cartão → Abater a fatura:** pagamento antecipado. O valor sai da conta e entra como crédito na fatura escolhida: diminui o valor a pagar e libera limite. O limite total não muda.
+- **Para o cartão → Aumentar o limite:** limite garantido (como no PagBank). O valor sai da conta e fica como garantia; o limite total do cartão sobe no mesmo valor. O dinheiro em garantia continua contando no patrimônio.
+- **Do cartão (resgate):** a garantia volta para a conta e o limite total desce.
+- Editar ou excluir a saída ou a entrada altera a transferência inteira (o limite do cartão volta ao que era ao excluir). Na importação do extrato, a transferência já lançada é conciliada em vez de duplicada.
 
 ### Lançamentos recorrentes
 

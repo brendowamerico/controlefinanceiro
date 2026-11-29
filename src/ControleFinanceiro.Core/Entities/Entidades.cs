@@ -157,6 +157,11 @@ public class Transacao : Entidade
     /// </summary>
     public int? ItemImportacaoOrigemId { get; set; }
 
+    /// <summary>Saída ou entrada de uma transferência (entre contas ou com o cartão): editada e excluída pela transferência.</summary>
+    public int? TransferenciaId { get; set; }
+
+    public bool EhTransferencia => TransferenciaId.HasValue;
+
     /// <summary>Etiquetas livres separadas por "; " (ex.: "viagem 2026; reforma"), para agrupar gastos de várias categorias.</summary>
     public string? Etiquetas { get; set; }
 
@@ -464,4 +469,50 @@ public class Regra : Entidade
     public bool Ativa { get; set; } = true;
 
     public override string ToString() => Texto;
+}
+
+/// <summary>
+/// Transferência de dinheiro próprio: entre contas, ou entre uma conta e o cartão de crédito (pagamento antecipado da fatura,
+/// aumento ou resgate de limite garantido). Gera as transações de saída e de entrada, ligadas a ela, em categorias de
+/// movimentação interna — alteram os saldos, mas não contam como receita nem despesa.
+/// </summary>
+public class Transferencia : Entidade
+{
+    public TipoTransferencia Tipo { get; set; } = TipoTransferencia.EntreContas;
+    public DateOnly Data { get; set; }
+
+    /// <summary>Valor sempre positivo.</summary>
+    public decimal Valor { get; set; }
+
+    /// <summary>Descrição opcional; sem ela, as transações recebem uma descrição automática ("Transferência para ...").</summary>
+    public string? Descricao { get; set; }
+    public string? Observacao { get; set; }
+
+    /// <summary>Conta de onde o dinheiro sai (nulo no resgate de limite, em que sai do cartão).</summary>
+    public int? ContaOrigemId { get; set; }
+    public Conta? ContaOrigem { get; set; }
+
+    /// <summary>Conta para onde o dinheiro vai (entre contas e resgate de limite).</summary>
+    public int? ContaDestinoId { get; set; }
+    public Conta? ContaDestino { get; set; }
+
+    /// <summary>Cartão envolvido (pagamento antecipado, aumento ou resgate de limite).</summary>
+    public int? CartaoCreditoId { get; set; }
+    public CartaoCredito? CartaoCredito { get; set; }
+
+    /// <summary>Pagamento antecipado: fatura (mês, dia 1) que recebe o crédito.</summary>
+    public DateOnly? MesFatura { get; set; }
+
+    /// <summary>Situação das transações nas contas: efetivada, ou pendente quando é só agendada.</summary>
+    public SituacaoTransacao Situacao { get; set; } = SituacaoTransacao.Efetivada;
+
+    public bool EnvolveCartao => Tipo != TipoTransferencia.EntreContas;
+
+    /// <summary>Quanto a transferência muda o limite total do cartão (só no aumento e no resgate de limite).</summary>
+    public decimal EfeitoNoLimite => Tipo switch
+    {
+        TipoTransferencia.AumentoDeLimite => Valor,
+        TipoTransferencia.ResgateDeLimite => -Valor,
+        _ => 0m,
+    };
 }

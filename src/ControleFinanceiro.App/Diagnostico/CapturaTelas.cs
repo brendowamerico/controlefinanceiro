@@ -156,6 +156,38 @@ internal static class CapturaTelas
         await Capturar("37-divisao");
         transacoesDivisao.CancelarDivisaoCommand.Execute(null);
 
+        // Transferência: entre contas, para o cartão (abater a fatura e aumentar o limite) e o resultado de um aumento de limite.
+        main.NavegarPara<TransacoesViewModel>();
+        await Task.Delay(1000);
+        transacoesDivisao.NovaTransferenciaCommand.Execute(null);
+        if (transacoesDivisao.EditorTransferencia is { } transferencia)
+        {
+            transferencia.Valor = 50m;
+            await Capturar("50-transferencia-entre-contas");
+            if (transferencia.TemCartoes)
+            {
+                transferencia.EhParaCartao = true;
+                await Capturar("51-transferencia-abater-fatura");
+                transferencia.AumentarLimite = true;
+                await Capturar("52-transferencia-aumentar-limite");
+
+                var cartaoId = transferencia.Cartao?.Id;
+                await transacoesDivisao.SalvarTransferenciaCommand.ExecuteAsync(null);
+                await Capturar("53-transferencia-na-lista");
+
+                if (cartaoId is { } idCartao)
+                {
+                    servicos.GetRequiredService<CartoesViewModel>().AbrirAoCarregar(idCartao, null);
+                    main.NavegarPara<CartoesViewModel>();
+                    await Capturar("54-cartao-limite-aumentado");
+                }
+            }
+            else
+            {
+                transacoesDivisao.CancelarTransferenciaCommand.Execute(null);
+            }
+        }
+
         // Parte de baixo de Gráficos: previsão de saldo e etiquetas.
         main.NavegarPara<GraficosViewModel>();
         await Task.Delay(1500);

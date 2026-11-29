@@ -48,6 +48,7 @@ internal static class ConciliacaoExtrato
 
         item.DataAntesDaConciliacao = existente.Data;
         item.ValorAntesDaConciliacao = existente.Valor;
+        item.SituacaoAntesDaConciliacao = existente.Situacao; // transferência efetivada volta efetivada ao desfazer
 
         existente.Situacao = SituacaoTransacao.Conciliada;
         existente.Data = item.Data;

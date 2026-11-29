@@ -18,6 +18,7 @@ public partial class TransacoesViewModel(
     INotificacao notificacao,
     IDialogos dialogos,
     ITransacaoService transacoes,
+    ITransferenciaService transferencias,
     IContaService contas,
     ICartaoService cartoes,
     ICategoriaService categorias) : PaginaViewModel(notificacao)
@@ -49,11 +50,22 @@ public partial class TransacoesViewModel(
     [NotifyPropertyChangedFor(nameof(Editando))]
     private DivisaoViewModel? _divisao;
 
-    public bool Editando => Editor is not null || Divisao is not null;
+    /// <summary>Painel da transferência (entre contas ou com o cartão).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Editando))]
+    private TransferenciaEditorViewModel? _editorTransferencia;
+
+    public bool Editando => Editor is not null || Divisao is not null || EditorTransferencia is not null;
     public string MesDescricao => Mes.ToString("MMMM 'de' yyyy");
     public decimal Saldo => TotalReceitas - TotalDespesas;
 
     private IReadOnlyList<Categoria> _todasCategorias = [];
+    private IReadOnlyList<Conta> _contas = [];
+    private IReadOnlyList<CartaoCredito> _cartoes = [];
+    private int? _transferirParaCartaoAoCarregar;
+
+    /// <summary>Usado pela tela de Cartões: ao abrir, Transações já mostra a transferência para este cartão.</summary>
+    public void TransferirParaCartaoAoCarregar(int cartaoId) => _transferirParaCartaoAoCarregar = cartaoId;
 
     public override Task CarregarAsync() => CarregarUltimoAsync(async ct =>
     {
@@ -61,6 +73,20 @@ public partial class TransacoesViewModel(
         var listaContas = await contas.ListarAsync();
         var listaCartoes = await cartoes.ListarAsync();
         ct.ThrowIfCancellationRequested();
+        _contas = listaContas;
+        _cartoes = listaCartoes;
+
+        if (_transferirParaCartaoAoCarregar is { } cartaoId)
+        {
+            _transferirParaCartaoAoCarregar = null;
+            AbrirTransferencia(new Transferencia
+            {
+                Tipo = TipoTransferencia.PagamentoAntecipado,
+                Data = DataPadrao(),
+                CartaoCreditoId = cartaoId,
+                ContaOrigemId = listaCartoes.FirstOrDefault(c => c.Id == cartaoId)?.ContaPagamentoId,
+            });
+        }
 
         var origemAtual = OrigemFiltro;
         Origens = new[] { TodasOrigens }
@@ -117,16 +143,18 @@ public partial class TransacoesViewModel(
         return CarregarUltimoAsync(FiltrarInternoAsync);
     }
 
+    /// <summary>Hoje, quando o mês exibido é o atual; senão, o primeiro dia do mês exibido.</summary>
+    private DateOnly DataPadrao() => Mes.Year == DateTime.Today.Year && Mes.Month == DateTime.Today.Month
+        ? DateOnly.FromDateTime(DateTime.Today)
+        : Mes;
+
     [RelayCommand]
     private void Nova(string? tipo)
     {
-        var data = Mes.Year == DateTime.Today.Year && Mes.Month == DateTime.Today.Month
-            ? DateOnly.FromDateTime(DateTime.Today)
-            : Mes;
-
+        EditorTransferencia = null;
         var transacao = new Transacao
         {
-            Data = data,
+            Data = DataPadrao(),
             Tipo = tipo == "Receita" ? TipoTransacao.Receita : TipoTransacao.Despesa,
             ContaId = OrigemFiltro.ContaId,
             CartaoCreditoId = OrigemFiltro.CartaoId,
@@ -135,7 +163,7 @@ public partial class TransacoesViewModel(
     }
 
     [RelayCommand]
-    private void Editar(Transacao? t)
+    private async Task Editar(Transacao? t)
     {
         if (t is null) return;
         if (t.EhPagamentoFatura)
@@ -144,8 +172,91 @@ public partial class TransacoesViewModel(
             return;
         }
 
+        // Saída ou entrada de uma transferência: abre a transferência inteira.
+        if (t.EhTransferencia)
+        {
+            Transferencia? transferencia = null;
+            if (await ExecutarAsync(async () => transferencia = await transferencias.ObterPorTransacaoAsync(t.Id)) && transferencia is not null)
+                AbrirTransferencia(transferencia);
+            return;
+        }
+
+        EditorTransferencia = null;
         Editor = new TransacaoEditorViewModel(t, Origens.Skip(1).ToList(), _todasCategorias);
     }
+
+    // ---------- Transferência ----------
+
+    private void AbrirTransferencia(Transferencia transferencia)
+    {
+        Editor = null;
+        Divisao = null;
+        EditorTransferencia = new TransferenciaEditorViewModel(transferencia, _contas, _cartoes);
+    }
+
+    [RelayCommand]
+    private void NovaTransferencia()
+    {
+        if (_contas.Count == 0)
+        {
+            Notificacao.Aviso("Cadastre uma conta antes de fazer transferências.");
+            return;
+        }
+
+        AbrirTransferencia(new Transferencia
+        {
+            Data = DataPadrao(),
+            ContaOrigemId = OrigemFiltro.ContaId,
+            CartaoCreditoId = OrigemFiltro.CartaoId,
+            Tipo = OrigemFiltro.EhCartao ? TipoTransferencia.PagamentoAntecipado : TipoTransferencia.EntreContas,
+        });
+    }
+
+    [RelayCommand]
+    private void CancelarTransferencia() => EditorTransferencia = null;
+
+    [RelayCommand]
+    private async Task SalvarTransferencia()
+    {
+        if (EditorTransferencia is null) return;
+        var transferencia = EditorTransferencia.Montar();
+        if (await ExecutarAsync(() => transferencias.SalvarAsync(transferencia)))
+        {
+            Notificacao.Sucesso(transferencia.Tipo switch
+            {
+                TipoTransferencia.PagamentoAntecipado => "Pagamento antecipado lançado: a fatura do cartão foi abatida.",
+                TipoTransferencia.AumentoDeLimite => "Transferência salva: o limite do cartão foi aumentado.",
+                TipoTransferencia.ResgateDeLimite => "Resgate salvo: o limite do cartão foi reduzido.",
+                _ => "Transferência salva.",
+            });
+            EditorTransferencia = null;
+            await CarregarUltimoAsync(FiltrarInternoAsync);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExcluirTransferencia()
+    {
+        if (EditorTransferencia is not { Novo: false } editor) return;
+        if (!await dialogos.ConfirmarAsync("Excluir transferência", MensagemExclusaoTransferencia(editor.Tipo, editor.Valor), "Excluir", destrutivo: true))
+            return;
+
+        if (await ExecutarAsync(() => transferencias.ExcluirAsync(editor.Id)))
+        {
+            Notificacao.Sucesso("Transferência excluída.");
+            EditorTransferencia = null;
+            await CarregarUltimoAsync(FiltrarInternoAsync);
+        }
+    }
+
+    private static string MensagemExclusaoTransferencia(TipoTransferencia tipo, decimal valor) =>
+        $"A saída e a entrada desta transferência ({valor:C}) serão excluídas." + tipo switch
+        {
+            TipoTransferencia.AumentoDeLimite => "\n\nO limite do cartão volta a ser o que era antes dela.",
+            TipoTransferencia.ResgateDeLimite => "\n\nO limite do cartão volta a ser o que era antes do resgate.",
+            TipoTransferencia.PagamentoAntecipado => "\n\nO crédito sai da fatura do cartão.",
+            _ => string.Empty,
+        };
 
     [RelayCommand]
     private void Cancelar() => Editor = null;
@@ -179,6 +290,26 @@ public partial class TransacoesViewModel(
     private async Task Excluir(Transacao? t)
     {
         if (t is null) return;
+
+        if (t.EhTransferencia)
+        {
+            Transferencia? transferencia = null;
+            if (!await ExecutarAsync(async () => transferencia = await transferencias.ObterPorTransacaoAsync(t.Id)) || transferencia is null) return;
+            if (!await dialogos.ConfirmarAsync("Excluir transferência",
+                    $"\"{t.Descricao}\" faz parte de uma transferência. " + MensagemExclusaoTransferencia(transferencia.Tipo, transferencia.Valor),
+                    "Excluir", destrutivo: true))
+                return;
+
+            if (await ExecutarAsync(() => transferencias.ExcluirAsync(transferencia.Id)))
+            {
+                Notificacao.Sucesso("Transferência excluída.");
+                EditorTransferencia = null;
+                await CarregarUltimoAsync(FiltrarInternoAsync);
+            }
+
+            return;
+        }
+
         var aviso = t switch
         {
             { EhParteDeDivisao: true } => "\n\nÉ uma parte de uma transação dividida: o valor volta para a transação principal.",
@@ -483,6 +614,7 @@ public partial class TransacaoEditorViewModel : ObservableObject
             RecorrenciaId = _original.RecorrenciaId,
             RecorrenciaNumero = _original.RecorrenciaNumero,
             TransacaoPrincipalId = _original.TransacaoPrincipalId,
+            ItemImportacaoOrigemId = _original.ItemImportacaoOrigemId,
             Etiquetas = Etiquetas,
         };
 

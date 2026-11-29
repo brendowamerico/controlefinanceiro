@@ -20,7 +20,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>ControleFinanceiro</AssemblyName>
     <!-- Versão do aplicativo (usada também pelo instalador) -->
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>Controle Financeiro</Product>
     <!-- Ícone do executável (Explorer, atalhos) -->
     <ApplicationIcon>Recursos\lucro-financeiro.ico</ApplicationIcon>

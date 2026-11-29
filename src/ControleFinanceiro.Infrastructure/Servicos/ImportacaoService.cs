@@ -81,8 +81,11 @@ public sealed partial class ImportacaoService(
                 .ToListAsync())
             .ToHashSet();
 
+        // Candidatas à conciliação: lançamentos pendentes e transferências ainda não confirmadas por extrato
+        // (uma transferência costuma ser registrada já efetivada, no dia em que é feita).
         var pendentes = UnirPartesDaDivisao(await db.Transacoes.AsNoTracking()
-            .Where(t => t.ContaId == contaId && t.Situacao == SituacaoTransacao.Pendente)
+            .Where(t => t.ContaId == contaId &&
+                        (t.Situacao == SituacaoTransacao.Pendente || (t.TransferenciaId != null && t.ChaveImportacao == null)))
             .ToListAsync());
         var pendentesUsadas = new HashSet<int>();
         var recorrenciasVariaveis = await RecorrenciasVariaveisAsync(db);
@@ -244,7 +247,8 @@ public sealed partial class ImportacaoService(
                     var existente = item.TransacaoCorrespondenteId is not { } idCorrespondente ? null
                         : cartao is not null
                             ? await db.Transacoes.FirstOrDefaultAsync(t => t.Id == idCorrespondente && t.CartaoCreditoId == cartao.Id && t.ChaveImportacao == null)
-                            : await db.Transacoes.FirstOrDefaultAsync(t => t.Id == idCorrespondente && t.Situacao == SituacaoTransacao.Pendente);
+                            : await db.Transacoes.FirstOrDefaultAsync(t => t.Id == idCorrespondente &&
+                                (t.Situacao == SituacaoTransacao.Pendente || (t.TransferenciaId != null && t.ChaveImportacao == null)));
 
                     if (existente is not null)
                     {

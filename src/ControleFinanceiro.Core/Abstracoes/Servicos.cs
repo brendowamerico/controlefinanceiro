@@ -104,6 +104,26 @@ public interface ITransacaoService
     Task JuntarAsync(int transacaoId);
 }
 
+public interface ITransferenciaService
+{
+    Task<Transferencia?> ObterAsync(int id);
+
+    /// <summary>A transferência de que a transação faz parte (saída ou entrada), ou nulo.</summary>
+    Task<Transferencia?> ObterPorTransacaoAsync(int transacaoId);
+
+    /// <summary>
+    /// Cria ou altera a transferência e suas transações de saída/entrada (alteradas no lugar, preservando conciliação com extrato).
+    /// No aumento/resgate de limite, ajusta o limite total do cartão (desfazendo antes o efeito anterior, numa alteração).
+    /// </summary>
+    Task SalvarAsync(Transferencia transferencia);
+
+    /// <summary>Exclui a transferência e suas transações; no aumento/resgate de limite, o limite do cartão volta ao que era.</summary>
+    Task ExcluirAsync(int id);
+
+    /// <summary>Saldo em garantia de cada cartão (aumentos menos resgates de limite até a data).</summary>
+    Task<IReadOnlyDictionary<int, decimal>> LimiteGarantidoAsync(DateOnly? ate = null);
+}
+
 public sealed record ParteDivisao(int? CategoriaId, int? SubcategoriaId, decimal Valor, string? Descricao = null);
 
 public interface IRecorrenciaService

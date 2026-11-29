@@ -133,15 +133,23 @@ public sealed partial class RelatorioService
             .Select(t => new { t.Data, t.Valor })
             .ToListAsync();
 
+        // Dinheiro guardado como garantia do cartão (limite garantido) continua sendo patrimônio.
+        var garantias = await db.Transferencias.AsNoTracking()
+            .Where(t => t.Tipo == TipoTransferencia.AumentoDeLimite || t.Tipo == TipoTransferencia.ResgateDeLimite)
+            .Select(t => new { t.Data, Valor = t.Tipo == TipoTransferencia.AumentoDeLimite ? t.Valor : -t.Valor })
+            .ToListAsync();
+
         var primeiroMes = PrimeiroDia(mesFinal).AddMonths(-(meses - 1));
         return Enumerable.Range(0, meses)
             .Select(i => Intervalo(primeiroMes.AddMonths(i)).Fim)
             .Select(fim =>
             {
-                var emContas = saldoInicial + movimentosConta.Where(m => m.Data <= fim).Sum(m => Sinal(m.Tipo, m.Valor));
+                var emContas = saldoInicial + movimentosConta.Where(m => m.Data <= fim).Sum(m => Sinal(m.Tipo, m.Valor))
+                               + garantias.Where(g => g.Data <= fim).Sum(g => g.Valor);
                 var divida = comprasCartao.Where(c => c.Data <= fim).Sum(c => -Sinal(c.Tipo, c.Valor))
                              - pagamentosFatura.Where(p => p.Data <= fim).Sum(p => p.Valor);
-                return new PatrimonioNaData(fim, emContas, Math.Max(0, divida));
+                // Pago a mais no cartão (pagamento antecipado maior que a dívida) é crédito a favor: conta como patrimônio.
+                return new PatrimonioNaData(fim, emContas + Math.Max(0, -divida), Math.Max(0, divida));
             })
             .ToList();
     }

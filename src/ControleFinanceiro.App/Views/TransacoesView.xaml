@@ -25,6 +25,8 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,52,0">
                 <ui:Button Content="Exportar" Icon="{ui:SymbolIcon ArrowDownload24}" Command="{Binding ExportarCommand}" Margin="0,0,16,0"
                            ToolTip="Salva as transações da lista (com os filtros atuais) numa planilha CSV" />
+                <ui:Button Content="Transferir" Icon="{ui:SymbolIcon ArrowSwap24}" Command="{Binding NovaTransferenciaCommand}" Margin="0,0,8,0"
+                           ToolTip="Move dinheiro entre suas contas, ou da conta para o cartão (abater a fatura ou aumentar o limite)" />
                 <ui:Button Content="Receita" Icon="{ui:SymbolIcon ArrowUp24}" Command="{Binding NovaCommand}" CommandParameter="Receita" Margin="0,0,8,0" />
                 <ui:Button Content="Despesa" Icon="{ui:SymbolIcon ArrowDown24}" Appearance="Primary" Command="{Binding NovaCommand}" CommandParameter="Despesa" />
             </StackPanel>
@@ -170,6 +172,116 @@
             </DockPanel>
         </Border>
 
+        <!-- Transferência -->
+        <Border DockPanel.Dock="Right" Style="{StaticResource PainelEditor}"
+                Visibility="{Binding EditorTransferencia, Converter={StaticResource VisivelSe}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding EditorTransferencia.Titulo}" Style="{StaticResource TituloSecao}" />
+
+                <DockPanel DockPanel.Dock="Bottom" Style="{StaticResource RodapeEditor}">
+                    <ui:Button DockPanel.Dock="Left" Content="Excluir" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger"
+                               Command="{Binding ExcluirTransferenciaCommand}"
+                               Visibility="{Binding EditorTransferencia.Novo, Converter={StaticResource VisivelSe}, ConverterParameter=inverter, FallbackValue=Collapsed}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <ui:Button Content="Cancelar" Command="{Binding CancelarTransferenciaCommand}" Margin="0,0,8,0" />
+                        <ui:Button Content="Salvar" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SalvarTransferenciaCommand}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- O que vai acontecer: sempre visível, logo acima do Salvar -->
+                <Border DockPanel.Dock="Bottom" CornerRadius="8" Padding="12,10" Margin="0,10,0,0" Background="{StaticResource CorPrimariaSuave}">
+                    <DockPanel>
+                        <ui:SymbolIcon DockPanel.Dock="Left" Symbol="Info24" Foreground="{StaticResource CorPrimaria}" Margin="0,0,10,0" VerticalAlignment="Top" />
+                        <TextBlock Text="{Binding EditorTransferencia.Efeito}" TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+
+                <ScrollViewer Style="{StaticResource RolagemEditor}">
+                <StackPanel DataContext="{Binding EditorTransferencia}">
+                    <WrapPanel>
+                        <RadioButton Style="{StaticResource Pilula}" Content="Entre contas" GroupName="ModoTransferencia" IsChecked="{Binding EhEntreContas}" />
+                        <RadioButton Style="{StaticResource Pilula}" Content="Para o cartão" GroupName="ModoTransferencia" IsChecked="{Binding EhParaCartao}"
+                                     IsEnabled="{Binding TemCartoes}" />
+                        <RadioButton Style="{StaticResource Pilula}" Content="Do cartão" GroupName="ModoTransferencia" IsChecked="{Binding EhDoCartao}"
+                                     IsEnabled="{Binding TemCartoes}" ToolTip="Resgate do limite garantido: o dinheiro volta para a conta e o limite diminui" />
+                    </WrapPanel>
+
+                    <StackPanel Visibility="{Binding MostraOrigemConta, Converter={StaticResource VisivelSe}}">
+                        <TextBlock Text="De (conta)" Style="{StaticResource RotuloCampo}" />
+                        <ComboBox ItemsSource="{Binding Contas}" SelectedItem="{Binding ContaOrigem}" DisplayMemberPath="Nome" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding MostraCartao, Converter={StaticResource VisivelSe}}">
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource RotuloCampo}">
+                                    <Setter Property="Text" Value="Para (cartão)" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding EhDoCartao}" Value="True">
+                                            <Setter Property="Text" Value="De (cartão)" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ComboBox ItemsSource="{Binding Cartoes}" SelectedItem="{Binding Cartao}" DisplayMemberPath="Nome" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding MostraDestinoConta, Converter={StaticResource VisivelSe}}">
+                        <TextBlock Text="Para (conta)" Style="{StaticResource RotuloCampo}" />
+                        <ComboBox ItemsSource="{Binding Contas}" SelectedItem="{Binding ContaDestino}" DisplayMemberPath="Nome" />
+                    </StackPanel>
+
+                    <!-- Para o cartão: abater a fatura ou aumentar o limite -->
+                    <StackPanel Visibility="{Binding EhParaCartao, Converter={StaticResource VisivelSe}}" Margin="0,12,0,0">
+                        <RadioButton GroupName="UsoNoCartao" IsChecked="{Binding AumentarLimite, Converter={StaticResource Negar}}">
+                            <TextBlock TextWrapping="Wrap"><Run Text="Abater a fatura" FontWeight="SemiBold" /><Run Text=" (pagamento antecipado: diminui o valor a pagar e libera limite)" /></TextBlock>
+                        </RadioButton>
+                        <RadioButton GroupName="UsoNoCartao" IsChecked="{Binding AumentarLimite}" Margin="0,6,0,0">
+                            <TextBlock TextWrapping="Wrap"><Run Text="Aumentar o limite" FontWeight="SemiBold" /><Run Text=" (limite garantido: o dinheiro fica como garantia e o limite total sobe)" /></TextBlock>
+                        </RadioButton>
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding MostraFatura, Converter={StaticResource VisivelSe}}">
+                        <TextBlock Text="Fatura" Style="{StaticResource RotuloCampo}" />
+                        <ComboBox ItemsSource="{Binding Faturas}" SelectedItem="{Binding MesFatura}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding StringFormat=MMMM/yyyy}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Valor (R$)" Style="{StaticResource RotuloCampo}" />
+                            <ui:TextBox Text="{Binding Valor, StringFormat=N2}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Data" Style="{StaticResource RotuloCampo}" />
+                            <DatePicker SelectedDate="{Binding Data}" SelectedDateFormat="Short" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Descrição (opcional)" Style="{StaticResource RotuloCampo}" />
+                    <ui:TextBox Text="{Binding Descricao}" PlaceholderText="Ex.: Reserva para a fatura" />
+
+                    <TextBlock Text="Observação" Style="{StaticResource RotuloCampo}" />
+                    <ui:TextBox Text="{Binding Observacao}" TextWrapping="Wrap" MinHeight="48" VerticalContentAlignment="Top" />
+
+                    <CheckBox Content="Agendada (pendente: ainda não aconteceu)" IsChecked="{Binding Pendente}" Margin="0,12,0,0"
+                              Visibility="{Binding PermitePendente, Converter={StaticResource VisivelSe}}" />
+                </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
         <!-- Divisão em categorias -->
         <Border DockPanel.Dock="Right" Style="{StaticResource PainelEditor}" Width="400"
                 Visibility="{Binding Divisao, Converter={StaticResource VisivelSe}}">
@@ -254,6 +366,10 @@
                                                        VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                        ToolTip="Lançamento recorrente (gerenciado em Recorrentes)"
                                                        Visibility="{Binding EhRecorrente, Converter={StaticResource VisivelSe}}" />
+                                        <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ArrowSwap24" FontSize="14" Margin="0,0,6,0"
+                                                       VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                       ToolTip="Transferência (editar ou excluir altera a saída e a entrada juntas)"
+                                                       Visibility="{Binding EhTransferencia, Converter={StaticResource VisivelSe}}" />
                                         <ui:SymbolIcon DockPanel.Dock="Left" Symbol="SplitVertical24" FontSize="14" Margin="0,0,6,0"
                                                        VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                                        ToolTip="Transação dividida em várias categorias"

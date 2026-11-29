@@ -81,3 +81,19 @@ public enum NivelOrcamento
     /// <summary>O gasto já passou do limite.</summary>
     [Description("Estourado")] Estourado = 2,
 }
+
+/// <summary>O que uma transferência faz: move dinheiro entre contas próprias ou entre uma conta e o cartão.</summary>
+public enum TipoTransferencia
+{
+    /// <summary>Sai de uma conta e entra em outra.</summary>
+    [Description("Entre contas")] EntreContas = 0,
+
+    /// <summary>Sai da conta e vira crédito na fatura do cartão: abate o valor a pagar e libera limite.</summary>
+    [Description("Pagamento antecipado do cartão")] PagamentoAntecipado = 1,
+
+    /// <summary>Sai da conta e fica como garantia do cartão (limite garantido): o limite total sobe.</summary>
+    [Description("Aumento de limite do cartão")] AumentoDeLimite = 2,
+
+    /// <summary>A garantia volta do cartão para a conta: o limite total desce.</summary>
+    [Description("Resgate de limite do cartão")] ResgateDeLimite = 3,
+}

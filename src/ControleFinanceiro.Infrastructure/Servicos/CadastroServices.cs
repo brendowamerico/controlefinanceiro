@@ -245,7 +245,8 @@ public sealed class CartaoService(IDbContextFactory<AppDbContext> fabrica) : ICa
     public async Task ExcluirAsync(int id)
     {
         await using var db = await fabrica.CreateDbContextAsync();
-        if (await db.Transacoes.AnyAsync(t => t.CartaoCreditoId == id || t.PagamentoFaturaCartaoId == id))
+        if (await db.Transacoes.AnyAsync(t => t.CartaoCreditoId == id || t.PagamentoFaturaCartaoId == id) ||
+            await db.Transferencias.AnyAsync(t => t.CartaoCreditoId == id))
             throw new RegraNegocioException("Este cartão possui lançamentos. Desative-o em vez de excluir.");
 
         await db.Cartoes.Where(c => c.Id == id).ExecuteDeleteAsync();

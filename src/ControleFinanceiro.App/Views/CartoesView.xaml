@@ -186,9 +186,12 @@
                     <Border DockPanel.Dock="Top" CornerRadius="8" Padding="16" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Margin="0,0,0,12">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
-                                <ui:Button Content="Pagar fatura" Icon="{ui:SymbolIcon Money24}" Appearance="Primary"
+                                <ui:Button Content="Pagar fatura" Icon="{ui:SymbolIcon Money24}" Appearance="Primary" HorizontalAlignment="Stretch"
                                            Command="{Binding IniciarPagamentoCommand}"
                                            Visibility="{Binding PodePagar, Converter={StaticResource VisivelSe}}" />
+                                <ui:Button Content="Transferir para o cartão" Icon="{ui:SymbolIcon ArrowSwap24}" Margin="0,6,0,0" HorizontalAlignment="Stretch"
+                                           Command="{Binding TransferirParaCartaoCommand}"
+                                           ToolTip="Pagamento antecipado (abate a fatura e libera limite) ou aumento de limite garantido" />
                                 <Border Style="{StaticResource Etiqueta}" Background="{StaticResource CorReceitaSuave}"
                                         Visibility="{Binding FaturaSelecionada.Paga, Converter={StaticResource VisivelSe}, FallbackValue=Collapsed}">
                                     <TextBlock Text="✓ Fatura paga" Foreground="{StaticResource CorReceita}" FontWeight="SemiBold" />

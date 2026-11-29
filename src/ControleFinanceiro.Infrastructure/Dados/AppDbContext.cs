@@ -17,9 +17,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Orcamento> Orcamentos => Set<Orcamento>();
     public DbSet<Meta> Metas => Set<Meta>();
     public DbSet<Regra> Regras => Set<Regra>();
+    public DbSet<Transferencia> Transferencias => Set<Transferencia>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<Transferencia>(e =>
+        {
+            e.Property(x => x.Descricao).HasMaxLength(200);
+            e.Property(x => x.Observacao).HasMaxLength(1000);
+            e.HasOne(x => x.ContaOrigem).WithMany().HasForeignKey(x => x.ContaOrigemId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.ContaDestino).WithMany().HasForeignKey(x => x.ContaDestinoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.CartaoCredito).WithMany().HasForeignKey(x => x.CartaoCreditoId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => x.Data);
+            e.Ignore(x => x.EnvolveCartao);
+            e.Ignore(x => x.EfeitoNoLimite);
+        });
+
         model.Entity<Conta>(e =>
         {
             e.Property(x => x.Nome).HasMaxLength(100).IsRequired();
@@ -82,6 +95,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne<Recorrencia>().WithMany().HasForeignKey(x => x.RecorrenciaId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => new { x.RecorrenciaId, x.RecorrenciaNumero });
             e.HasIndex(x => x.ItemImportacaoOrigemId);
+            e.Ignore(x => x.EhTransferencia);
+            e.HasOne<Transferencia>().WithMany().HasForeignKey(x => x.TransferenciaId).OnDelete(DeleteBehavior.Cascade);
         });
 
         model.Entity<Recorrencia>(e =>
