@@ -16,4 +16,10 @@ public sealed class DialogosMovel(ShellViewModel shell) : IDialogos
     public string? SalvarArquivo(string titulo, string filtro, string nomeSugerido) => null;
     public string? SelecionarPasta(string titulo, string? pastaInicial = null) => null;
     public Task<string?> PedirSenhaAsync(string titulo, string mensagem) => Task.FromResult<string?>(null);
+
+    public async Task AbrirNavegadorAsync(Uri endereco)
+    {
+        if (Avalonia.Controls.TopLevel.GetTopLevel(App.Raiz) is not { } topo || !await topo.Launcher.LaunchUriAsync(endereco))
+            throw new ControleFinanceiro.Core.RegraNegocioException("Não foi possível abrir o navegador deste aparelho.");
+    }
 }

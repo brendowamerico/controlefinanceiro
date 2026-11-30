@@ -132,20 +132,28 @@ Os backups ficam em `%LOCALAPPDATA%\ControleFinanceiro\backups` e são gerenciad
 
 ### Sincronização entre aparelhos
 
-Os mesmos dados em vários aparelhos por uma pasta compartilhada — de preferência no **Google Drive para computador** (ex.: `G:\Meu Drive`). Tela **Sincronização**:
+Os mesmos dados no computador e no celular. Tela **Sincronização**, de duas formas:
 
-1. No primeiro computador: escolha a pasta, dê um nome ao aparelho e crie uma **senha** → *Criar sincronização* (envia todos os dados).
-2. Nos outros: a mesma pasta e a mesma senha → *Entrar na sincronização* (os dados do aparelho são substituídos pelos da sincronização, depois de um backup "Antes de restaurar").
+- **Pasta** (computador e celular): uma pasta compartilhada no **Google Drive** — no computador, pelo Google Drive para computador (ex.: `G:\Meu Drive`; dentro dela é criada `ControleFinanceiro-Sync\`); no celular, a mesma `ControleFinanceiro-Sync` escolhida no seletor de pastas do Android (o app do Google Drive entrega a pasta; o acesso fica guardado como permissão permanente, `ArmazenamentoSaf`). Não precisa de projeto no Google Cloud.
+- **Conta do Google** (opcional): *Conectar conta do Google* abre o navegador para entrar e autorizar. Os arquivos ficam na **área do aplicativo** no Drive (`appDataFolder`: oculta, o aplicativo não vê os outros arquivos da conta — escopo `drive.appdata`). Exige o `google-oauth.json` na compilação (veja abaixo); quem sincroniza por pasta pode **mover para a conta do Google** (os arquivos são copiados e a senha continua a mesma).
+
+1. No primeiro aparelho: escolha a pasta (ou conecte a conta), dê um nome ao aparelho e crie uma **senha** → *Criar sincronização* (envia todos os dados).
+2. Nos outros: a mesma pasta (ou conta) e a mesma senha → *Entrar na sincronização* (os dados do aparelho são substituídos pelos da sincronização, depois de um backup "Antes de restaurar").
 
 Como funciona:
 
-- Dentro da pasta é criada `ControleFinanceiro-Sync\`. Cada aparelho grava **só na própria subpasta** arquivos novos de alterações (`aparelhos\<id>\00000001.cfs`...) e lê os dos outros — o serviço de nuvem nunca precisa juntar ou sobrescrever arquivos.
+- Cada aparelho grava **só os próprios** arquivos novos de alterações (`aparelhos/<id>/00000001.cfs`...) e lê os dos outros — nada é juntado ou sobrescrito. A mesma lógica serve para todos os armazenamentos (`IArmazenamentoSync`: `ArmazenamentoPasta`, `ArmazenamentoSaf` no celular e `DriveGoogle`). Os arquivos de cada aparelho são lidos em sequência: se a listagem vier sem algum (a nuvem ainda não mostrou), os seguintes esperam a próxima vez — nada é pulado. O número do último arquivo gravado também fica guardado no aparelho, para não colidir mesmo com a listagem incompleta.
 - As alterações são anotadas por **gatilhos do SQLite** (inclusive exclusões em cascata e gravações em massa) e enviadas campo a campo. Cada registro tem um **Uid** global; o `Id` continua local.
 - **Conflitos:** lançamentos feitos em aparelhos diferentes se somam; o mesmo campo alterado nos dois lados fica com a alteração mais recente; a exclusão vence as alterações — exceto quando o registro ainda é usado no outro aparelho (ex.: conta com lançamentos novos), que então volta a existir em todos. A mesma categoria criada nos dois lados vira uma só; ocorrências de recorrentes geradas nos dois aparelhos não duplicam.
-- **Criptografia:** arquivos compactados e cifrados com AES-256-GCM; a chave vem da senha (PBKDF2-SHA256) e fica guardada no computador protegida pelo Windows (DPAPI). A senha não é gravada em lugar nenhum.
-- Sincroniza ao abrir, a cada 5 minutos, ao fechar a janela e ao sair; o rodapé do menu mostra a situação. Arquivos ainda chegando da nuvem ficam para a próxima vez.
+- **Criptografia:** arquivos compactados e cifrados com AES-256-GCM; a chave vem da senha (PBKDF2-SHA256). A senha não é gravada em lugar nenhum. No computador, a chave e o acesso à conta do Google ficam protegidos pelo Windows (DPAPI); no celular, na pasta privada do aplicativo.
+- **Conta do Google:** autorização OAuth de aplicativo instalado (navegador + endereço local `127.0.0.1` + PKCE). O aplicativo guarda só o token de renovação; se o acesso for removido, a tela pede para conectar de novo.
+- Sincroniza ao abrir, a cada 5 minutos, ao fechar a janela (ou ir para o fundo, no celular) e ao sair; o rodapé do menu mostra a situação.
 - O Uid nunca é regravado numa edição (`AppDbContext` protege a coluna). A cada sincronização, uma conferência dos Uids envia como exclusão o que já foi enviado e não existe mais, e como novo o que existe e nunca foi enviado — a sincronização se corrige sozinha.
 - Restaurar um backup desativa a sincronização neste aparelho (para não misturar dados antigos com os dos outros).
+
+#### Credenciais do Google (`google-oauth.json`)
+
+A conexão com a conta precisa de um projeto no Google Cloud (passo a passo em [docs/google-cloud.md](docs/google-cloud.md)). O arquivo de credenciais baixado de lá fica na raiz do repositório como `google-oauth.json` — **fora do Git** (`.gitignore`) e embutido na compilação. Na publicação (GitHub Actions), vem do segredo `GOOGLE_OAUTH_JSON`. Sem ele, o aplicativo funciona normalmente, só sem a opção da conta do Google. Para testar outro arquivo sem recompilar: variável `CF_GOOGLE_OAUTH` com o caminho.
 
 ## Importação de extratos
 
@@ -190,7 +198,7 @@ services.AddSingleton<ILayoutExtratoPdf, LayoutMeuBancoPdf>();
 
 ## Aplicativo Android (em desenvolvimento)
 
-Telas do celular em **Avalonia 12** (`src/ControleFinanceiro.Movel`), sobre a mesma lógica do Windows (`ControleFinanceiro.Apresentacao`). Por enquanto: **Início** (saldo, receitas e despesas, contas a vencer, previsão, categorias, contas, últimas transações) e **Transações** (lista por mês, busca, filtros, nova despesa/receita, editar, excluir). Os dados ficam na pasta privada do aplicativo; a sincronização com o computador vem na próxima fase.
+Telas do celular em **Avalonia 12** (`src/ControleFinanceiro.Movel`), sobre a mesma lógica do Windows (`ControleFinanceiro.Apresentacao`). Por enquanto: **Início** (saldo, receitas e despesas, contas a vencer, previsão, categorias, contas, últimas transações), **Transações** (lista por mês, busca, filtros, nova despesa/receita, editar, excluir) e **Sincronizar** (escolhe a pasta ControleFinanceiro-Sync do Google Drive e entra na sincronização do computador). Os dados ficam na pasta privada do aplicativo.
 
 Fica numa solução separada, `ControleFinanceiro.Movel.slnx` (o CI e o instalador do Windows não precisam das ferramentas do Android). Requer a carga de trabalho `android` (ou `maui`) do .NET, o Android SDK e um JDK 17+:
 

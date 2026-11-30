@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
 using Wpf.Ui.Controls;
 
@@ -20,29 +19,53 @@ public sealed record LinhaAparelho(AparelhoSincronizado Aparelho)
         (Aparelho.UltimoEnvio is { } quando ? $"último envio em {quando:dd/MM/yyyy 'às' HH:mm}" : "ainda não enviou alterações");
 }
 
-/// <summary>Tela Sincronização: liga este computador a uma pasta do Google Drive (ou outra pasta sincronizada).</summary>
+/// <summary>
+/// Tela Sincronização: liga este computador a uma sincronização na conta do Google (funciona também no celular)
+/// ou numa pasta sincronizada (Google Drive para computador, só entre computadores).
+/// </summary>
 public partial class SincronizacaoViewModel : PaginaViewModel
 {
     private readonly IDialogos _dialogos;
-    private readonly ISincronizacaoService _servico;
+    private CancellationTokenSource? _conexao;
 
-    public SincronizacaoViewModel(INotificacao notificacao, IDialogos dialogos, Sincronizador sincronizador, ISincronizacaoService servico)
+    public SincronizacaoViewModel(INotificacao notificacao, IDialogos dialogos, Sincronizador sincronizador)
         : base(notificacao)
     {
         _dialogos = dialogos;
-        _servico = servico;
         Sincronizador = sincronizador;
         Sincronizador.PropertyChanged += AoMudarSincronizador;
+        _usarGoogle = sincronizador.GoogleDisponivel;
     }
 
     public Sincronizador Sincronizador { get; }
 
+    /// <summary>Configurar pela conta do Google (verdadeiro) ou por uma pasta (falso).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TemPasta), nameof(TextoBotao), nameof(ExplicacaoPasta))]
+    [NotifyPropertyChangedFor(nameof(UsarPasta), nameof(TemDestino), nameof(TextoBotao), nameof(Explicacao), nameof(PedirConfirmacao))]
+    private bool _usarGoogle;
+
+    public bool UsarPasta
+    {
+        get => !UsarGoogle;
+        set => UsarGoogle = !value;
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemDestino), nameof(TextoBotao), nameof(Explicacao), nameof(PedirConfirmacao))]
     private string? _pastaEscolhida;
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoBotao), nameof(ExplicacaoPasta))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoBotao), nameof(Explicacao), nameof(PedirConfirmacao))]
     private bool _pastaTemSincronizacao;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemDestino), nameof(TextoBotao), nameof(Explicacao), nameof(PedirConfirmacao), nameof(TemConta))]
+    private ContaGoogle? _contaConectada;
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoBotao), nameof(Explicacao), nameof(PedirConfirmacao))]
+    private bool _contaTemSincronizacao;
+
+    /// <summary>Esperando a pessoa autorizar no navegador.</summary>
+    [ObservableProperty] private bool _conectando;
 
     [ObservableProperty] private string _nomeAparelho = Environment.MachineName;
     [ObservableProperty] private string _senha = string.Empty;
@@ -50,27 +73,34 @@ public partial class SincronizacaoViewModel : PaginaViewModel
     [ObservableProperty] private string? _sugestaoGoogleDrive;
     [ObservableProperty] private IReadOnlyList<LinhaAparelho> _aparelhos = [];
 
-    public bool TemPasta => PastaEscolhida is not null;
+    public bool TemConta => ContaConectada is not null;
+    public bool TemDestino => UsarGoogle ? ContaConectada is not null : PastaEscolhida is not null;
     public bool TemSugestao => SugestaoGoogleDrive is not null && SugestaoGoogleDrive != PastaEscolhida;
-    public string TextoBotao => PastaTemSincronizacao ? "Entrar na sincronização" : "Criar sincronização";
+    private bool JaExiste => UsarGoogle ? ContaTemSincronizacao : PastaTemSincronizacao;
+    public bool PedirConfirmacao => !JaExiste;
+    public string TextoBotao => JaExiste ? "Entrar na sincronização" : "Criar sincronização";
 
-    public string ExplicacaoPasta => PastaEscolhida is null ? string.Empty
-        : PastaTemSincronizacao
-            ? "Esta pasta já tem uma sincronização (criada em outro aparelho). Ao entrar, os dados deste computador são " +
-              "substituídos pelos da sincronização — antes, é feito um backup automático."
-            : "Uma sincronização nova será criada nesta pasta com todos os dados deste computador. Depois, use a mesma " +
-              "pasta e a mesma senha nos outros aparelhos.";
+    public string Explicacao => !TemDestino ? string.Empty
+        : JaExiste
+            ? $"{(UsarGoogle ? "Esta conta" : "Esta pasta")} já tem uma sincronização (criada em outro aparelho). Ao entrar, os dados " +
+              "deste computador são substituídos pelos da sincronização — antes, é feito um backup automático."
+            : $"Uma sincronização nova será criada {(UsarGoogle ? "na conta" : "nesta pasta")} com todos os dados deste computador. " +
+              $"Depois, use {(UsarGoogle ? "a mesma conta" : "a mesma pasta")} e a mesma senha nos outros aparelhos.";
 
     partial void OnSugestaoGoogleDriveChanged(string? value) => OnPropertyChanged(nameof(TemSugestao));
 
     partial void OnPastaEscolhidaChanged(string? value)
     {
-        PastaTemSincronizacao = value is not null && _servico.PastaTemSincronizacao(value);
+        PastaTemSincronizacao = value is not null && Sincronizador.ExisteNaPasta(value);
         OnPropertyChanged(nameof(TemSugestao));
     }
 
+    /// <summary>Sincronizando por pasta: oferece levar para a conta do Google (para o celular).</summary>
+    public bool PodeMigrar => Sincronizador.UsaPasta && Sincronizador.GoogleDisponivel;
+
     private void AoMudarSincronizador(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(Sincronizador.UsaPasta)) OnPropertyChanged(nameof(PodeMigrar));
         if (e.PropertyName == nameof(Sincronizador.UltimaSincronizacao) && Sincronizador.Ativa) _ = AtualizarAparelhosAsync();
     }
 
@@ -82,14 +112,13 @@ public partial class SincronizacaoViewModel : PaginaViewModel
 
     private async Task AtualizarAparelhosAsync()
     {
-        if (Sincronizador.Pasta is not { } pasta) return;
         try
         {
-            Aparelhos = (await _servico.ListarAparelhosAsync(pasta)).Select(a => new LinhaAparelho(a)).ToList();
+            Aparelhos = (await Sincronizador.ListarAparelhosAsync()).Select(a => new LinhaAparelho(a)).ToList();
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or Core.RegraNegocioException)
         {
-            App.RegistrarErro(ex);
+            // Sem internet ou pasta indisponível: a lista fica como estava (o erro aparece na situação).
         }
     }
 
@@ -121,17 +150,59 @@ public partial class SincronizacaoViewModel : PaginaViewModel
     [RelayCommand]
     private void UsarGoogleDrive() => PastaEscolhida = SugestaoGoogleDrive;
 
+    /// <summary>Abre o navegador para autorizar e espera. Retorna nulo se a pessoa cancelar ou der erro.</summary>
+    private async Task<ContaGoogle?> ConectarAsync()
+    {
+        var cancelamento = _conexao = new CancellationTokenSource();
+        Conectando = true;
+        try
+        {
+            ContaGoogle? conta = null;
+            await ExecutarAsync(async () =>
+            {
+                try
+                {
+                    conta = await Sincronizador.ConectarGoogleAsync(_dialogos.AbrirNavegadorAsync, cancelamento.Token);
+                }
+                catch (OperationCanceledException) when (cancelamento.IsCancellationRequested)
+                {
+                    // A pessoa desistiu.
+                }
+            });
+            return conta;
+        }
+        finally
+        {
+            Conectando = false;
+            _conexao = null;
+        }
+    }
+
+    [RelayCommand]
+    private void CancelarConexao() => _conexao?.Cancel();
+
+    [RelayCommand]
+    private async Task ConectarGoogle()
+    {
+        if (await ConectarAsync() is not { } conta) return;
+        var existe = false;
+        if (!await ExecutarAsync(async () => existe = await Sincronizador.ExisteNoGoogleAsync(conta))) return;
+        ContaTemSincronizacao = existe;
+        ContaConectada = conta;
+    }
+
     [RelayCommand]
     private async Task Ativar()
     {
-        if (PastaEscolhida is not { } pasta) return;
+        if (!TemDestino) return;
         if (string.IsNullOrWhiteSpace(NomeAparelho))
         {
             Notificacao.Aviso("Dê um nome a este computador (aparece na lista de aparelhos).");
             return;
         }
 
-        if (PastaTemSincronizacao)
+        var nome = NomeAparelho.Trim();
+        if (JaExiste)
         {
             if (!await _dialogos.ConfirmarAsync("Entrar na sincronização",
                     "Os dados deste computador serão substituídos pelos da sincronização (de todos os aparelhos).\n\n" +
@@ -139,7 +210,9 @@ public partial class SincronizacaoViewModel : PaginaViewModel
                     "Entrar e substituir", destrutivo: true))
                 return;
 
-            if (await ExecutarAsync(() => Sincronizador.EntrarAsync(pasta, Senha, NomeAparelho.Trim())))
+            if (await ExecutarAsync(() => UsarGoogle
+                    ? Sincronizador.EntrarNoGoogleAsync(ContaConectada!, Senha, nome)
+                    : Sincronizador.EntrarNaPastaAsync(PastaEscolhida!, Senha, nome)))
                 Concluir("Pronto! Este computador agora está sincronizado.");
             return;
         }
@@ -150,7 +223,9 @@ public partial class SincronizacaoViewModel : PaginaViewModel
             return;
         }
 
-        if (await ExecutarAsync(() => Sincronizador.CriarAsync(pasta, Senha, NomeAparelho.Trim())))
+        if (await ExecutarAsync(() => UsarGoogle
+                ? Sincronizador.CriarNoGoogleAsync(ContaConectada!, Senha, nome)
+                : Sincronizador.CriarNaPastaAsync(PastaEscolhida!, Senha, nome)))
             Concluir("Sincronização criada. Guarde a senha: ela é pedida em cada aparelho novo e não pode ser recuperada.");
     }
 
@@ -159,8 +234,38 @@ public partial class SincronizacaoViewModel : PaginaViewModel
         Senha = string.Empty;
         ConfirmacaoSenha = string.Empty;
         PastaEscolhida = null;
+        ContaConectada = null;
         Notificacao.Sucesso(mensagem, "Sincronização");
         _ = AtualizarAparelhosAsync();
+    }
+
+    /// <summary>Leva a sincronização da pasta para a conta do Google, para o celular poder participar.</summary>
+    [RelayCommand]
+    private async Task MigrarParaGoogle()
+    {
+        if (!await _dialogos.ConfirmarAsync("Mover para a conta do Google",
+                "O celular não enxerga a pasta do computador: para ele participar, a sincronização passa a ficar na área do " +
+                "aplicativo na sua conta do Google, acessada pela internet.\n\n" +
+                "Os arquivos da pasta são copiados para lá e a senha continua a mesma. Nada muda nos dados deste computador.\n\n" +
+                "Se outro computador também usa esta pasta, depois mude-o da mesma forma (com a mesma conta).",
+                "Conectar e mover"))
+            return;
+
+        if (await ConectarAsync() is not { } conta) return;
+        if (await ExecutarAsync(() => Sincronizador.MigrarParaGoogleAsync(conta)))
+        {
+            Notificacao.Sucesso("A sincronização agora está na sua conta do Google. A pasta antiga " +
+                                "(ControleFinanceiro-Sync) não é mais usada e pode ser apagada.", "Sincronização");
+            _ = AtualizarAparelhosAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task Reconectar()
+    {
+        if (await ConectarAsync() is not { } conta) return;
+        if (await ExecutarAsync(() => Sincronizador.ReconectarGoogleAsync(conta)))
+            Notificacao.Sucesso("Conta do Google conectada de novo.", "Sincronização");
     }
 
     [RelayCommand]

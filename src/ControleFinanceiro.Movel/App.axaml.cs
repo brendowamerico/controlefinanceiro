@@ -19,6 +19,12 @@ public partial class App : Application
 
     public static string Plataforma { get; set; } = "Desktop";
 
+    /// <summary>Nome sugerido para este aparelho na sincronização (no Android, o modelo do celular).</summary>
+    public static string NomeAparelho { get; set; } = Environment.MachineName;
+
+    /// <summary>A tela principal (para abrir o navegador, por exemplo).</summary>
+    public static Control? Raiz { get; private set; }
+
     public static IServiceProvider Servicos { get; private set; } = null!;
 
     /// <summary>Só na prévia do Windows: chamado com a janela aberta (roteiro de capturas de tela).</summary>
@@ -50,22 +56,37 @@ public partial class App : Application
                 Width = 412,
                 Height = 880,
                 CanResize = false,
-                Content = new ShellView { DataContext = shell },
+                Content = Raiz = new ShellView { DataContext = shell },
             };
             desktop.MainWindow = janela;
             if (AoAbrirJanela is { } aoAbrir) janela.Opened += async (_, _) => await aoAbrir(janela, shell);
         }
         else if (ApplicationLifetime is IActivityApplicationLifetime atividade)
         {
-            atividade.MainViewFactory = () => new ShellView { DataContext = shell };
+            atividade.MainViewFactory = () => Raiz = new ShellView { DataContext = shell };
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime unica)
         {
-            unica.MainView = new ShellView { DataContext = shell };
+            unica.MainView = Raiz = new ShellView { DataContext = shell };
         }
 
+        AcompanharCicloDeVida(Servicos.GetRequiredService<Sincronizador>());
         _ = shell.IniciarAsync();
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>No celular: ao sair do aplicativo, envia as alterações; ao voltar, busca as dos outros aparelhos.</summary>
+    private void AcompanharCicloDeVida(Sincronizador sincronizador)
+    {
+        if (this.TryGetFeature<IActivatableLifetime>() is not { } ciclo) return;
+        ciclo.Deactivated += (_, e) =>
+        {
+            if (e.Kind == ActivationKind.Background) _ = sincronizador.SincronizarAoSairAsync();
+        };
+        ciclo.Activated += (_, e) =>
+        {
+            if (e.Kind == ActivationKind.Background) _ = sincronizador.SincronizarAsync(manual: false);
+        };
     }
 
     private static void RegistrarErro(Exception ex)

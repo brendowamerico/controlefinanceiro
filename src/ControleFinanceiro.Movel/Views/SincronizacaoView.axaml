@@ -1,0 +1,132 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="using:ControleFinanceiro.Movel.Servicos"
+             x:Class="ControleFinanceiro.Movel.Views.SincronizacaoView"
+             x:DataType="s:SincronizacaoMovelViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="16,12,16,16">
+            <TextBlock Text="Sincronização" Classes="titulo" Margin="0,0,0,4" />
+            <TextBlock Classes="rotulo" TextWrapping="Wrap" Margin="0,0,0,14"
+                       Text="Os mesmos dados no celular e no computador, pelo seu Google Drive. Tudo criptografado com uma senha sua." />
+
+            <!-- ───── Ativa ───── -->
+            <StackPanel IsVisible="{Binding Sincronizador.Ativa}">
+                <Border Classes="cartao">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding Sincronizador.Situacao}" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Sincronizador.UltimoErro}" TextWrapping="Wrap" Foreground="{StaticResource CorDespesa}"
+                                   IsVisible="{Binding Sincronizador.TemErro}" />
+                        <TextBlock Classes="rotulo" TextWrapping="Wrap" Text="{Binding Sincronizador.Local, StringFormat='Onde: {0}'}" Margin="0,4,0,0" />
+                        <TextBlock Classes="rotulo" TextWrapping="Wrap" Text="{Binding Sincronizador.NomeAparelho, StringFormat='Este celular: {0}'}" />
+                        <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,12,0,0"
+                                Content="Sincronizar agora" Command="{Binding SincronizarAgoraCommand}" IsEnabled="{Binding !Sincronizador.Sincronizando}" />
+                        <ProgressBar IsIndeterminate="True" IsVisible="{Binding Sincronizador.Sincronizando}" Margin="0,4,0,0" />
+                        <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,4,0,0"
+                                Content="Conectar a conta do Google de novo" Command="{Binding ReconectarCommand}"
+                                IsVisible="{Binding Sincronizador.PrecisaReconectar}" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Aparelhos" Classes="secao" Margin="0,4,0,10" />
+                <ItemsControl ItemsSource="{Binding Aparelhos}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="s:AparelhoMovel">
+                            <Border Classes="cartao" Padding="14,12" Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <PathIcon Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource CorPrimaria}"
+                                              Data="{StaticResource IconeComputador}" IsVisible="{Binding !EhCelular}" />
+                                    <PathIcon Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource CorPrimaria}"
+                                              Data="{StaticResource IconeCelular}" IsVisible="{Binding EhCelular}" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding Aparelho.Nome}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Detalhe}" Classes="rotulo" FontSize="12" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Classes="perigo" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,8,0,0"
+                        Content="Desativar neste celular" Command="{Binding DesativarCommand}" />
+            </StackPanel>
+
+            <!-- ───── Configurar ───── -->
+            <StackPanel IsVisible="{Binding !Sincronizador.Ativa}">
+                <!-- 1. Onde: a pasta do Drive (ou a conta do Google, se disponível) -->
+                <StackPanel IsVisible="{Binding SemDestino}">
+                    <Border Classes="cartao">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="1. Escolha a pasta da sincronização" FontWeight="SemiBold" />
+                            <TextBlock Classes="rotulo" TextWrapping="Wrap"
+                                       Text="A mesma pasta que o computador usa. No seletor, toque no menu (☰), escolha Google Drive, entre em Meu Drive, abra a pasta ControleFinanceiro-Sync e toque em Usar esta pasta." />
+                            <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Content="Escolher a pasta" Command="{Binding EscolherPastaCommand}" />
+                            <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="cartao" IsVisible="{Binding Sincronizador.GoogleDisponivel}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Ou: pela conta do Google" FontWeight="SemiBold" />
+                            <TextBlock Classes="rotulo" TextWrapping="Wrap"
+                                       Text="Se o computador sincroniza pela conta do Google, conecte a mesma conta. Depois de autorizar no navegador, volte para este aplicativo." />
+                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Content="Conectar conta do Google" Command="{Binding ConectarGoogleCommand}" IsVisible="{Binding !Conectando}" />
+                            <StackPanel Spacing="8" IsVisible="{Binding Conectando}">
+                                <ProgressBar IsIndeterminate="True" />
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Cancelar"
+                                        Command="{Binding CancelarConexaoCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 2. Nome e senha -->
+                <StackPanel IsVisible="{Binding TemDestino}">
+                    <Border Classes="cartao" Padding="14,12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel>
+                                <TextBlock Text="Sincronização em" Classes="rotulo" FontSize="12" />
+                                <TextBlock Text="{Binding Destino}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Trocar" VerticalAlignment="Center" Command="{Binding TrocarCommand}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="cartao" Background="{StaticResource CorPrimariaSuave}" BorderThickness="0">
+                        <TextBlock Text="{Binding Explicacao}" TextWrapping="Wrap" />
+                    </Border>
+
+                    <Border Classes="cartao">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Nome deste celular" Classes="rotulo" />
+                            <TextBox Text="{Binding NomeAparelho}" MaxLength="40" />
+                            <TextBlock Text="Senha da sincronização" Classes="rotulo" Margin="0,8,0,0" />
+                            <TextBox Text="{Binding Senha}" PasswordChar="•" PlaceholderText="A mesma senha do computador" />
+                            <TextBox Text="{Binding ConfirmacaoSenha}" PasswordChar="•" PlaceholderText="Repita a senha"
+                                     IsVisible="{Binding PedirConfirmacao}" />
+                            <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,10,0,0"
+                                    Content="{Binding TextoBotao}" Command="{Binding AtivarCommand}" IsEnabled="{Binding !Ocupado}" />
+                            <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" Margin="0,6,0,0" />
+                            <TextBlock Classes="rotulo" TextWrapping="Wrap" FontSize="12" IsVisible="{Binding Ocupado}"
+                                       Text="Baixando os dados pela pasta do Drive. Pode levar alguns segundos." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <Border Classes="cartao">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Como funciona" FontWeight="SemiBold" />
+                        <TextBlock Classes="rotulo" TextWrapping="Wrap"
+                                   Text="Cada aparelho grava as suas alterações em arquivos próprios na pasta e lê os dos outros. Lançamentos feitos em aparelhos diferentes se somam." />
+                        <TextBlock Classes="rotulo" TextWrapping="Wrap"
+                                   Text="Os arquivos vão criptografados com a sua senha: mesmo com acesso ao seu Drive, ninguém consegue lê-los. A senha não fica guardada em lugar nenhum." />
+                        <TextBlock Classes="rotulo" TextWrapping="Wrap"
+                                   Text="Sincroniza ao abrir o aplicativo, a cada 5 minutos com ele aberto e ao sair dele." />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

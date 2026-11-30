@@ -13,7 +13,7 @@
             <StackPanel>
                 <TextBlock Text="Sincronização" Style="{StaticResource TituloPagina}" />
                 <TextBlock Style="{StaticResource SubtituloPagina}" TextWrapping="Wrap"
-                           Text="Os mesmos dados em todos os seus aparelhos, por uma pasta do Google Drive. Tudo criptografado com uma senha sua." />
+                           Text="Os mesmos dados em todos os seus aparelhos — computador e celular — pela sua conta do Google. Tudo criptografado com uma senha sua." />
             </StackPanel>
         </DockPanel>
 
@@ -22,13 +22,15 @@
             <StackPanel>
                 <TextBlock Text="Como funciona" Style="{StaticResource TituloSecao}" />
                 <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,10"
-                           Text="Cada aparelho grava as suas alterações em arquivos próprios dentro da pasta, e lê os dos outros. Como ninguém escreve no arquivo do outro, nada é sobrescrito." />
+                           Text="Cada aparelho grava as suas alterações em arquivos próprios e lê os dos outros. Como ninguém escreve no arquivo do outro, nada é sobrescrito." />
                 <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,10"
                            Text="Lançamentos feitos em aparelhos diferentes se somam. Se o mesmo campo for alterado nos dois antes de sincronizar, fica a alteração mais recente; o que for excluído num aparelho sai de todos." />
                 <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,10"
+                           Text="Pela conta do Google, os arquivos ficam numa área oculta do seu Drive que só este aplicativo acessa — ele não vê os seus outros arquivos." />
+                <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,10"
                            Text="Os arquivos vão criptografados (AES-256) com a sua senha: mesmo com acesso ao seu Google Drive, ninguém consegue lê-los. A senha não é guardada em lugar nenhum — anote-a." />
                 <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap"
-                           Text="Sincroniza ao abrir, a cada 5 minutos, ao fechar a janela e ao sair. O Google Drive para computador leva os arquivos para a nuvem sozinho." />
+                           Text="Sincroniza ao abrir, a cada 5 minutos, ao fechar a janela e ao sair." />
             </StackPanel>
         </Border>
 
@@ -46,8 +48,11 @@
                             <TextBlock Text="{Binding Sincronizador.Situacao}" FontSize="18" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding Sincronizador.UltimoErro}" Foreground="{StaticResource CorDespesa}" TextWrapping="Wrap" Margin="0,4,0,0"
                                        Visibility="{Binding Sincronizador.TemErro, Converter={StaticResource VisivelSe}}" />
+                            <ui:Button Content="Conectar a conta do Google de novo" Icon="{ui:SymbolIcon PersonSync24}" Appearance="Primary"
+                                       Margin="0,8,0,0" Command="{Binding ReconectarCommand}"
+                                       Visibility="{Binding Sincronizador.PrecisaReconectar, Converter={StaticResource VisivelSe}}" />
                             <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,6,0,0">
-                                <Run Text="Pasta:" /> <Run Text="{Binding Sincronizador.Pasta, Mode=OneWay}" />
+                                <Run Text="Onde:" /> <Run Text="{Binding Sincronizador.Local, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap">
                                 <Run Text="Este computador:" /> <Run Text="{Binding Sincronizador.NomeAparelho, Mode=OneWay}" />
@@ -56,11 +61,25 @@
                     </DockPanel>
                 </Border>
 
+                <!-- Pasta → conta do Google (para o celular) -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource Painel}" Margin="0,0,0,16"
+                        Visibility="{Binding PodeMigrar, Converter={StaticResource VisivelSe}}">
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Content="Mover para a conta do Google"
+                                   Icon="{ui:SymbolIcon Phone24}" Appearance="Primary" Command="{Binding MigrarParaGoogleCommand}" />
+                        <StackPanel>
+                            <TextBlock Text="Quer usar no celular?" FontWeight="SemiBold" />
+                            <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Text="O celular não enxerga a pasta do computador. Mova a sincronização para a sua conta do Google (os arquivos são copiados, a senha continua a mesma) e depois conecte a mesma conta no celular." />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
                 <Border Style="{StaticResource Painel}">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Top" Text="Aparelhos sincronizados" Style="{StaticResource TituloSecao}" />
                         <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   Text="Para incluir outro aparelho: instale o aplicativo nele, abra Sincronização, escolha a mesma pasta e digite a mesma senha." />
+                                   Text="Para incluir outro aparelho: instale o aplicativo nele, abra Sincronização, conecte a mesma conta (ou escolha a mesma pasta) e digite a mesma senha." />
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding Aparelhos}">
                                 <ItemsControl.ItemTemplate>
@@ -88,35 +107,74 @@
                     Visibility="{Binding Sincronizador.Ativa, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
                 <StackPanel MaxWidth="560" HorizontalAlignment="Left">
                     <TextBlock Text="Configurar a sincronização" Style="{StaticResource TituloSecao}" />
-                    <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,14"
-                               Text="1. Instale o Google Drive para computador e entre na sua conta Google. Ele cria a unidade &quot;Meu Drive&quot; (normalmente G:)." />
 
-                    <TextBlock Text="2. Pasta da sincronização" Style="{StaticResource RotuloCampo}" />
-                    <DockPanel>
-                        <ui:Button DockPanel.Dock="Right" Content="Escolher pasta…" Icon="{ui:SymbolIcon Folder24}" Margin="8,0,0,0"
-                                   Command="{Binding EscolherPastaCommand}" />
-                        <ui:TextBox Text="{Binding PastaEscolhida, Mode=OneWay}" IsReadOnly="True" PlaceholderText="Nenhuma pasta escolhida" />
-                    </DockPanel>
-                    <ui:Button Content="{Binding SugestaoGoogleDrive}" ContentStringFormat="Usar {0}" Icon="{ui:SymbolIcon Cloud24}"
-                               Appearance="Secondary" Margin="0,8,0,0" Command="{Binding UsarGoogleDriveCommand}"
-                               Visibility="{Binding TemSugestao, Converter={StaticResource VisivelSe}}" />
-                    <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,6,0,0"
-                               Text="Dentro dela é criada a pasta &quot;ControleFinanceiro-Sync&quot;. Nos outros aparelhos, escolha a mesma pasta." />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14"
+                                Visibility="{Binding Sincronizador.GoogleDisponivel, Converter={StaticResource VisivelSe}}">
+                        <RadioButton Style="{StaticResource Pilula}" GroupName="ModoSync" Content="Conta do Google (computador e celular)"
+                                     IsChecked="{Binding UsarGoogle}" />
+                        <RadioButton Style="{StaticResource Pilula}" GroupName="ModoSync" Content="Pasta (só computadores)"
+                                     IsChecked="{Binding UsarPasta}" />
+                    </StackPanel>
 
-                    <StackPanel Visibility="{Binding TemPasta, Converter={StaticResource VisivelSe}}" Margin="0,16,0,0">
+                    <!-- Conta do Google -->
+                    <StackPanel Visibility="{Binding UsarGoogle, Converter={StaticResource VisivelSe}}">
+                        <TextBlock Text="1. Conta do Google" Style="{StaticResource RotuloCampo}" />
+                        <StackPanel Visibility="{Binding TemConta, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Button Content="Conectar conta do Google…" Icon="{ui:SymbolIcon Person24}" Appearance="Primary"
+                                           Command="{Binding ConectarGoogleCommand}" />
+                                <ui:Button Content="Cancelar" Margin="8,0,0,0" Command="{Binding CancelarConexaoCommand}"
+                                           Visibility="{Binding Conectando, Converter={StaticResource VisivelSe}}" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Text="Abre o navegador para você entrar na conta e autorizar. O aplicativo só acessa a área dele no Drive." />
+                            <TextBlock Text="Aguardando a autorização no navegador…" Foreground="{StaticResource CorPrimaria}" Margin="0,6,0,0"
+                                       Visibility="{Binding Conectando, Converter={StaticResource VisivelSe}}" />
+                        </StackPanel>
+                        <Border CornerRadius="8" Padding="12,10" Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                Visibility="{Binding TemConta, Converter={StaticResource VisivelSe}}">
+                            <DockPanel>
+                                <ui:Button DockPanel.Dock="Right" Content="Trocar" Command="{Binding ConectarGoogleCommand}" />
+                                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="PersonAvailable24" FontSize="22" Margin="0,0,10,0"
+                                               Foreground="{StaticResource CorReceita}" VerticalAlignment="Center" />
+                                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
+                                    <Run Text="Conectado:" /> <Run Text="{Binding ContaConectada.Email, Mode=OneWay, TargetNullValue='conta do Google'}" FontWeight="SemiBold" />
+                                </TextBlock>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Pasta -->
+                    <StackPanel Visibility="{Binding UsarPasta, Converter={StaticResource VisivelSe}}">
+                        <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,14"
+                                   Text="Instale o Google Drive para computador e entre na sua conta Google. Ele cria a unidade &quot;Meu Drive&quot; (normalmente G:)." />
+                        <TextBlock Text="1. Pasta da sincronização" Style="{StaticResource RotuloCampo}" />
+                        <DockPanel>
+                            <ui:Button DockPanel.Dock="Right" Content="Escolher pasta…" Icon="{ui:SymbolIcon Folder24}" Margin="8,0,0,0"
+                                       Command="{Binding EscolherPastaCommand}" />
+                            <ui:TextBox Text="{Binding PastaEscolhida, Mode=OneWay}" IsReadOnly="True" PlaceholderText="Nenhuma pasta escolhida" />
+                        </DockPanel>
+                        <ui:Button Content="{Binding SugestaoGoogleDrive}" ContentStringFormat="Usar {0}" Icon="{ui:SymbolIcon Cloud24}"
+                                   Appearance="Secondary" Margin="0,8,0,0" Command="{Binding UsarGoogleDriveCommand}"
+                                   Visibility="{Binding TemSugestao, Converter={StaticResource VisivelSe}}" />
+                        <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Text="Dentro dela é criada a pasta &quot;ControleFinanceiro-Sync&quot;. Nos outros computadores, escolha a mesma pasta." />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding TemDestino, Converter={StaticResource VisivelSe}}" Margin="0,16,0,0">
                         <Border CornerRadius="8" Padding="12,10" Background="{StaticResource CorPrimariaSuave}" Margin="0,0,0,14">
-                            <TextBlock Text="{Binding ExplicacaoPasta}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Explicacao}" TextWrapping="Wrap" />
                         </Border>
 
-                        <TextBlock Text="3. Nome deste computador" Style="{StaticResource RotuloCampo}" />
+                        <TextBlock Text="2. Nome deste computador" Style="{StaticResource RotuloCampo}" />
                         <ui:TextBox Text="{Binding NomeAparelho, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" />
 
-                        <TextBlock Text="4. Senha da sincronização" Style="{StaticResource RotuloCampo}" Margin="0,12,0,0" />
+                        <TextBlock Text="3. Senha da sincronização" Style="{StaticResource RotuloCampo}" Margin="0,12,0,0" />
                         <ui:PasswordBox Password="{Binding Senha, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                         PlaceholderText="Pelo menos 6 caracteres" />
                         <ui:PasswordBox Password="{Binding ConfirmacaoSenha, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                         PlaceholderText="Repita a senha" Margin="0,8,0,0"
-                                        Visibility="{Binding PastaTemSincronizacao, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+                                        Visibility="{Binding PedirConfirmacao, Converter={StaticResource VisivelSe}}" />
 
                         <ui:Button Content="{Binding TextoBotao}" Icon="{ui:SymbolIcon ArrowSync24}" Appearance="Primary"
                                    Margin="0,16,0,0" Command="{Binding AtivarCommand}" />

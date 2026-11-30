@@ -62,6 +62,7 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
     [
         new("Início", "IconeInicio", typeof(DashboardViewModel)),
         new("Transações", "IconeLista", typeof(TransacoesViewModel)),
+        new("Sincronizar", "IconeSincronizar", typeof(SincronizacaoMovelViewModel)),
     ];
 
     [ObservableProperty] private PaginaViewModel? _paginaAtual;
@@ -93,6 +94,21 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         }
 
         Abrir(Abas[0]);
+
+        // Sincronização: começa depois do banco pronto; quando chegam dados de outro aparelho, a tela recarrega.
+        var sincronizador = servicos.GetRequiredService<Sincronizador>();
+        sincronizador.DadosRecebidos += (_, _) =>
+        {
+            if (PaginaAtual is not TransacoesViewModel { Editando: true }) _ = PaginaAtual?.CarregarAsync();
+        };
+        try
+        {
+            await sincronizador.IniciarAsync();
+        }
+        catch (Exception ex)
+        {
+            RegistroErros.Registrar(ex);
+        }
     }
 
     [RelayCommand]

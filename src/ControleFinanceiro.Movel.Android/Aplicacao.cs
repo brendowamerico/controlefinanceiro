@@ -17,6 +17,7 @@ public class Aplicacao : AvaloniaAndroidApplication<App>
         // Banco e configurações na pasta privada do aplicativo (só ele acessa; sai junto ao desinstalar).
         App.PastaDados = FilesDir!.AbsolutePath;
         App.Plataforma = "Android";
+        App.NomeAparelho = global::Android.OS.Build.Model is { Length: > 0 } modelo ? modelo : "Celular";
         return base.CustomizeAppBuilder(builder).WithInterFont();
     }
 }

@@ -36,6 +36,7 @@ internal static class CapturaTelas
             main.NavegarPara<SincronizacaoViewModel>();
             await Capturar("s1-sync-inicial");
 
+            sync.UsarPasta = true;
             sync.PastaEscolhida = nuvem;
             sync.NomeAparelho = "PC de teste";
             sync.Senha = "senha-teste";

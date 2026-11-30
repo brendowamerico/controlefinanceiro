@@ -19,4 +19,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- Credenciais do cliente OAuth do Google (fora do Git). Sem o arquivo, só a sincronização por pasta fica disponível. -->
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)../../google-oauth.json')">
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../../google-oauth.json" LogicalName="google-oauth.json" Visible="false" />
+  </ItemGroup>
+
 </Project>

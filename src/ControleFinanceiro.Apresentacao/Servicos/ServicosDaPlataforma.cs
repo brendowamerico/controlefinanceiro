@@ -24,6 +24,9 @@ public interface IDialogos
 
     /// <summary>Pede uma senha (campo mascarado). Retorna nulo se o usuário cancelar.</summary>
     Task<string?> PedirSenhaAsync(string titulo, string mensagem);
+
+    /// <summary>Abre um endereço no navegador (ex.: a página do Google para autorizar a sincronização).</summary>
+    Task AbrirNavegadorAsync(Uri endereco);
 }
 
 /// <summary>Troca de tela: no Windows, o item do menu lateral; no celular, a navegação do aplicativo.</summary>

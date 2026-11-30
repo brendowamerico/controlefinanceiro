@@ -1,4 +1,5 @@
 using ControleFinanceiro.Apresentacao;
+using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,6 +18,12 @@ public static class Composicao
         services.AddSingleton<INavegacao>(sp => sp.GetRequiredService<ShellViewModel>());
         services.AddSingleton<INotificacao>(sp => sp.GetRequiredService<ShellViewModel>());
         services.AddSingleton<IDialogos, DialogosMovel>();
+        services.AddSingleton<ICofreSincronizacao, CofreSincronizacaoArquivo>();
+        // Pasta no celular: a escolhida no seletor do Android (o Drive inclusive), não um caminho de disco.
+        services.AddSingleton<ControleFinanceiro.Infrastructure.Sincronizacao.ArmazenamentosSync>();
+        services.AddSingleton<IArmazenamentosSync, ArmazenamentosMovel>();
+        services.AddSingleton<Sincronizador>();
+        services.AddSingleton<SincronizacaoMovelViewModel>();
         return services.BuildServiceProvider();
     }
 }

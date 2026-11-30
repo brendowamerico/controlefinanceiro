@@ -42,6 +42,50 @@ internal static class Program
         }
 
         while (shell.Iniciando) await Task.Delay(200);
+
+        // CF_PASTA_SYNC + CF_SENHA_SYNC: entra na sincronização dessa pasta como o celular faria (sem o seletor,
+        // que não dá para automatizar). Use só CÓPIAS: do banco e da pasta.
+        if (Environment.GetEnvironmentVariable("CF_PASTA_SYNC") is { Length: > 0 } caminho)
+        {
+            var vm = App.Servicos.GetRequiredService<SincronizacaoMovelViewModel>();
+            var sincronizador = App.Servicos.GetRequiredService<ControleFinanceiro.Apresentacao.Servicos.Sincronizador>();
+            shell.NavegarPara<SincronizacaoMovelViewModel>();
+            await Capturar("p01-escolher-pasta");
+
+            var pastaSync = await janela.StorageProvider.TryGetFolderFromPathAsync(new Uri(Path.GetFullPath(caminho)));
+            await vm.UsarPastaAsync(pastaSync!);
+            vm.Senha = Environment.GetEnvironmentVariable("CF_SENHA_SYNC") ?? string.Empty;
+            await Capturar("p02-pasta-escolhida");
+
+            // Entrar (a confirmação abre sobre a tela e é respondida aqui).
+            var entrar = vm.AtivarCommand.ExecuteAsync(null);
+            await Task.Delay(500);
+            shell.ResponderCommand.Execute("1");
+            await entrar;
+            await Capturar("p03-sincronizado");
+
+            var relatorio = new System.Text.StringBuilder();
+            relatorio.AppendLine($"Ativa: {sincronizador.Ativa} · {sincronizador.Situacao} · erro: {sincronizador.UltimoErro}");
+            foreach (var a in vm.Aparelhos) relatorio.AppendLine($"Aparelho: {a.Aparelho.Nome} ({a.Aparelho.Plataforma}) {a.Detalhe}");
+
+            // Um lançamento no "celular" e sincronizar de novo: tem de virar um arquivo novo na pasta.
+            var lancamentos = App.Servicos.GetRequiredService<TransacoesViewModel>();
+            shell.NavegarPara<TransacoesViewModel>();
+            await Task.Delay(800);
+            lancamentos.NovaCommand.Execute("Despesa");
+            lancamentos.Editor!.Descricao = "Lançado na prévia do celular";
+            lancamentos.Editor.Valor = 9.99m;
+            await lancamentos.SalvarCommand.ExecuteAsync(null);
+            var resultado = await sincronizador.SincronizarAsync(manual: true);
+            relatorio.AppendLine($"Segunda sincronização: {resultado}");
+            shell.NavegarPara<SincronizacaoMovelViewModel>();
+            await Capturar("p04-depois-de-lancar");
+
+            await File.WriteAllTextAsync(Path.Combine(pasta, "relatorio-pasta.txt"), relatorio.ToString());
+            janela.Close();
+            return;
+        }
+
         await Capturar("m01-inicio");
 
         // Rola o Dashboard até o fim para ver os outros cartões.
@@ -78,6 +122,19 @@ internal static class Program
             .ConfirmarAsync("Excluir transação", "Excluir \"Mercado\"? Esta ação não pode ser desfeita.", "Excluir", destrutivo: true);
         await Capturar("m09-confirmacao");
         shell.ResponderCommand.Execute("0");
+
+        // Sincronização: antes de conectar, aguardando o navegador e com a conta conectada (simulada).
+        var sincronizacao = App.Servicos.GetRequiredService<SincronizacaoMovelViewModel>();
+        shell.NavegarPara<SincronizacaoMovelViewModel>();
+        await Capturar("m10-sincronizar");
+        sincronizacao.Conectando = true;
+        await Capturar("m11-aguardando-navegador");
+        sincronizacao.Conectando = false;
+        sincronizacao.ContaTemSincronizacao = true;
+        sincronizacao.ContaConectada = new ControleFinanceiro.Core.Abstracoes.ContaGoogle("simulado", "pessoa@exemplo.com");
+        await Capturar("m12-conta-conectada");
+        sincronizacao.ContaTemSincronizacao = false;
+        await Capturar("m13-conta-sem-sincronizacao");
 
         janela.Close();
     }

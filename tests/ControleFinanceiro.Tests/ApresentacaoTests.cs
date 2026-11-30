@@ -144,5 +144,6 @@ public sealed class ApresentacaoTests : IAsyncLifetime
         public string? SelecionarPasta(string titulo, string? pastaInicial = null) => null;
         public Task<int> EscolherAsync(string titulo, string mensagem, string opcaoPrimaria, string opcaoSecundaria, bool destrutivo = false) => Task.FromResult(0);
         public Task<string?> PedirSenhaAsync(string titulo, string mensagem) => Task.FromResult<string?>(null);
+        public Task AbrirNavegadorAsync(Uri endereco) => Task.CompletedTask;
     }
 }

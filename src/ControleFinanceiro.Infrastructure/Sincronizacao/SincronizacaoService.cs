@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -12,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ControleFinanceiro.Infrastructure.Sincronizacao;
 
-/// <summary>Uma alteração de um registro, como vai para a pasta. As referências levam o Uid do outro registro.</summary>
+/// <summary>Uma alteração de um registro, como vai para o armazenamento. As referências levam o Uid do outro registro.</summary>
 internal sealed class Alteracao
 {
     [JsonPropertyName("t")] public string Tabela { get; set; } = string.Empty;
@@ -46,25 +47,23 @@ internal sealed class ArquivoAlteracoes
 
 internal sealed record InfoAparelho(string Nome, string Plataforma);
 
-/// <summary>Um arquivo da pasta que ainda não pôde ser lido (normalmente: ainda baixando da nuvem).</summary>
+/// <summary>Um arquivo que ainda não pôde ser lido (normalmente: ainda baixando da nuvem).</summary>
 internal sealed class ArquivoIlegivelException(string mensagem) : Exception(mensagem);
 
 /// <summary>
-/// Sincronização por pasta compartilhada. Estrutura da pasta:
+/// Sincronização por um armazenamento compartilhado (pasta ou Google Drive). Estrutura dos arquivos:
 /// <code>
-/// ControleFinanceiro-Sync/
 ///   sincronizacao.json            sal e verificador da senha
 ///   aparelhos/&lt;id&gt;/aparelho.json  nome do aparelho
 ///   aparelhos/&lt;id&gt;/00000001.cfs   alterações (compactadas e criptografadas), nunca reescritas
 /// </code>
-/// Cada aparelho só grava na própria subpasta, então nada é sobrescrito pelo serviço de nuvem. Ao sincronizar:
+/// Cada aparelho só grava os próprios arquivos, então nada é sobrescrito por outro aparelho. Ao sincronizar:
 /// 1) as alterações anotadas pelos gatilhos viram um arquivo novo; 2) os arquivos novos dos outros aparelhos são
 /// aplicados em ordem de selo, campo a campo, vencendo o mais recente.
 /// </summary>
 public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica, IBackupService backup) : ISincronizacaoService
 {
-    public const string NomeSubpasta = "ControleFinanceiro-Sync";
-    private const string ArquivoConfiguracao = "sincronizacao.json";
+    public const string ArquivoConfiguracao = "sincronizacao.json";
     private const string ArquivoAparelho = "aparelho.json";
     private const string PastaAparelhos = "aparelhos";
     private const string Extensao = ".cfs";
@@ -82,18 +81,16 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
     /// <summary>Selo de tempo UTC, no mesmo formato do <c>strftime</c> dos gatilhos.</summary>
     internal static string Agora() => DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
 
-    /// <summary>A subpasta de sincronização: a própria pasta, se for ela, ou "ControleFinanceiro-Sync" dentro dela.</summary>
-    public static string PastaDaSincronizacao(string pasta) =>
-        File.Exists(Path.Combine(pasta, ArquivoConfiguracao)) ? pasta : Path.Combine(pasta, NomeSubpasta);
-
-    public bool PastaTemSincronizacao(string pasta) => File.Exists(Path.Combine(PastaDaSincronizacao(pasta), ArquivoConfiguracao));
-
     private MapaSincronizacao Mapa()
     {
         if (_mapa is not null) return _mapa;
         using var db = fabrica.CreateDbContext();
         return _mapa = MapaSincronizacao.Criar(db.Model);
     }
+
+    // Fora da thread da tela: no celular, cada consulta à pasta do Drive pode levar segundos.
+    public Task<bool> ExisteAsync(IArmazenamentoSync armazenamento) =>
+        Task.Run(async () => (await Conteudo.ListarAsync(armazenamento)).TemConfiguracao);
 
     public Task<bool> AtivaAsync() => Task.Run(() =>
     {
@@ -103,17 +100,17 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
 
     // ───────────────────────────── Criar, entrar, desativar ─────────────────────────────
 
-    public Task<byte[]> CriarAsync(string pasta, string senha, string nomeAparelho, string plataforma) => ComTrava(() =>
+    public Task<byte[]> CriarAsync(IArmazenamentoSync armazenamento, string senha, string nomeAparelho, string plataforma) => ComTrava(async () =>
     {
         ValidarSenha(senha);
-        if (!Directory.Exists(pasta)) throw new RegraNegocioException("A pasta escolhida não existe.");
-        if (PastaTemSincronizacao(pasta))
-            throw new RegraNegocioException("Esta pasta já tem uma sincronização. Para usá-la, entre nela com a senha.");
+        var conteudo = await Conteudo.ListarAsync(armazenamento);
+        if (conteudo.TemConfiguracao)
+            throw new RegraNegocioException("Já existe uma sincronização aqui. Para usá-la, entre nela com a senha.");
 
-        var raiz = Path.Combine(pasta, NomeSubpasta);
         // Restos de uma tentativa anterior que não chegou ao fim (sem a configuração, ninguém os usa).
-        if (Directory.Exists(Path.Combine(raiz, PastaAparelhos))) Directory.Delete(Path.Combine(raiz, PastaAparelhos), recursive: true);
-        Directory.CreateDirectory(raiz);
+        foreach (var resto in conteudo.Arquivos.Where(a => a.Caminho.StartsWith(PastaAparelhos + "/", StringComparison.Ordinal)))
+            await armazenamento.ExcluirAsync(resto.Caminho);
+
         var (configuracao, chave) = CriptografiaSync.NovaConfiguracao(senha);
         var aparelho = Entidade.NovoUid();
 
@@ -138,25 +135,27 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
         }
 
         c.GravarEstado("Capturar", "1");
-        PrepararPastaDoAparelho(raiz, aparelho, nomeAparelho, plataforma);
-        EscreverArquivos(raiz, aparelho, chave, alteracoes);
-        File.WriteAllText(Path.Combine(raiz, ArquivoConfiguracao), JsonSerializer.Serialize(configuracao, JsonLegivel));
+        await GravarInfoAparelhoAsync(armazenamento, aparelho, nomeAparelho, plataforma);
+        var gravado = await EscreverArquivosAsync(armazenamento, aparelho, chave, alteracoes, ultimo: 0);
+        c.GravarEstado("UltimoArquivo", gravado.ToString(CultureInfo.InvariantCulture));
+        // A configuração vai por último: só com ela a sincronização passa a existir.
+        await armazenamento.GravarAsync(ArquivoConfiguracao, Encoding.UTF8.GetBytes(JsonSerializer.Serialize(configuracao, JsonLegivel)), substituir: true);
         c.GravarEstado("UltimaSincronizacao", Agora());
         c.Confirmar();
         return chave;
     });
 
-    public async Task<byte[]> EntrarAsync(string pasta, string senha, string nomeAparelho, string plataforma)
+    public async Task<byte[]> EntrarAsync(IArmazenamentoSync armazenamento, string senha, string nomeAparelho, string plataforma)
     {
-        var raiz = PastaDaSincronizacao(pasta);
-        var configuracao = LerConfiguracao(raiz);
+        var configuracao = await LerConfiguracaoAsync(armazenamento);
         var chave = CriptografiaSync.ChaveDaSenha(configuracao, senha);
 
         // Os dados deste aparelho serão substituídos: antes, uma cópia de segurança.
         await backup.CriarAsync(TipoBackup.AntesDeRestaurar);
 
-        return await ComTrava(() =>
+        return await ComTrava(async () =>
         {
+            var conteudo = await Conteudo.ListarAsync(armazenamento);
             var aparelho = Entidade.NovoUid();
             using var c = ConexaoSync.Abrir(fabrica);
 
@@ -169,14 +168,14 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
                 foreach (var tabela in Mapa().Tabelas.Keys) c.Executar($"DELETE FROM \"{tabela}\"");
                 c.GravarEstado("Aparelho", aparelho);
 
-                AplicarRemotas(c, raiz, chave, aparelho);
+                await AplicarRemotasAsync(c, armazenamento, conteudo, chave, aparelho);
 
                 if (c.Consultar("PRAGMA foreign_key_check").Count > 0)
                     throw new RegraNegocioException("Os dados da sincronização estão incompletos (ainda baixando?). Tente de novo em alguns minutos.");
 
                 c.GravarEstado("Capturar", "1");
                 c.GravarEstado("UltimaSincronizacao", Agora());
-                PrepararPastaDoAparelho(raiz, aparelho, nomeAparelho, plataforma);
+                await GravarInfoAparelhoAsync(armazenamento, aparelho, nomeAparelho, plataforma);
                 c.Confirmar();
             }
             finally
@@ -188,68 +187,95 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
         });
     }
 
+    public Task MigrarAsync(IArmazenamentoSync origem, IArmazenamentoSync destino, byte[] chave) => ComTrava(async () =>
+    {
+        var deOrigem = await Conteudo.ListarAsync(origem);
+        CriptografiaSync.ConferirChave(await LerConfiguracaoAsync(origem), chave);
+
+        var noDestino = await Conteudo.ListarAsync(destino);
+        if (noDestino.TemConfiguracao)
+            throw new RegraNegocioException("O destino já tem uma sincronização. Desative a deste aparelho e entre nela.");
+        foreach (var resto in noDestino.Arquivos) await destino.ExcluirAsync(resto.Caminho);
+
+        // A configuração vai por último: só com ela a sincronização passa a existir no destino.
+        foreach (var arquivo in deOrigem.Arquivos.OrderBy(a => a.Caminho == ArquivoConfiguracao))
+        {
+            var bytes = await origem.LerAsync(arquivo.Caminho)
+                        ?? throw new RegraNegocioException($"Não foi possível ler o arquivo {arquivo.Caminho} da sincronização.");
+            await destino.GravarAsync(arquivo.Caminho, bytes, substituir: false);
+        }
+
+        return true;
+    });
+
     public Task DesativarAsync() => ComTrava(() =>
     {
         using var c = ConexaoSync.Abrir(fabrica);
         c.Iniciar();
         LimparEstado(c);
         c.Confirmar();
-        return true;
+        return Task.FromResult(true);
     });
 
-    public Task<IReadOnlyList<AparelhoSincronizado>> ListarAparelhosAsync(string pasta) => Task.Run(() =>
+    public Task<IReadOnlyList<AparelhoSincronizado>> ListarAparelhosAsync(IArmazenamentoSync armazenamento) =>
+        Task.Run(() => ListarAparelhosForaDaTelaAsync(armazenamento));
+
+    private async Task<IReadOnlyList<AparelhoSincronizado>> ListarAparelhosForaDaTelaAsync(IArmazenamentoSync armazenamento)
     {
         string? este;
         using (var c = ConexaoSync.Abrir(fabrica)) este = c.LerEstado("Aparelho");
 
-        var dir = Path.Combine(PastaDaSincronizacao(pasta), PastaAparelhos);
-        if (!Directory.Exists(dir)) return (IReadOnlyList<AparelhoSincronizado>)[];
-
-        return Directory.GetDirectories(dir).Select(d =>
+        var conteudo = await Conteudo.ListarAsync(armazenamento);
+        var aparelhos = new List<AparelhoSincronizado>();
+        foreach (var id in conteudo.Aparelhos)
+        {
+            InfoAparelho? info = null;
+            try
             {
-                var id = Path.GetFileName(d);
-                InfoAparelho? info = null;
-                try
-                {
-                    info = JsonSerializer.Deserialize<InfoAparelho>(File.ReadAllText(Path.Combine(d, ArquivoAparelho)), JsonLegivel);
-                }
-                catch (Exception e) when (e is IOException or JsonException)
-                {
-                }
+                if (await armazenamento.LerAsync(CaminhoInfo(id)) is { } bytes) info = JsonSerializer.Deserialize<InfoAparelho>(bytes, JsonLegivel);
+            }
+            catch (Exception e) when (e is IOException or JsonException)
+            {
+            }
 
-                var ultimo = Directory.GetFiles(d, "*" + Extensao).Select(File.GetLastWriteTime).DefaultIfEmpty().Max();
-                return new AparelhoSincronizado(id, info?.Nome ?? "Aparelho", info?.Plataforma ?? string.Empty,
-                    ultimo == default ? null : ultimo, id == este);
-            })
-            .OrderByDescending(a => a.EsteAparelho).ThenBy(a => a.Nome)
-            .ToList();
-    });
+            var ultimo = conteudo.Arquivos
+                .Where(a => a.Caminho.StartsWith($"{PastaAparelhos}/{id}/", StringComparison.Ordinal) && a.Caminho.EndsWith(Extensao, StringComparison.Ordinal))
+                .Select(a => a.Modificado).Max();
+            aparelhos.Add(new AparelhoSincronizado(id, info?.Nome ?? "Aparelho", info?.Plataforma ?? string.Empty, ultimo, id == este));
+        }
+
+        return aparelhos.OrderByDescending(a => a.EsteAparelho).ThenBy(a => a.Nome).ToList();
+    }
 
     // ───────────────────────────── Sincronizar ─────────────────────────────
 
-    public Task<ResultadoSincronizacao> SincronizarAsync(string pasta, byte[] chave) => ComTrava(() =>
+    public Task<ResultadoSincronizacao> SincronizarAsync(IArmazenamentoSync armazenamento, byte[] chave) => ComTrava(async () =>
     {
-        var raiz = PastaDaSincronizacao(pasta);
-        if (!Directory.Exists(raiz))
-            throw new RegraNegocioException("A pasta da sincronização não foi encontrada. Confira se o Google Drive está aberto.");
-        CriptografiaSync.ConferirChave(LerConfiguracao(raiz), chave);
+        var conteudo = await Conteudo.ListarAsync(armazenamento);
+        CriptografiaSync.ConferirChave(await LerConfiguracaoAsync(armazenamento), chave);
 
         using var c = ConexaoSync.Abrir(fabrica);
         var aparelho = c.LerEstado("Aparelho");
         if (aparelho is null || c.LerEstado("Capturar") != "1")
             throw new RegraNegocioException("A sincronização não está ativa neste aparelho.");
 
-        PrepararPastaDoAparelho(raiz, aparelho, nome: null, plataforma: null);
+        if (!conteudo.Contem(CaminhoInfo(aparelho))) await GravarInfoAparelhoAsync(armazenamento, aparelho, "Aparelho", string.Empty);
 
-        // 1) Envia o que mudou aqui.
+        // 1) Envia o que mudou aqui. Se a gravação falhar, a transação volta e tudo fica para a próxima vez.
         c.Iniciar();
         var locais = ColetarLocais(c, aparelho);
-        if (locais.Count > 0) EscreverArquivos(raiz, aparelho, chave, locais);
+        if (locais.Count > 0)
+        {
+            // O último número vem da listagem e também do que este aparelho já gravou (a listagem pode vir incompleta).
+            var ultimo = Math.Max(conteudo.UltimoNumero(aparelho), int.TryParse(c.LerEstado("UltimoArquivo"), out var u) ? u : 0);
+            var gravado = await EscreverArquivosAsync(armazenamento, aparelho, chave, locais, ultimo);
+            c.GravarEstado("UltimoArquivo", gravado.ToString(CultureInfo.InvariantCulture));
+        }
         c.Confirmar();
 
         // 2) Aplica o que mudou nos outros aparelhos.
         c.Iniciar();
-        var (recebidas, conflitos, adiadas) = AplicarRemotas(c, raiz, chave, aparelho);
+        var (recebidas, conflitos, adiadas) = await AplicarRemotasAsync(c, armazenamento, conteudo, chave, aparelho);
         c.GravarEstado("UltimaSincronizacao", Agora());
         c.Confirmar();
 
@@ -325,35 +351,33 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
 
     // ───────────────────────────── Aplicar alterações dos outros ─────────────────────────────
 
-    private (int Recebidas, int Conflitos, int Adiadas) AplicarRemotas(ConexaoSync c, string raiz, byte[] chave, string aparelho)
+    private async Task<(int Recebidas, int Conflitos, int Adiadas)> AplicarRemotasAsync(
+        ConexaoSync c, IArmazenamentoSync armazenamento, Conteudo conteudo, byte[] chave, string aparelho)
     {
         var lote = new List<Alteracao>();
         var lidos = new Dictionary<string, int>();
-        var dirAparelhos = Path.Combine(raiz, PastaAparelhos);
 
-        if (Directory.Exists(dirAparelhos))
+        foreach (var outro in conteudo.Aparelhos.Where(a => a != aparelho))
         {
-            foreach (var dir in Directory.GetDirectories(dirAparelhos))
+            var lido = int.TryParse(c.LerEstado($"Lido:{outro}"), out var n) ? n : 0;
+            foreach (var (numero, caminho) in conteudo.ArquivosDoAparelho(outro).Where(a => a.Numero > lido))
             {
-                var outro = Path.GetFileName(dir);
-                if (outro == aparelho) continue;
-
-                var lido = int.TryParse(c.LerEstado($"Lido:{outro}"), out var n) ? n : 0;
-                foreach (var (numero, arquivo) in ArquivosDoAparelho(dir).Where(a => a.Numero > lido))
+                // Os arquivos de cada aparelho são numerados em sequência. Se falta um na listagem (a nuvem ainda não
+                // mostrou), para aqui: o resto espera a próxima vez, senão o que falta seria pulado para sempre.
+                if (numero != (lidos.TryGetValue(outro, out var anterior) ? anterior : lido) + 1) break;
+                try
                 {
-                    try
-                    {
-                        var conteudo = CriptografiaSync.DecifrarJson<ArquivoAlteracoes>(chave, File.ReadAllBytes(arquivo));
-                        if (conteudo.Versao > VersaoFormato)
-                            throw new RegraNegocioException("Outro aparelho usa uma versão mais nova do aplicativo. Atualize este aparelho para sincronizar.");
-                        lote.AddRange(conteudo.Alteracoes);
-                        lidos[outro] = numero;
-                    }
-                    catch (Exception e) when (e is IOException or ArquivoIlegivelException)
-                    {
-                        // Provavelmente ainda chegando pela nuvem: os próximos deste aparelho ficam para a próxima vez.
-                        break;
-                    }
+                    var bytes = await armazenamento.LerAsync(caminho) ?? throw new ArquivoIlegivelException("Arquivo sumiu.");
+                    var arquivo = CriptografiaSync.DecifrarJson<ArquivoAlteracoes>(chave, bytes);
+                    if (arquivo.Versao > VersaoFormato)
+                        throw new RegraNegocioException("Outro aparelho usa uma versão mais nova do aplicativo. Atualize este aparelho para sincronizar.");
+                    lote.AddRange(arquivo.Alteracoes);
+                    lidos[outro] = numero;
+                }
+                catch (Exception e) when (e is IOException or ArquivoIlegivelException)
+                {
+                    // Provavelmente ainda chegando pela nuvem: os próximos deste aparelho ficam para a próxima vez.
+                    break;
                 }
             }
         }
@@ -369,6 +393,7 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
         foreach (var (outro, numero) in lidos) c.GravarEstado($"Lido:{outro}", numero.ToString(CultureInfo.InvariantCulture));
         return resultado;
     }
+
 
     /// <summary>Aplica um lote de alterações recebidas dentro da transação aberta.</summary>
     private sealed class Aplicacao(ConexaoSync c, MapaSincronizacao mapa, List<Alteracao> lote)
@@ -685,6 +710,7 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
         _ => valor.ToJsonString(),
     };
 
+
     private static void LimparEstado(ConexaoSync c)
     {
         foreach (var tabela in TabelasDeControle) c.Executar($"DELETE FROM \"{tabela}\"");
@@ -698,46 +724,71 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
             throw new RegraNegocioException("A senha da sincronização precisa ter pelo menos 6 caracteres.");
     }
 
-    private static ConfiguracaoPasta LerConfiguracao(string raiz)
+    private static async Task<ConfiguracaoPasta> LerConfiguracaoAsync(IArmazenamentoSync armazenamento)
     {
-        var arquivo = Path.Combine(raiz, ArquivoConfiguracao);
-        if (!File.Exists(arquivo)) throw new RegraNegocioException("Esta pasta não tem uma sincronização do Controle Financeiro.");
-        return JsonSerializer.Deserialize<ConfiguracaoPasta>(File.ReadAllText(arquivo), JsonLegivel)
-               ?? throw new RegraNegocioException("A configuração da sincronização está danificada.");
+        var bytes = await armazenamento.LerAsync(ArquivoConfiguracao)
+                    ?? throw new RegraNegocioException("Não há uma sincronização do Controle Financeiro aqui.");
+        try
+        {
+            return JsonSerializer.Deserialize<ConfiguracaoPasta>(bytes, JsonLegivel)
+                   ?? throw new RegraNegocioException("A configuração da sincronização está danificada.");
+        }
+        catch (JsonException)
+        {
+            throw new RegraNegocioException("A configuração da sincronização está danificada.");
+        }
     }
 
-    private static void PrepararPastaDoAparelho(string raiz, string aparelho, string? nome, string? plataforma)
-    {
-        var dir = Path.Combine(raiz, PastaAparelhos, aparelho);
-        Directory.CreateDirectory(dir);
-        var arquivo = Path.Combine(dir, ArquivoAparelho);
-        if (nome is null && File.Exists(arquivo)) return;
-        File.WriteAllText(arquivo, JsonSerializer.Serialize(new InfoAparelho(nome ?? "Aparelho", plataforma ?? string.Empty), JsonLegivel));
-    }
+    private static string CaminhoInfo(string aparelho) => $"{PastaAparelhos}/{aparelho}/{ArquivoAparelho}";
 
-    private static IEnumerable<(int Numero, string Arquivo)> ArquivosDoAparelho(string dir) =>
-        Directory.GetFiles(dir, "*" + Extensao)
-            .Select(a => (Numero: int.TryParse(Path.GetFileNameWithoutExtension(a), out var n) ? n : 0, Arquivo: a))
-            .Where(a => a.Numero > 0)
-            .OrderBy(a => a.Numero);
+    private static Task GravarInfoAparelhoAsync(IArmazenamentoSync armazenamento, string aparelho, string nome, string plataforma) =>
+        armazenamento.GravarAsync(CaminhoInfo(aparelho),
+            Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new InfoAparelho(nome, plataforma), JsonLegivel)), substituir: true);
 
-    /// <summary>Grava as alterações em arquivos novos (nunca reescreve um existente): temporário e depois renomeia.</summary>
-    private static void EscreverArquivos(string raiz, string aparelho, byte[] chave, List<Alteracao> alteracoes)
+    /// <summary>Grava as alterações em arquivos novos, numerados a partir do último (nunca reescreve um existente).</summary>
+    private static async Task<int> EscreverArquivosAsync(IArmazenamentoSync armazenamento, string aparelho, byte[] chave, List<Alteracao> alteracoes, int ultimo)
     {
-        var dir = Path.Combine(raiz, PastaAparelhos, aparelho);
-        var numero = ArquivosDoAparelho(dir).Select(a => a.Numero).DefaultIfEmpty(0).Max();
+        var numero = ultimo;
         foreach (var parte in alteracoes.Chunk(AlteracoesPorArquivo))
         {
             numero++;
             var conteudo = new ArquivoAlteracoes { Versao = VersaoFormato, Aparelho = aparelho, Alteracoes = [.. parte] };
-            var destino = Path.Combine(dir, numero.ToString("D8", CultureInfo.InvariantCulture) + Extensao);
-            var temporario = destino + ".tmp";
-            File.WriteAllBytes(temporario, CriptografiaSync.CifrarJson(chave, conteudo));
-            File.Move(temporario, destino, overwrite: false);
+            var caminho = $"{PastaAparelhos}/{aparelho}/{numero.ToString("D8", CultureInfo.InvariantCulture)}{Extensao}";
+            await armazenamento.GravarAsync(caminho, CriptografiaSync.CifrarJson(chave, conteudo), substituir: false);
         }
+
+        return numero;
     }
 
-    private async Task<T> ComTrava<T>(Func<T> acao)
+    /// <summary>O que há no armazenamento, organizado por aparelho.</summary>
+    private sealed class Conteudo(IReadOnlyList<ArquivoSync> arquivos)
+    {
+        public IReadOnlyList<ArquivoSync> Arquivos { get; } = arquivos;
+
+        public static async Task<Conteudo> ListarAsync(IArmazenamentoSync armazenamento) => new(await armazenamento.ListarAsync());
+
+        public bool Contem(string caminho) => Arquivos.Any(a => a.Caminho == caminho);
+
+        public bool TemConfiguracao => Contem(ArquivoConfiguracao);
+
+        private IEnumerable<(string Aparelho, string Nome, string Caminho)> DosAparelhos() =>
+            Arquivos.Select(a => (Partes: a.Caminho.Split('/'), a.Caminho))
+                .Where(a => a.Partes.Length == 3 && a.Partes[0] == PastaAparelhos)
+                .Select(a => (a.Partes[1], a.Partes[2], a.Caminho));
+
+        public IEnumerable<string> Aparelhos => DosAparelhos().Select(a => a.Aparelho).Distinct();
+
+        public IEnumerable<(int Numero, string Caminho)> ArquivosDoAparelho(string aparelho) =>
+            DosAparelhos()
+                .Where(a => a.Aparelho == aparelho && a.Nome.EndsWith(Extensao, StringComparison.Ordinal))
+                .Select(a => (Numero: int.TryParse(a.Nome[..^Extensao.Length], NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0, a.Caminho))
+                .Where(a => a.Numero > 0)
+                .OrderBy(a => a.Numero);
+
+        public int UltimoNumero(string aparelho) => ArquivosDoAparelho(aparelho).Select(a => a.Numero).DefaultIfEmpty(0).Max();
+    }
+
+    private async Task<T> ComTrava<T>(Func<Task<T>> acao)
     {
         await _trava.WaitAsync();
         try

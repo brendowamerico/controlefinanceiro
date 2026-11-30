@@ -487,3 +487,6 @@ $RECYCLE.BIN/
 *.db-wal
 publicar/
 instalador/saida/
+
+# Credenciais do Google (cliente OAuth do projeto no Google Cloud): embutidas na compilação, nunca no Git
+google-oauth.json

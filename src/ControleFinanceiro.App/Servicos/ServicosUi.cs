@@ -56,6 +56,12 @@ public sealed class Dialogos(IContentDialogService dialogos) : IDialogos
         };
     }
 
+    public Task AbrirNavegadorAsync(Uri endereco)
+    {
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(endereco.AbsoluteUri) { UseShellExecute = true });
+        return Task.CompletedTask;
+    }
+
     public async Task<string?> PedirSenhaAsync(string titulo, string mensagem)
     {
         var senha = new Wpf.Ui.Controls.PasswordBox { PlaceholderText = "Senha do arquivo", Margin = new System.Windows.Thickness(0, 12, 0, 0) };

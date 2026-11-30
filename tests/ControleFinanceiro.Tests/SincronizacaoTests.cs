@@ -18,7 +18,11 @@ public sealed class SincronizacaoTests : IAsyncLifetime
     private readonly RelogioDeTeste _relogio = new(new DateTime(2026, 1, 15, 12, 0, 0));
     private Aparelho _pc = null!;
     private Aparelho _celular = null!;
-    private string Pasta => Path.Combine(_raiz, "nuvem");
+    private string PastaNuvem => Path.Combine(_raiz, "nuvem");
+    private DriveFalso? _drive;
+
+    /// <summary>Onde a sincronização fica: a pasta ou, se o teste ligar <see cref="_drive"/>, a conta do Google (simulada).</summary>
+    private IArmazenamentoSync Pasta => _drive is null ? new ArmazenamentoPasta(PastaNuvem) : _drive.Armazenamento();
 
     private static DateOnly D(int ano, int mes, int dia) => new(ano, mes, dia);
 
@@ -44,7 +48,7 @@ public sealed class SincronizacaoTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        Directory.CreateDirectory(Pasta);
+        Directory.CreateDirectory(PastaNuvem);
         _pc = await NovoAparelhoAsync("pc");
         _celular = await NovoAparelhoAsync("celular");
     }
@@ -382,7 +386,7 @@ public sealed class SincronizacaoTests : IAsyncLifetime
         Assert.Contains("Senha incorreta", erro.Message);
         Assert.False(await _celular.Sync.AtivaAsync());
 
-        var arquivos = Directory.GetFiles(Path.Combine(Pasta, SincronizacaoService.NomeSubpasta), "*.cfs", SearchOption.AllDirectories);
+        var arquivos = Directory.GetFiles(Path.Combine(PastaNuvem, ArmazenamentoPasta.NomeSubpasta), "*.cfs", SearchOption.AllDirectories);
         Assert.NotEmpty(arquivos);
         foreach (var arquivo in arquivos)
         {
@@ -411,6 +415,122 @@ public sealed class SincronizacaoTests : IAsyncLifetime
         await SincronizarAsync(_celular);
         await using var db = _celular.Db();
         Assert.False(await db.Transacoes.AnyAsync(t => t.Descricao == "Sem sincronizar"));
+    }
+
+    /// <summary>Listagem que esconde alguns arquivos (como o Drive do celular, que às vezes ainda não mostrou tudo).</summary>
+    private sealed class ListagemIncompleta(IArmazenamentoSync real, Func<string, bool> esconder) : IArmazenamentoSync
+    {
+        public async Task<IReadOnlyList<ArquivoSync>> ListarAsync() => (await real.ListarAsync()).Where(a => !esconder(a.Caminho)).ToList();
+        public Task<byte[]?> LerAsync(string caminho) => real.LerAsync(caminho);
+        public Task GravarAsync(string caminho, byte[] conteudo, bool substituir) => real.GravarAsync(caminho, conteudo, substituir);
+        public Task ExcluirAsync(string caminho) => real.ExcluirAsync(caminho);
+    }
+
+    [Fact]
+    public async Task ListagemIncompletaNaoPerdeNemSobrescreveArquivos()
+    {
+        var (corrente, _) = await DadosIniciaisAsync();
+        await ConectarAsync();
+        for (var i = 1; i <= 3; i++)
+        {
+            await _pc.S<ITransacaoService>().SalvarAsync(new Transacao
+            {
+                Data = D(2026, 1, 20 + i), Descricao = $"Lote {i}", Valor = i, Tipo = TipoTransacao.Despesa, ContaId = corrente.Id,
+            });
+            await SincronizarAsync(_pc);
+        }
+
+        var pc = (await Pasta.ListarAsync()).Single(a => a.Caminho.EndsWith("00000004.cfs")).Caminho.Split('/')[1];
+
+        // O celular não vê o 3º arquivo do PC: aplica só o que vem antes dele, e o resto espera.
+        await _celular.Sync.SincronizarAsync(new ListagemIncompleta(Pasta, c => c.EndsWith("00000003.cfs")), _celular.Chave);
+        await TransacaoAsync(_celular, "Lote 1");
+        await using (var db = _celular.Db())
+            Assert.False(await db.Transacoes.AnyAsync(t => t.Descricao == "Lote 2" || t.Descricao == "Lote 3"));
+
+        await SincronizarAsync(_celular);
+        await TransacaoAsync(_celular, "Lote 2");
+        await TransacaoAsync(_celular, "Lote 3");
+
+        // O celular não vê os próprios arquivos: mesmo assim grava o próximo número, sem colidir.
+        await LancarNoCelularAsync("Celular 1", 1m);
+        await SincronizarAsync(_celular);
+        await LancarNoCelularAsync("Celular 2", 2m);
+        await _celular.Sync.SincronizarAsync(new ListagemIncompleta(Pasta, c => c.EndsWith(".cfs") && !c.Contains(pc)), _celular.Chave);
+
+        await SincronizarAsync(_pc);
+        await TransacaoAsync(_pc, "Celular 1");
+        await TransacaoAsync(_pc, "Celular 2");
+        Assert.Equal(await RetratoAsync(_pc), await RetratoAsync(_celular));
+    }
+
+    private async Task LancarNoCelularAsync(string descricao, decimal valor)
+    {
+        var conta = (await _celular.S<IContaService>().ListarAsync()).Single(c => c.Nome == "Corrente");
+        await _celular.S<ITransacaoService>().SalvarAsync(new Transacao
+        {
+            Data = D(2026, 1, 21), Descricao = descricao, Valor = valor, Tipo = TipoTransacao.Despesa, ContaId = conta.Id,
+        });
+    }
+
+    [Fact]
+    public async Task PelaContaDoGoogleFuncionaIgualAPasta()
+    {
+        _drive = new DriveFalso();
+        var (corrente, _) = await DadosIniciaisAsync();
+        await ConectarAsync();
+        Assert.Equal(await RetratoAsync(_pc), await RetratoAsync(_celular));
+
+        await LancarNoCelularAsync("Lançado no celular", 33m);
+        await _pc.S<ITransacaoService>().SalvarAsync(new Transacao
+        {
+            Data = D(2026, 1, 22), Descricao = "Lançado no PC", Valor = 12m, Tipo = TipoTransacao.Despesa, ContaId = corrente.Id,
+        });
+        await SincronizarTodosAsync();
+
+        Assert.Equal(await RetratoAsync(_pc), await RetratoAsync(_celular));
+        Assert.Equal("Lançado no celular", (await TransacaoAsync(_pc, "Lançado no celular")).Descricao);
+        Assert.Equal(["Celular", "PC"], (await _celular.Sync.ListarAparelhosAsync(Pasta)).Select(a => a.Nome));
+
+        // Na conta do Google também vai tudo criptografado.
+        foreach (var (nome, conteudo) in _drive.Arquivos.Where(a => a.Nome.EndsWith(".cfs")))
+        {
+            Assert.StartsWith("aparelhos/", nome);
+            Assert.Equal("CFS1"u8.ToArray(), conteudo[..4]);
+        }
+    }
+
+    [Fact]
+    public async Task MigrarDaPastaParaAContaDoGoogleNaoPerdeNada()
+    {
+        var (corrente, _) = await DadosIniciaisAsync();
+        await ConectarAsync(); // pela pasta
+        await LancarNoCelularAsync("Antes de migrar", 50m);
+        await SincronizarAsync(_celular);
+
+        var pasta = Pasta;
+        _drive = new DriveFalso();
+        await _pc.Sync.MigrarAsync(pasta, Pasta, _pc.Chave);
+
+        // Quem migra depois encontra a sincronização já lá (e só precisa passar a usar a conta).
+        await Assert.ThrowsAsync<RegraNegocioException>(() => _celular.Sync.MigrarAsync(pasta, Pasta, _celular.Chave));
+        await Assert.ThrowsAsync<RegraNegocioException>(() => _pc.Sync.MigrarAsync(pasta, new DriveFalso().Armazenamento(), [1, 2, 3]));
+
+        await _pc.S<ITransacaoService>().SalvarAsync(new Transacao
+        {
+            Data = D(2026, 1, 22), Descricao = "Depois de migrar", Valor = 12m, Tipo = TipoTransacao.Despesa, ContaId = corrente.Id,
+        });
+        await LancarNoCelularAsync("Celular depois de migrar", 7m);
+        await SincronizarTodosAsync();
+        Assert.Equal(await RetratoAsync(_pc), await RetratoAsync(_celular));
+        await TransacaoAsync(_pc, "Antes de migrar");
+        await TransacaoAsync(_pc, "Celular depois de migrar");
+
+        // Um aparelho novo entra direto pela conta e recebe tudo.
+        await using var tablet = await NovoAparelhoAsync("tablet");
+        tablet.Chave = await tablet.Sync.EntrarAsync(Pasta, Senha, "Tablet", "Android");
+        Assert.Equal(await RetratoAsync(_pc), await RetratoAsync(tablet));
+        Assert.Equal(3, (await tablet.Sync.ListarAparelhosAsync(Pasta)).Count);
     }
 
     /// <summary>

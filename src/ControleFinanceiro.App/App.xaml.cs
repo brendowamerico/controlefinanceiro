@@ -231,6 +231,7 @@ public partial class App : Application
         services.AddSingleton<IDialogos, Dialogos>();
         services.AddSingleton<IAtualizador, Atualizador>();
         services.AddSingleton<Bandeja>();
+        services.AddSingleton<ICofreSincronizacao, CofreSincronizacaoWindows>();
         services.AddSingleton<Sincronizador>();
 
         services.AddSingleton<MainViewModel>();
