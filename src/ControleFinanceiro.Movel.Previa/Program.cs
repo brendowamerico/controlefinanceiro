@@ -136,6 +136,12 @@ internal static class Program
         sincronizacao.ContaTemSincronizacao = false;
         await Capturar("m13-conta-sem-sincronizacao");
 
+        // Faixa de versão nova (simulada).
+        shell.NovaVersao = new ControleFinanceiro.Core.Util.ReleaseGitHub(new Version(0, 4, 0), "v1.8.0", null,
+            "ControleFinanceiro-Android-0.4.0.apk", "https://exemplo.invalid/a.apk", 1, null);
+        shell.NavegarPara<DashboardViewModel>();
+        await Capturar("m14-versao-nova");
+
         janela.Close();
     }
 }

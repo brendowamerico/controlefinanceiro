@@ -65,4 +65,24 @@ public sealed class AtualizacaoTests
         Assert.Null(release.Sha256);
         Assert.Equal(55168591, release.Tamanho);
     }
+
+    [Fact]
+    public void ReconheceOApkDoAndroidPelaVersaoDoArquivo()
+    {
+        const string json = """
+            { "tag_name": "v1.7.0", "body": "Notas", "assets": [
+                { "name": "ControleFinanceiro-Setup-1.7.0.exe", "size": 10, "browser_download_url": "https://x/s.exe" },
+                { "name": "ControleFinanceiro-Android-0.3.0.apk", "size": 41000000, "browser_download_url": "https://x/a.apk" } ] }
+            """;
+        var apk = ReleaseGitHub.InterpretarAndroid(json)!;
+        Assert.Equal(new Version(0, 3, 0), apk.Versao);
+        Assert.Equal("ControleFinanceiro-Android-0.3.0.apk", apk.NomeArquivo);
+        Assert.Equal("https://x/a.apk", apk.UrlInstalador);
+        Assert.True(apk.EhMaisNovaQue(new Version(0, 2, 0)));
+        Assert.False(apk.EhMaisNovaQue(new Version(0, 3, 0)));
+
+        // Sem APK (ou só por http): nada a oferecer no celular.
+        Assert.Null(ReleaseGitHub.InterpretarAndroid("""{ "tag_name": "v1.7.0", "assets": [ { "name": "ControleFinanceiro-Setup-1.7.0.exe", "size": 1, "browser_download_url": "https://x/s.exe" } ] }"""));
+        Assert.Null(ReleaseGitHub.InterpretarAndroid("""{ "tag_name": "v1.7.0", "assets": [ { "name": "ControleFinanceiro-Android-0.3.0.apk", "size": 1, "browser_download_url": "http://x/a.apk" } ] }"""));
+    }
 }

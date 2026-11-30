@@ -71,6 +71,9 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
     [ObservableProperty] private AvisoMovel? _avisoAtual;
     [ObservableProperty] private PerguntaMovel? _pergunta;
 
+    /// <summary>Versão nova do app publicada no GitHub (mostra a faixa "Atualizar").</summary>
+    [ObservableProperty] private Core.Util.ReleaseGitHub? _novaVersao;
+
     /// <summary>Prepara o banco (cria ou atualiza) e abre a primeira tela.</summary>
     public async Task IniciarAsync()
     {
@@ -103,6 +106,7 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         };
         try
         {
+            _ = VerificarVersaoAsync();
             await sincronizador.IniciarAsync();
         }
         catch (Exception ex)
@@ -110,6 +114,31 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
             RegistroErros.Registrar(ex);
         }
     }
+
+    /// <summary>Ao abrir: procura uma versão nova do app (só no celular, que sabe a própria versão).</summary>
+    public async Task VerificarVersaoAsync()
+    {
+        if (App.Versao is { } atual) NovaVersao = await VerificadorVersao.VerificarAsync(atual);
+    }
+
+    [RelayCommand]
+    private async Task BaixarVersao()
+    {
+        if (NovaVersao is not { } versao) return;
+        try
+        {
+            // O navegador baixa o APK; ao abrir o arquivo, o Android instala por cima (mesma chave de assinatura).
+            await servicos.GetRequiredService<IDialogos>().AbrirNavegadorAsync(new Uri(versao.UrlInstalador));
+            NovaVersao = null;
+        }
+        catch (RegraNegocioException ex)
+        {
+            Aviso(ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private void FecharVersao() => NovaVersao = null;
 
     [RelayCommand]
     private void Abrir(AbaMovel? aba)

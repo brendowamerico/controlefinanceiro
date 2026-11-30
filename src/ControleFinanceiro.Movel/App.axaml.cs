@@ -22,6 +22,9 @@ public partial class App : Application
     /// <summary>Nome sugerido para este aparelho na sincronização (no Android, o modelo do celular).</summary>
     public static string NomeAparelho { get; set; } = Environment.MachineName;
 
+    /// <summary>Versão do app instalado (no Android, a do pacote); nula na prévia do Windows, que não procura atualização.</summary>
+    public static Version? Versao { get; set; }
+
     /// <summary>A tela principal (para abrir o navegador, por exemplo).</summary>
     public static Control? Raiz { get; private set; }
 

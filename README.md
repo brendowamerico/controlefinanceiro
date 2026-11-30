@@ -200,13 +200,17 @@ services.AddSingleton<ILayoutExtratoPdf, LayoutMeuBancoPdf>();
 
 Telas do celular em **Avalonia 12** (`src/ControleFinanceiro.Movel`), sobre a mesma lógica do Windows (`ControleFinanceiro.Apresentacao`). Por enquanto: **Início** (saldo, receitas e despesas, contas a vencer, previsão, categorias, contas, últimas transações), **Transações** (lista por mês, busca, filtros, nova despesa/receita, editar, excluir) e **Sincronizar** (escolhe a pasta ControleFinanceiro-Sync do Google Drive e entra na sincronização do computador). Os dados ficam na pasta privada do aplicativo.
 
-Fica numa solução separada, `ControleFinanceiro.Movel.slnx` (o CI e o instalador do Windows não precisam das ferramentas do Android). Requer a carga de trabalho `android` (ou `maui`) do .NET, o Android SDK e um JDK 17+:
+Fica numa solução separada, `ControleFinanceiro.Movel.slnx` (o CI e o instalador do Windows não precisam das ferramentas do Android). Requer a carga de trabalho `android` (ou `maui`) do .NET, o Android SDK e um JDK 17+. Para gerar o APK assinado:
 
 ```powershell
-dotnet publish src/ControleFinanceiro.Movel.Android -c Release -f net10.0-android "-p:JavaSdkDirectory=C:\Program Files\Microsoft\jdk-21.0.13.103-hotspot"
+.\instalador\gerar-apk.ps1
 ```
 
-O APK assinado fica em `src/ControleFinanceiro.Movel.Android/bin/Release/net10.0-android/publish/br.com.controlefinanceiro-Signed.apk`.
+Compila sempre do zero (aproveitar uma compilação anterior já gerou APK incompleto, que não abria) e deixa `instalador\saida\ControleFinanceiro-Android-<versão>.apk`. A versão é `<ApplicationDisplayVersion>` do projeto Android; o número interno que o Android exige crescente sai dela (0.3.0 → 300).
+
+**Chave de assinatura:** o Android só atualiza por cima se a versão nova for assinada com a **mesma chave**. Ela fica fora do Git, em `%USERPROFILE%\ControleFinanceiro-Assinatura\` (`controlefinanceiro.keystore` + `senha.txt`) — **guarde uma cópia**: sem ela, as próximas versões só instalam desinstalando o app. O script lê a chave dali (ou de `-Chave` e da variável `CF_ANDROID_KEYSTORE_SENHA`). Sem chave, um `dotnet publish` comum assina com a chave de testes do .NET (só para desenvolvimento).
+
+**Publicação:** a mesma tag que publica o Windows (`git tag v1.8.0` + push) gera também o APK e o anexa à Release, desde que o repositório tenha os segredos `ANDROID_KEYSTORE_BASE64` (a chave em base64) e `ANDROID_KEYSTORE_SENHA`. Suba a versão do Android no projeto quando ele mudar. Ao abrir, o app do celular consulta a última Release e, se houver APK mais novo, mostra a faixa **Versão X disponível → Baixar** (o navegador baixa; tocar no arquivo instala por cima).
 
 **Prévia no Windows** (janela do tamanho de um celular, para desenvolver sem emulador). Com `CF_CAPTURA`, percorre as telas e salva PNGs — use sempre uma **cópia** do banco em `CF_PASTA_DADOS`:
 

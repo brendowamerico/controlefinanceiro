@@ -5,8 +5,25 @@
              x:DataType="s:ShellViewModel"
              Background="{StaticResource CorFundo}">
     <Grid RowDefinitions="*,Auto">
-        <!-- Tela atual -->
-        <ContentControl Grid.Row="0" Content="{Binding PaginaAtual}" />
+        <!-- Tela atual (com a faixa de versão nova em cima, quando houver) -->
+        <DockPanel Grid.Row="0">
+            <Border DockPanel.Dock="Top" Margin="12,8,12,0" CornerRadius="12" Padding="14,10"
+                    Background="{StaticResource CorPrimaria}"
+                    IsVisible="{Binding NovaVersao, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding NovaVersao.Versao, StringFormat='Versão {0} disponível'}" FontWeight="SemiBold" Foreground="White" />
+                        <TextBlock Text="Baixe e toque no arquivo para atualizar" Foreground="#DBEAFE" FontSize="12" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Baixar" Margin="8,0,0,0" VerticalAlignment="Center" Command="{Binding BaixarVersaoCommand}"
+                            Background="White" Foreground="{StaticResource CorPrimaria}" FontWeight="SemiBold" CornerRadius="8" />
+                    <Button Grid.Column="2" Classes="icone" VerticalAlignment="Center" Command="{Binding FecharVersaoCommand}">
+                        <PathIcon Data="{StaticResource IconeFechar}" Width="14" Height="14" Foreground="White" />
+                    </Button>
+                </Grid>
+            </Border>
+            <ContentControl Content="{Binding PaginaAtual}" />
+        </DockPanel>
 
         <!-- Barra inferior -->
         <Border Grid.Row="1" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,1,0,0">

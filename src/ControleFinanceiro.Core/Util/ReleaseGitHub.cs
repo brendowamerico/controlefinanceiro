@@ -46,6 +46,31 @@ public sealed partial record ReleaseGitHub(
         return null;
     }
 
+    /// <summary>
+    /// O APK do Android anexado à release ("ControleFinanceiro-Android-0.3.0.apk"). A versão vem do nome do arquivo:
+    /// o app do celular tem numeração própria, diferente da tag (que é a do Windows). Nulo se não houver APK.
+    /// </summary>
+    public static ReleaseGitHub? InterpretarAndroid(string json)
+    {
+        using var documento = JsonDocument.Parse(json);
+        var raiz = documento.RootElement;
+        if (!raiz.TryGetProperty("assets", out var anexos) || anexos.ValueKind != JsonValueKind.Array) return null;
+
+        foreach (var anexo in anexos.EnumerateArray())
+        {
+            var nome = Texto(anexo, "name");
+            var url = Texto(anexo, "browser_download_url");
+            if (nome is null || url is null || !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) continue;
+            var m = PadraoApk().Match(nome);
+            if (!m.Success || LerVersao(m.Groups[1].Value) is not { } versao) continue;
+
+            var tamanho = anexo.TryGetProperty("size", out var s) && s.TryGetInt64(out var t) ? t : 0;
+            return new ReleaseGitHub(versao, Texto(raiz, "tag_name") ?? string.Empty, Texto(raiz, "body"), nome, url, tamanho, null);
+        }
+
+        return null;
+    }
+
     /// <summary>"v1.3.0", "1.3", "v2.0.1-beta" → 1.3.0 / 1.3.0 / 2.0.1 (três partes, para comparar com a versão do aplicativo).</summary>
     public static Version? LerVersao(string texto)
     {
@@ -62,6 +87,9 @@ public sealed partial record ReleaseGitHub(
 
     [GeneratedRegex(@"^v?(\d+)\.(\d+)(?:\.(\d+))?", RegexOptions.IgnoreCase)]
     private static partial Regex PadraoVersao();
+
+    [GeneratedRegex(@"^ControleFinanceiro-Android-([\d.]+)\.apk$", RegexOptions.IgnoreCase)]
+    private static partial Regex PadraoApk();
 
     [GeneratedRegex(@"^ControleFinanceiro-Setup-[\d.]+\.exe$", RegexOptions.IgnoreCase)]
     private static partial Regex PadraoInstalador();

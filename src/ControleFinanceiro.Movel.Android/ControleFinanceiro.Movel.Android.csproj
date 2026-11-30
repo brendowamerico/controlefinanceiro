@@ -8,8 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationId>br.com.controlefinanceiro</ApplicationId>
     <ApplicationTitle>Controle Financeiro</ApplicationTitle>
-    <ApplicationVersion>2</ApplicationVersion>
-    <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
+    <!-- Versão do app no celular. O número interno (que o Android exige sempre maior) sai dela: 0.3.0 → 300, 1.2.3 → 10203. -->
+    <ApplicationDisplayVersion>0.3.0</ApplicationDisplayVersion>
+    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse('$(ApplicationDisplayVersion)').Major), 10000)), $([MSBuild]::Multiply($([System.Version]::Parse('$(ApplicationDisplayVersion)').Minor), 100)))), $([System.Version]::Parse('$(ApplicationDisplayVersion)').Build)))</ApplicationVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <!-- Celulares atuais (64 bits). -->
     <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
@@ -17,6 +18,19 @@
     <!-- EF Core usa reflexão: sem remover código "não usado" na publicação. -->
     <PublishTrimmed>false</PublishTrimmed>
     <RunAOTCompilation>false</RunAOTCompilation>
+  </PropertyGroup>
+
+  <!--
+    Assinatura com a chave própria (a mesma em todas as versões, senão o Android não atualiza por cima).
+    Vem de variáveis de ambiente, nunca do Git: CF_ANDROID_KEYSTORE (caminho do .keystore) e CF_ANDROID_KEYSTORE_SENHA.
+    Sem elas (desenvolvimento), o .NET assina com a chave de testes. Use instalador/gerar-apk.ps1.
+  -->
+  <PropertyGroup Condition="'$(CF_ANDROID_KEYSTORE)' != ''">
+    <AndroidKeyStore>true</AndroidKeyStore>
+    <AndroidSigningKeyStore>$(CF_ANDROID_KEYSTORE)</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>controlefinanceiro</AndroidSigningKeyAlias>
+    <AndroidSigningStorePass>env:CF_ANDROID_KEYSTORE_SENHA</AndroidSigningStorePass>
+    <AndroidSigningKeyPass>env:CF_ANDROID_KEYSTORE_SENHA</AndroidSigningKeyPass>
   </PropertyGroup>
 
 

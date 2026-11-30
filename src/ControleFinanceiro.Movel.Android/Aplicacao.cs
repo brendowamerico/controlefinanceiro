@@ -18,6 +18,7 @@ public class Aplicacao : AvaloniaAndroidApplication<App>
         App.PastaDados = FilesDir!.AbsolutePath;
         App.Plataforma = "Android";
         App.NomeAparelho = global::Android.OS.Build.Model is { Length: > 0 } modelo ? modelo : "Celular";
+        App.Versao = Version.TryParse(PackageManager?.GetPackageInfo(PackageName!, 0)?.VersionName, out var versao) ? versao : null;
         return base.CustomizeAppBuilder(builder).WithInterFont();
     }
 }
