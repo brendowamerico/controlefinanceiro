@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="using:ControleFinanceiro.Movel.Servicos"
+             x:Class="ControleFinanceiro.Movel.Views.ShellView"
+             x:DataType="s:ShellViewModel"
+             Background="{StaticResource CorFundo}">
+    <Grid RowDefinitions="*,Auto">
+        <!-- Tela atual -->
+        <ContentControl Grid.Row="0" Content="{Binding PaginaAtual}" />
+
+        <!-- Barra inferior -->
+        <Border Grid.Row="1" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,1,0,0">
+            <ItemsControl ItemsSource="{Binding Abas}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="s:AbaMovel">
+                        <Button Classes="aba" Classes.ativa="{Binding Ativa}"
+                                Command="{Binding $parent[UserControl].((s:ShellViewModel)DataContext).AbrirCommand}"
+                                CommandParameter="{Binding}">
+                            <StackPanel HorizontalAlignment="Center">
+                                <PathIcon Data="{Binding Desenho}" Width="22" Height="22" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding Titulo}" FontSize="12" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <!-- Aviso rápido -->
+        <Border Grid.Row="0" VerticalAlignment="Bottom" Margin="12,0,12,12" CornerRadius="12" Padding="14,10"
+                IsVisible="{Binding AvisoAtual, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Background="#0F172A">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="icone" VerticalAlignment="Center" Command="{Binding FecharAvisoCommand}">
+                    <PathIcon Data="{StaticResource IconeFechar}" Width="14" Height="14" Foreground="White" />
+                </Button>
+                <StackPanel>
+                    <TextBlock Text="{Binding AvisoAtual.Titulo}" FontWeight="SemiBold" Foreground="White" />
+                    <TextBlock Text="{Binding AvisoAtual.Mensagem}" Foreground="#E2E8F0" TextWrapping="Wrap" FontSize="13" Margin="0,2,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Abrindo os dados -->
+        <Border Grid.RowSpan="2" Background="{StaticResource CorFundo}" IsVisible="{Binding Iniciando}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14">
+                <Image Source="avares://ControleFinanceiro.Movel/Recursos/icone.png" Width="72" Height="72" />
+                <TextBlock Text="Controle Financeiro" Classes="titulo" HorizontalAlignment="Center" />
+                <ProgressBar IsIndeterminate="True" Width="160" />
+            </StackPanel>
+        </Border>
+
+        <!-- Erro ao abrir os dados -->
+        <Border Grid.RowSpan="2" Background="{StaticResource CorFundo}" Padding="24"
+                IsVisible="{Binding ErroAoIniciar, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{Binding ErroAoIniciar}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource CorDespesa}" />
+        </Border>
+
+        <!-- Pergunta (confirmação) -->
+        <Border Grid.RowSpan="2" Background="#80000000" IsVisible="{Binding Pergunta, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Border Classes="cartao" VerticalAlignment="Center" Margin="24" Padding="20">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="{Binding Pergunta.Titulo}" Classes="secao" Margin="0" />
+                    <TextBlock Text="{Binding Pergunta.Mensagem}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
+                        <Button Content="Cancelar" Command="{Binding ResponderCommand}" CommandParameter="0" />
+                        <Button Content="{Binding Pergunta.Secundaria}" Command="{Binding ResponderCommand}" CommandParameter="2"
+                                IsVisible="{Binding Pergunta.TemSecundaria}" />
+                        <Button Classes="primario" Classes.perigo="{Binding Pergunta.Destrutivo}" Content="{Binding Pergunta.Primaria}"
+                                Command="{Binding ResponderCommand}" CommandParameter="1" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</UserControl>

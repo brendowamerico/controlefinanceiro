@@ -188,6 +188,24 @@ as palavras pela posição na página) e registre em `InjecaoDependencia.cs`, an
 services.AddSingleton<ILayoutExtratoPdf, LayoutMeuBancoPdf>();
 ```
 
+## Aplicativo Android (em desenvolvimento)
+
+Telas do celular em **Avalonia 12** (`src/ControleFinanceiro.Movel`), sobre a mesma lógica do Windows (`ControleFinanceiro.Apresentacao`). Por enquanto: **Início** (saldo, receitas e despesas, contas a vencer, previsão, categorias, contas, últimas transações) e **Transações** (lista por mês, busca, filtros, nova despesa/receita, editar, excluir). Os dados ficam na pasta privada do aplicativo; a sincronização com o computador vem na próxima fase.
+
+Fica numa solução separada, `ControleFinanceiro.Movel.slnx` (o CI e o instalador do Windows não precisam das ferramentas do Android). Requer a carga de trabalho `android` (ou `maui`) do .NET, o Android SDK e um JDK 17+:
+
+```powershell
+dotnet publish src/ControleFinanceiro.Movel.Android -c Release -f net10.0-android "-p:JavaSdkDirectory=C:\Program Files\Microsoft\jdk-21.0.13.103-hotspot"
+```
+
+O APK assinado fica em `src/ControleFinanceiro.Movel.Android/bin/Release/net10.0-android/publish/br.com.controlefinanceiro-Signed.apk`.
+
+**Prévia no Windows** (janela do tamanho de um celular, para desenvolver sem emulador). Com `CF_CAPTURA`, percorre as telas e salva PNGs — use sempre uma **cópia** do banco em `CF_PASTA_DADOS`:
+
+```powershell
+$env:CF_PASTA_DADOS = "C:\copia"; $env:CF_CAPTURA = "C:\capturas"; dotnet run --project src/ControleFinanceiro.Movel.Previa
+```
+
 ## Arquitetura
 
 ```

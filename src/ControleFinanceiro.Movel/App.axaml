@@ -1,0 +1,135 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="using:ControleFinanceiro.Movel.Servicos"
+             xmlns:ap="using:ControleFinanceiro.Apresentacao.ViewModels"
+             xmlns:v="using:ControleFinanceiro.Movel.Views"
+             x:Class="ControleFinanceiro.Movel.App"
+             RequestedThemeVariant="Light">
+
+    <!-- Cada tela compartilhada é exibida pela sua View do celular -->
+    <Application.DataTemplates>
+        <DataTemplate DataType="ap:DashboardViewModel"><v:DashboardView /></DataTemplate>
+        <DataTemplate DataType="ap:TransacoesViewModel"><v:TransacoesView /></DataTemplate>
+    </Application.DataTemplates>
+
+    <Application.Resources>
+        <!-- Mesmas cores do aplicativo do Windows -->
+        <SolidColorBrush x:Key="CorPrimaria" Color="#2563EB" />
+        <SolidColorBrush x:Key="CorPrimariaSuave" Color="#1A2563EB" />
+        <SolidColorBrush x:Key="CorReceita" Color="#15803D" />
+        <SolidColorBrush x:Key="CorReceitaSuave" Color="#1A16A34A" />
+        <SolidColorBrush x:Key="CorDespesa" Color="#DC2626" />
+        <SolidColorBrush x:Key="CorDespesaSuave" Color="#1ADC2626" />
+        <SolidColorBrush x:Key="CorAviso" Color="#B45309" />
+        <SolidColorBrush x:Key="CorAvisoSuave" Color="#1AF59E0B" />
+        <SolidColorBrush x:Key="CorFundo" Color="#F1F5F9" />
+        <SolidColorBrush x:Key="CorCartao" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="CorTexto" Color="#0F172A" />
+        <SolidColorBrush x:Key="CorTextoSuave" Color="#64748B" />
+        <SolidColorBrush x:Key="CorBorda" Color="#E2E8F0" />
+
+        <s:ValorParaCorConverter x:Key="ValorParaCor" />
+        <s:HexParaBrushConverter x:Key="HexParaBrush" />
+        <s:IgualAoParametroConverter x:Key="IgualAoParametro" />
+
+        <!-- Ícones (Material Icons, Apache 2.0) -->
+        <StreamGeometry x:Key="IconeInicio">M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeLista">M3,13H5V11H3V13M3,17H5V15H3V17M3,9H5V7H3V9M7,13H21V11H7V13M7,17H21V15H7V17M7,7V9H21V7H7Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeMais">M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeAnterior">M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeProximo">M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeFechar">M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeBusca">M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z</StreamGeometry>
+    </Application.Resources>
+
+    <Application.Styles>
+        <Fluent2Theme />
+
+        <Style Selector="TextBlock.titulo">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource CorTexto}" />
+        </Style>
+        <Style Selector="TextBlock.secao">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource CorTexto}" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style Selector="TextBlock.rotulo">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
+        </Style>
+        <Style Selector="TextBlock.atrasada">
+            <Setter Property="Foreground" Value="{StaticResource CorDespesa}" />
+        </Style>
+        <Style Selector="TextBlock.destaque">
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.cartao">
+            <Setter Property="Background" Value="{StaticResource CorCartao}" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+            <Setter Property="BorderBrush" Value="{StaticResource CorBorda}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <!-- Botão redondo só com ícone (mês anterior/próximo, fechar) -->
+        <Style Selector="Button.icone">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="CornerRadius" Value="20" />
+        </Style>
+        <Style Selector="Button.primario">
+            <Setter Property="Background" Value="{StaticResource CorPrimaria}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.perigo">
+            <Setter Property="Foreground" Value="{StaticResource CorDespesa}" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16,10" />
+        </Style>
+        <!-- Confirmação de algo destrutivo (excluir): vermelho com texto branco -->
+        <Style Selector="Button.primario.perigo">
+            <Setter Property="Background" Value="{StaticResource CorDespesa}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <!-- Abas da barra inferior -->
+        <Style Selector="Button.aba">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
+            <Setter Property="Padding" Value="0,8" />
+        </Style>
+        <Style Selector="Button.aba.ativa">
+            <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+        </Style>
+
+        <!-- Filtros em "pílulas" -->
+        <Style Selector="RadioButton.pilula">
+            <Setter Property="Theme" Value="{x:Null}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="fundo" CornerRadius="16" Padding="14,6" Margin="0,0,8,0"
+                            Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1">
+                        <ContentPresenter Content="{TemplateBinding Content}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.pilula:checked /template/ Border#fundo">
+            <Setter Property="Background" Value="{StaticResource CorPrimaria}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+        </Style>
+        <Style Selector="RadioButton.pilula:checked">
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+    </Application.Styles>
+</Application>

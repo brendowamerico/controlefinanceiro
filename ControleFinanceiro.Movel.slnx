@@ -1,0 +1,11 @@
+<Solution>
+  <!-- Aplicativo para celular. Separado de ControleFinanceiro.slnx para o CI e o instalador do Windows não precisarem das ferramentas do Android. -->
+  <Folder Name="/src/">
+    <Project Path="src/ControleFinanceiro.Core/ControleFinanceiro.Core.csproj" />
+    <Project Path="src/ControleFinanceiro.Infrastructure/ControleFinanceiro.Infrastructure.csproj" />
+    <Project Path="src/ControleFinanceiro.Apresentacao/ControleFinanceiro.Apresentacao.csproj" />
+    <Project Path="src/ControleFinanceiro.Movel/ControleFinanceiro.Movel.csproj" />
+    <Project Path="src/ControleFinanceiro.Movel.Previa/ControleFinanceiro.Movel.Previa.csproj" />
+    <Project Path="src/ControleFinanceiro.Movel.Android/ControleFinanceiro.Movel.Android.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,173 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ap="using:ControleFinanceiro.Apresentacao.ViewModels"
+             xmlns:ab="using:ControleFinanceiro.Core.Abstracoes"
+             xmlns:e="using:ControleFinanceiro.Core.Entities"
+             x:Class="ControleFinanceiro.Movel.Views.DashboardView"
+             x:DataType="ap:DashboardViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="16,12,16,16">
+            <!-- Cabeçalho: mês -->
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,12">
+                <TextBlock Text="Visão geral" Classes="titulo" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Classes="icone" Command="{Binding MesAnteriorCommand}">
+                    <PathIcon Data="{StaticResource IconeAnterior}" Width="18" Height="18" />
+                </Button>
+                <TextBlock Grid.Column="2" Text="{Binding MesDescricao}" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="13" />
+                <Button Grid.Column="3" Classes="icone" Command="{Binding ProximoMesCommand}">
+                    <PathIcon Data="{StaticResource IconeProximo}" Width="18" Height="18" />
+                </Button>
+            </Grid>
+
+            <!-- Saldo -->
+            <Border Classes="cartao" Background="{StaticResource CorPrimaria}" BorderThickness="0">
+                <StackPanel>
+                    <TextBlock Text="Saldo em contas" Foreground="#DBEAFE" FontSize="13" />
+                    <TextBlock Text="{Binding Resumo.SaldoContas, StringFormat={}{0:C}}" Foreground="White" FontSize="30" FontWeight="SemiBold" />
+                </StackPanel>
+            </Border>
+
+            <!-- Receitas e despesas -->
+            <Grid ColumnDefinitions="*,12,*">
+                <Border Classes="cartao">
+                    <StackPanel>
+                        <TextBlock Text="Receitas do mês" Classes="rotulo" />
+                        <TextBlock Text="{Binding Resumo.Receitas, StringFormat={}{0:C}}" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource CorReceita}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Classes="cartao">
+                    <StackPanel>
+                        <TextBlock Text="Despesas do mês" Classes="rotulo" />
+                        <TextBlock Text="{Binding Resumo.Despesas, StringFormat={}{0:C}}" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource CorDespesa}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Classes="cartao">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                    <TextBlock Text="Resultado do mês" Classes="rotulo" />
+                    <TextBlock Grid.Column="1" Text="{Binding Resumo.Resultado, StringFormat={}{0:C}}" FontWeight="SemiBold"
+                               Foreground="{Binding Resumo.Resultado, Converter={StaticResource ValorParaCor}}" />
+                    <TextBlock Grid.Row="1" Text="Faturas abertas" Classes="rotulo" Margin="0,6,0,0" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Resumo.FaturasAbertas, StringFormat={}{0:C}}" FontWeight="SemiBold" Margin="0,6,0,0" />
+                </Grid>
+            </Border>
+
+            <!-- Aviso da previsão -->
+            <Border Classes="cartao" Background="{StaticResource CorAvisoSuave}" BorderThickness="0"
+                    IsVisible="{Binding AvisoPrevisao, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Text="{Binding AvisoPrevisao}" TextWrapping="Wrap" Foreground="{StaticResource CorAviso}" />
+            </Border>
+
+            <!-- Contas a vencer -->
+            <Border Classes="cartao">
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Contas a vencer (7 dias)" Classes="secao" />
+                        <TextBlock Grid.Column="1" Text="{Binding TotalAPagar, StringFormat={}{0:C}}" FontWeight="SemiBold"
+                                   Foreground="{StaticResource CorDespesa}" IsVisible="{Binding !!ContasAVencer.Count}" />
+                    </Grid>
+                    <TextBlock Text="Nada vencendo nos próximos 7 dias." Classes="rotulo"
+                               IsVisible="{Binding !ContasAVencer.Count}" />
+                    <ItemsControl ItemsSource="{Binding ContasAVencerVisiveis}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ap:LinhaContaAVencer">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,6">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Conta.Descricao}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Prazo}" Classes="rotulo" FontSize="12"
+                                                   Classes.atrasada="{Binding Atrasada}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Conta.Valor, StringFormat={}{0:C}}" VerticalAlignment="Center"
+                                               Foreground="{Binding Conta.Valor, Converter={StaticResource ValorParaCor}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Previsão de saldo -->
+            <Border Classes="cartao" IsVisible="{Binding Previsao, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <StackPanel>
+                    <TextBlock Text="Previsão de saldo" Classes="secao" />
+                    <ItemsControl ItemsSource="{Binding Previsao.Meses}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ab:PontoPrevisao">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                                    <TextBlock Text="{Binding Mes, StringFormat={}{0:MMMM yyyy}}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Saldo, StringFormat={}{0:C}}" FontWeight="SemiBold"
+                                               Foreground="{Binding Saldo, Converter={StaticResource ValorParaCor}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Despesas por categoria -->
+            <Border Classes="cartao">
+                <StackPanel>
+                    <TextBlock Text="Despesas por categoria" Classes="secao" />
+                    <TextBlock Text="Sem despesas neste mês." Classes="rotulo" IsVisible="{Binding !TopCategorias.Count}" />
+                    <ItemsControl ItemsSource="{Binding TopCategorias}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ab:TotalCategoria">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,5">
+                                    <Ellipse Width="10" Height="10" Fill="{Binding Cor, Converter={StaticResource HexParaBrush}}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Categoria}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Total, StringFormat={}{0:C}}" FontWeight="SemiBold" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Contas -->
+            <Border Classes="cartao">
+                <StackPanel>
+                    <TextBlock Text="Contas" Classes="secao" />
+                    <ItemsControl ItemsSource="{Binding Contas}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ab:ContaResumo">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,5">
+                                    <TextBlock Text="{Binding Conta.Nome}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Saldo, StringFormat={}{0:C}}" FontWeight="SemiBold"
+                                               Foreground="{Binding Saldo, Converter={StaticResource ValorParaCor}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Últimas transações -->
+            <Border Classes="cartao">
+                <StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Últimas transações" Classes="secao" />
+                        <Button Grid.Column="1" Content="Ver todas" Classes="icone" Foreground="{StaticResource CorPrimaria}"
+                                Command="{Binding IrParaTransacoesCommand}" Margin="0,-8,0,0" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Ultimas}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="e:Transacao">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,6">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Descricao}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="rotulo" FontSize="12">
+                                            <Run Text="{Binding Data, StringFormat={}{0:dd/MM}}" /><Run Text=" · " /><Run Text="{Binding Categoria.Nome}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding ValorComSinal, StringFormat={}{0:C}}" VerticalAlignment="Center"
+                                               Foreground="{Binding ValorComSinal, Converter={StaticResource ValorParaCor}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
