@@ -27,6 +27,34 @@ internal static class CapturaTelas
             Salvar(janela, Path.Combine(pasta, nome + ".png"));
         }
 
+        // CF_CAPTURA_SYNC: só a tela de Sincronização, criando uma sincronização numa pasta dentro da pasta de captura.
+        if (Environment.GetEnvironmentVariable("CF_CAPTURA_SYNC") is { Length: > 0 })
+        {
+            var nuvem = Path.Combine(pasta, "nuvem");
+            Directory.CreateDirectory(nuvem);
+            var sync = servicos.GetRequiredService<SincronizacaoViewModel>();
+            main.NavegarPara<SincronizacaoViewModel>();
+            await Capturar("s1-sync-inicial");
+
+            sync.PastaEscolhida = nuvem;
+            sync.NomeAparelho = "PC de teste";
+            sync.Senha = "senha-teste";
+            sync.ConfirmacaoSenha = "senha-teste";
+            await Capturar("s2-sync-criar");
+
+            await sync.AtivarCommand.ExecuteAsync(null);
+            await Capturar("s3-sync-ativa");
+
+            await sync.SincronizarAgoraCommand.ExecuteAsync(null);
+            await Task.Delay(300);
+            await Capturar("s4-sync-agora");
+
+            main.NavegarPara<DashboardViewModel>();
+            await Capturar("s5-dashboard-rodape");
+            App.Sair();
+            return;
+        }
+
         if (pdf is not null)
         {
             main.NavegarPara<ImportacoesViewModel>();

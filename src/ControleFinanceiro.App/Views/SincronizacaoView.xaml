@@ -1,0 +1,128 @@
+<UserControl x:Class="ControleFinanceiro.App.Views.SincronizacaoView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <DockPanel>
+        <!-- Cabeçalho -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,20">
+            <ui:Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,52,0"
+                       Content="Sincronizar agora" Icon="{ui:SymbolIcon ArrowSync24}" Appearance="Primary"
+                       Command="{Binding SincronizarAgoraCommand}"
+                       Visibility="{Binding Sincronizador.Ativa, Converter={StaticResource VisivelSe}}"
+                       ToolTip="Envia as alterações deste computador e recebe as dos outros aparelhos" />
+            <StackPanel>
+                <TextBlock Text="Sincronização" Style="{StaticResource TituloPagina}" />
+                <TextBlock Style="{StaticResource SubtituloPagina}" TextWrapping="Wrap"
+                           Text="Os mesmos dados em todos os seus aparelhos, por uma pasta do Google Drive. Tudo criptografado com uma senha sua." />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Como funciona -->
+        <Border DockPanel.Dock="Right" Style="{StaticResource Painel}" Width="360" Margin="16,0,0,0" VerticalAlignment="Top">
+            <StackPanel>
+                <TextBlock Text="Como funciona" Style="{StaticResource TituloSecao}" />
+                <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,10"
+                           Text="Cada aparelho grava as suas alterações em arquivos próprios dentro da pasta, e lê os dos outros. Como ninguém escreve no arquivo do outro, nada é sobrescrito." />
+                <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,10"
+                           Text="Lançamentos feitos em aparelhos diferentes se somam. Se o mesmo campo for alterado nos dois antes de sincronizar, fica a alteração mais recente; o que for excluído num aparelho sai de todos." />
+                <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,10"
+                           Text="Os arquivos vão criptografados (AES-256) com a sua senha: mesmo com acesso ao seu Google Drive, ninguém consegue lê-los. A senha não é guardada em lugar nenhum — anote-a." />
+                <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap"
+                           Text="Sincroniza ao abrir, a cada 5 minutos, ao fechar a janela e ao sair. O Google Drive para computador leva os arquivos para a nuvem sozinho." />
+            </StackPanel>
+        </Border>
+
+        <Grid>
+            <!-- Ativa: situação e aparelhos -->
+            <DockPanel Visibility="{Binding Sincronizador.Ativa, Converter={StaticResource VisivelSe}}">
+                <Border DockPanel.Dock="Top" Style="{StaticResource Painel}" Margin="0,0,0,16">
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="Desativar neste computador"
+                                   Icon="{ui:SymbolIcon PlugDisconnected24}" Command="{Binding DesativarCommand}" />
+                        <Border DockPanel.Dock="Left" Style="{StaticResource IconeCirculo}" Background="{StaticResource CorReceitaSuave}" Margin="0,0,14,0" VerticalAlignment="Top">
+                            <ui:SymbolIcon Symbol="ArrowSyncCheckmark24" Foreground="{StaticResource CorReceita}" FontSize="22" />
+                        </Border>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Sincronizador.Situacao}" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Sincronizador.UltimoErro}" Foreground="{StaticResource CorDespesa}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Visibility="{Binding Sincronizador.TemErro, Converter={StaticResource VisivelSe}}" />
+                            <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,6,0,0">
+                                <Run Text="Pasta:" /> <Run Text="{Binding Sincronizador.Pasta, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap">
+                                <Run Text="Este computador:" /> <Run Text="{Binding Sincronizador.NomeAparelho, Mode=OneWay}" />
+                            </TextBlock>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Border Style="{StaticResource Painel}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="Aparelhos sincronizados" Style="{StaticResource TituloSecao}" />
+                        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="Para incluir outro aparelho: instale o aplicativo nele, abra Sincronização, escolha a mesma pasta e digite a mesma senha." />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Aparelhos}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="8" Padding="14,10" Margin="0,0,0,8" Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                            <DockPanel>
+                                                <ui:SymbolIcon DockPanel.Dock="Left" Symbol="{Binding Icone}" FontSize="22" Margin="0,0,12,0"
+                                                               Foreground="{StaticResource CorPrimaria}" VerticalAlignment="Center" />
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Aparelho.Nome}" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding Detalhe}" Style="{StaticResource Rotulo}" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </DockPanel>
+
+            <!-- Desativada: configurar -->
+            <Border Style="{StaticResource Painel}" VerticalAlignment="Top"
+                    Visibility="{Binding Sincronizador.Ativa, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}">
+                <StackPanel MaxWidth="560" HorizontalAlignment="Left">
+                    <TextBlock Text="Configurar a sincronização" Style="{StaticResource TituloSecao}" />
+                    <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,14"
+                               Text="1. Instale o Google Drive para computador e entre na sua conta Google. Ele cria a unidade &quot;Meu Drive&quot; (normalmente G:)." />
+
+                    <TextBlock Text="2. Pasta da sincronização" Style="{StaticResource RotuloCampo}" />
+                    <DockPanel>
+                        <ui:Button DockPanel.Dock="Right" Content="Escolher pasta…" Icon="{ui:SymbolIcon Folder24}" Margin="8,0,0,0"
+                                   Command="{Binding EscolherPastaCommand}" />
+                        <ui:TextBox Text="{Binding PastaEscolhida, Mode=OneWay}" IsReadOnly="True" PlaceholderText="Nenhuma pasta escolhida" />
+                    </DockPanel>
+                    <ui:Button Content="{Binding SugestaoGoogleDrive}" ContentStringFormat="Usar {0}" Icon="{ui:SymbolIcon Cloud24}"
+                               Appearance="Secondary" Margin="0,8,0,0" Command="{Binding UsarGoogleDriveCommand}"
+                               Visibility="{Binding TemSugestao, Converter={StaticResource VisivelSe}}" />
+                    <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="Dentro dela é criada a pasta &quot;ControleFinanceiro-Sync&quot;. Nos outros aparelhos, escolha a mesma pasta." />
+
+                    <StackPanel Visibility="{Binding TemPasta, Converter={StaticResource VisivelSe}}" Margin="0,16,0,0">
+                        <Border CornerRadius="8" Padding="12,10" Background="{StaticResource CorPrimariaSuave}" Margin="0,0,0,14">
+                            <TextBlock Text="{Binding ExplicacaoPasta}" TextWrapping="Wrap" />
+                        </Border>
+
+                        <TextBlock Text="3. Nome deste computador" Style="{StaticResource RotuloCampo}" />
+                        <ui:TextBox Text="{Binding NomeAparelho, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" />
+
+                        <TextBlock Text="4. Senha da sincronização" Style="{StaticResource RotuloCampo}" Margin="0,12,0,0" />
+                        <ui:PasswordBox Password="{Binding Senha, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        PlaceholderText="Pelo menos 6 caracteres" />
+                        <ui:PasswordBox Password="{Binding ConfirmacaoSenha, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        PlaceholderText="Repita a senha" Margin="0,8,0,0"
+                                        Visibility="{Binding PastaTemSincronizacao, Converter={StaticResource VisivelSe}, ConverterParameter=inverter}" />
+
+                        <ui:Button Content="{Binding TextoBotao}" Icon="{ui:SymbolIcon ArrowSync24}" Appearance="Primary"
+                                   Margin="0,16,0,0" Command="{Binding AtivarCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

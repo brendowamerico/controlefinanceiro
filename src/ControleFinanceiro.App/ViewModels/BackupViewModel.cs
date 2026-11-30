@@ -80,6 +80,17 @@ public partial class BackupViewModel(INotificacao notificacao, IDialogos dialogo
 
         if (await ExecutarAsync(() => backups.RestaurarAsync(arquivo)))
         {
+            // Os dados voltaram no tempo: a sincronização deste computador é desligada (para não misturar com os outros aparelhos).
+            var sincronizador = servicos.GetRequiredService<Sincronizador>();
+            if (sincronizador.Ativa)
+            {
+                await ExecutarAsync(sincronizador.DesativarAsync);
+                Notificacao.Aviso("Dados restaurados. A sincronização foi desativada neste computador: para voltar a sincronizar, " +
+                                  "entre de novo em Sincronização (os dados restaurados serão substituídos pelos da sincronização).");
+                await CarregarAsync();
+                return;
+            }
+
             Notificacao.Sucesso("Dados restaurados. As telas mostram os dados do backup ao serem abertas.");
             await CarregarAsync();
         }

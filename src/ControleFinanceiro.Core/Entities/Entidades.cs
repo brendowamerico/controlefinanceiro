@@ -6,6 +6,18 @@ public abstract class Entidade
 {
     public int Id { get; set; }
     public DateTime CriadoEm { get; set; } = DateTime.Now;
+
+    /// <summary>
+    /// Identificador global (32 caracteres hexadecimais), igual em todos os aparelhos sincronizados.
+    /// O <see cref="Id"/> é só local: cada banco numera os registros do seu jeito.
+    /// </summary>
+    public string Uid { get; set; } = NovoUid();
+
+    public static string NovoUid() => Guid.NewGuid().ToString("N");
+
+    /// <summary>Uid determinístico: o mesmo registro gerado em dois aparelhos (ex.: ocorrência de recorrência) é um só.</summary>
+    public static string UidDerivado(string texto) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(texto)))[..32];
 }
 
 public class Conta : Entidade

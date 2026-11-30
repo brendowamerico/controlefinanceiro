@@ -130,6 +130,22 @@ Os backups ficam em `%LOCALAPPDATA%\ControleFinanceiro\backups` e são gerenciad
 
 "Salvar cópia em..." grava uma cópia em outro lugar (pendrive, pasta da nuvem). A restauração aceita um backup da lista ou qualquer arquivo salvo, confere a integridade e se o arquivo é deste aplicativo, e atualiza a estrutura se ele for de uma versão anterior.
 
+### Sincronização entre aparelhos
+
+Os mesmos dados em vários aparelhos por uma pasta compartilhada — de preferência no **Google Drive para computador** (ex.: `G:\Meu Drive`). Tela **Sincronização**:
+
+1. No primeiro computador: escolha a pasta, dê um nome ao aparelho e crie uma **senha** → *Criar sincronização* (envia todos os dados).
+2. Nos outros: a mesma pasta e a mesma senha → *Entrar na sincronização* (os dados do aparelho são substituídos pelos da sincronização, depois de um backup "Antes de restaurar").
+
+Como funciona:
+
+- Dentro da pasta é criada `ControleFinanceiro-Sync\`. Cada aparelho grava **só na própria subpasta** arquivos novos de alterações (`aparelhos\<id>\00000001.cfs`...) e lê os dos outros — o serviço de nuvem nunca precisa juntar ou sobrescrever arquivos.
+- As alterações são anotadas por **gatilhos do SQLite** (inclusive exclusões em cascata e gravações em massa) e enviadas campo a campo. Cada registro tem um **Uid** global; o `Id` continua local.
+- **Conflitos:** lançamentos feitos em aparelhos diferentes se somam; o mesmo campo alterado nos dois lados fica com a alteração mais recente; a exclusão vence as alterações — exceto quando o registro ainda é usado no outro aparelho (ex.: conta com lançamentos novos), que então volta a existir em todos. A mesma categoria criada nos dois lados vira uma só; ocorrências de recorrentes geradas nos dois aparelhos não duplicam.
+- **Criptografia:** arquivos compactados e cifrados com AES-256-GCM; a chave vem da senha (PBKDF2-SHA256) e fica guardada no computador protegida pelo Windows (DPAPI). A senha não é gravada em lugar nenhum.
+- Sincroniza ao abrir, a cada 5 minutos, ao fechar a janela e ao sair; o rodapé do menu mostra a situação. Arquivos ainda chegando da nuvem ficam para a próxima vez.
+- Restaurar um backup desativa a sincronização neste aparelho (para não misturar dados antigos com os dos outros).
+
 ## Importação de extratos
 
 1. **Importações → Importar extrato** e selecione o PDF (ou OFX).
@@ -207,10 +223,18 @@ E uma fatura de cartão em PDF (sem senha), mostrando cada lançamento lido no r
 $env:CF_FATURA_PDF = "C:\caminho\Fatura.pdf"; dotnet test --filter FaturaCartaoReal --logger "console;verbosity=detailed"
 ```
 
+E a sincronização com uma **cópia** do banco real (migra, cria a sincronização e confere que um aparelho vazio recebe tudo, com os mesmos saldos):
+
+```powershell
+$env:CF_SYNC_BANCO = "C:\caminho\copia\financas.db"; dotnet test --filter BancoRealChegaInteiroNoOutroAparelho
+```
+
 ### Migrations
 
 ```powershell
 dotnet ef migrations add NomeDaMudanca -p src/ControleFinanceiro.Infrastructure -o Dados/Migrations
 ```
+
+Registros inseridos por SQL numa migração precisam de `Uid` (o aplicativo preenche os vazios ao abrir). Uma coluna nova que guarde o Id de outro registro **sem** chave estrangeira deve entrar em `MapaSincronizacao.ReferenciasSemChave`.
 
 O banco é atualizado automaticamente ao abrir o aplicativo.

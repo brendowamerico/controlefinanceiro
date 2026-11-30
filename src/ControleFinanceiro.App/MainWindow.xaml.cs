@@ -33,6 +33,8 @@ public partial class MainWindow : FluentWindow
         {
             e.Cancel = true;
             Hide();
+            if (App.Servicos.GetService(typeof(Servicos.Sincronizador)) is Servicos.Sincronizador sincronizador)
+                _ = sincronizador.SincronizarAsync(manual: false); // leva o que foi feito agora para os outros aparelhos
             if (!bandeja.Configuracoes.AvisoBandejaMostrado)
             {
                 bandeja.Notificar("O Controle Financeiro continua aberto",

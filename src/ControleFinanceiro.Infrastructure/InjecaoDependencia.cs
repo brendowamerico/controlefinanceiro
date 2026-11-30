@@ -31,6 +31,7 @@ public static class InjecaoDependencia
         services.AddSingleton<IOrcamentoService, OrcamentoService>();
         services.AddSingleton<IMetaService, MetaService>();
         services.AddSingleton<IRegraService, RegraService>();
+        services.AddSingleton<ISincronizacaoService, Sincronizacao.SincronizacaoService>();
         services.AddSingleton<IRecorrenciaService>(sp => new RecorrenciaService(
             sp.GetRequiredService<IDbContextFactory<AppDbContext>>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IBackupService>(sp => new BackupService(

@@ -40,9 +40,24 @@ public partial class App : Application
     public static bool Saindo { get; private set; }
 
     /// <summary>Sai do aplicativo (inclusive quando ele está só na bandeja).</summary>
-    public static void Sair()
+    private static bool _encerrando;
+
+    public static async void Sair()
     {
         Saindo = true;
+        if (_encerrando) return;
+        _encerrando = true;
+
+        try
+        {
+            // Envia as últimas alterações antes de fechar (no máximo alguns segundos).
+            if (Servicos?.GetService<Sincronizador>() is { } sincronizador) await sincronizador.SincronizarAoSairAsync();
+        }
+        catch (Exception ex)
+        {
+            RegistrarErro(ex);
+        }
+
         Current.Shutdown();
     }
 
@@ -165,6 +180,19 @@ public partial class App : Application
         {
             var bandeja = Servicos.GetRequiredService<Bandeja>();
             bandeja.Iniciar();
+
+            // Sincronização com os outros aparelhos (se configurada): agora e a cada poucos minutos.
+            janela.Loaded += async (_, _) =>
+            {
+                try
+                {
+                    await Servicos.GetRequiredService<Sincronizador>().IniciarAsync();
+                }
+                catch (Exception ex)
+                {
+                    RegistrarErro(ex);
+                }
+            };
 #if !DEBUG
             bandeja.Configuracoes.AplicarInicioComWindows(); // acompanha o caminho do executável depois de uma atualização
 #endif
@@ -201,6 +229,7 @@ public partial class App : Application
         services.AddSingleton<IDialogos, Dialogos>();
         services.AddSingleton<IAtualizador, Atualizador>();
         services.AddSingleton<Bandeja>();
+        services.AddSingleton<Sincronizador>();
 
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<DashboardViewModel>();
@@ -216,6 +245,7 @@ public partial class App : Application
         services.AddSingleton<ImportacoesViewModel>();
         services.AddSingleton<EmprestimosViewModel>();
         services.AddSingleton<LembretesViewModel>();
+        services.AddSingleton<SincronizacaoViewModel>();
         services.AddSingleton<BackupViewModel>();
         services.AddSingleton<MainWindow>();
 

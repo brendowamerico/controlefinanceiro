@@ -16,6 +16,7 @@ public interface IDialogos
     Task<bool> ConfirmarAsync(string titulo, string mensagem, string textoConfirmar = "Confirmar", bool destrutivo = false);
     string? SelecionarArquivo(string titulo, string filtro);
     string? SalvarArquivo(string titulo, string filtro, string nomeSugerido);
+    string? SelecionarPasta(string titulo, string? pastaInicial = null);
 
     /// <summary>Diálogo com duas opções. Retorna 1 (primária), 2 (secundária) ou 0 (cancelado).</summary>
     Task<int> EscolherAsync(string titulo, string mensagem, string opcaoPrimaria, string opcaoSecundaria, bool destrutivo = false);
@@ -102,6 +103,12 @@ public sealed class Dialogos(IContentDialogService dialogos) : IDialogos
     {
         var dialogo = new OpenFileDialog { Title = titulo, Filter = filtro, Multiselect = false };
         return dialogo.ShowDialog() == true ? dialogo.FileName : null;
+    }
+
+    public string? SelecionarPasta(string titulo, string? pastaInicial = null)
+    {
+        var dialogo = new OpenFolderDialog { Title = titulo, Multiselect = false, InitialDirectory = pastaInicial ?? string.Empty };
+        return dialogo.ShowDialog() == true ? dialogo.FolderName : null;
     }
 
     public string? SalvarArquivo(string titulo, string filtro, string nomeSugerido)

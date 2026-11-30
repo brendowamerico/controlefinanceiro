@@ -51,6 +51,25 @@
                     <TextBlock Text="{Binding VersaoAtualTexto}" Style="{StaticResource Rotulo}" VerticalAlignment="Center" />
                 </DockPanel>
 
+                <!-- Situação da sincronização (só quando ativa) -->
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="12,0,4,4"
+                            Visibility="{Binding Sincronizador.Ativa, Converter={StaticResource VisivelSe}}"
+                            ToolTip="{Binding Sincronizador.UltimoErro}">
+                    <ui:SymbolIcon Symbol="ArrowSync24" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center">
+                        <ui:SymbolIcon.Style>
+                            <Style TargetType="ui:SymbolIcon">
+                                <Setter Property="Foreground" Value="{StaticResource CorReceita}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Sincronizador.TemErro}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource CorDespesa}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:SymbolIcon.Style>
+                    </ui:SymbolIcon>
+                    <TextBlock Text="{Binding Sincronizador.Situacao}" Style="{StaticResource Rotulo}" VerticalAlignment="Center" />
+                </StackPanel>
+
                 <!-- Versão nova disponível -->
                 <Border DockPanel.Dock="Bottom" CornerRadius="8" Padding="12,10" Margin="4,0,4,8" Background="{StaticResource CorPrimariaSuave}"
                         Visibility="{Binding TemAtualizacao, Converter={StaticResource VisivelSe}}">

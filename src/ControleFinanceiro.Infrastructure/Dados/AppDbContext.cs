@@ -22,6 +22,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        // Identificador global de cada registro, usado pela sincronização entre aparelhos.
+        foreach (var tipo in new[]
+                 {
+                     typeof(Conta), typeof(Categoria), typeof(Subcategoria), typeof(CartaoCredito), typeof(Transacao),
+                     typeof(Importacao), typeof(ItemImportacao), typeof(Recorrencia), typeof(Orcamento), typeof(Meta),
+                     typeof(Regra), typeof(Transferencia), typeof(Divida),
+                 })
+        {
+            model.Entity(tipo).Property(nameof(Entidade.Uid)).HasMaxLength(32).IsRequired();
+            model.Entity(tipo).HasIndex(nameof(Entidade.Uid)).IsUnique();
+        }
+
         model.Entity<Divida>(e =>
         {
             e.Property(x => x.Descricao).HasMaxLength(150).IsRequired();

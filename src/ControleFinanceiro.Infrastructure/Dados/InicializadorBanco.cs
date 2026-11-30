@@ -33,6 +33,7 @@ public static class InicializadorBanco
         }
 
         await db.Database.MigrateAsync();
+        await Sincronizacao.GatilhosSincronizacao.InstalarAsync(db);
 
         if (!await db.Categorias.AnyAsync())
         {

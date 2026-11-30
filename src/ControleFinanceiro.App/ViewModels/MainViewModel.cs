@@ -29,6 +29,7 @@ public partial class MainViewModel : ObservableObject
         new("Regras", SymbolRegular.Flash24, typeof(RegrasViewModel)),
         new("Importações", SymbolRegular.ArrowImport24, typeof(ImportacoesViewModel)),
         new("Lembretes", SymbolRegular.Alert24, typeof(LembretesViewModel)),
+        new("Sincronização", SymbolRegular.ArrowSync24, typeof(SincronizacaoViewModel)),
         new("Backup", SymbolRegular.ShieldCheckmark24, typeof(BackupViewModel)),
     ];
 
@@ -41,10 +42,20 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool _temaEscuro;
 
+    /// <summary>Situação da sincronização, mostrada no rodapé do menu.</summary>
+    public Sincronizador Sincronizador { get; }
+
     public MainViewModel(IServiceProvider servicos)
     {
         _servicos = servicos;
         ItemSelecionado = Menu[0];
+
+        // Alterações chegaram de outro aparelho: a tela aberta mostra os dados novos.
+        Sincronizador = servicos.GetRequiredService<Sincronizador>();
+        Sincronizador.DadosRecebidos += (_, _) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (PaginaAtual is { Ocupado: false } pagina) _ = pagina.CarregarAsync();
+        });
     }
 
     partial void OnItemSelecionadoChanged(ItemMenu? value)

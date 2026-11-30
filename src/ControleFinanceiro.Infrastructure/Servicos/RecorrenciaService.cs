@@ -198,6 +198,8 @@ public sealed class RecorrenciaService(IDbContextFactory<AppDbContext> fabrica, 
             {
                 db.Transacoes.Add(new Transacao
                 {
+                    // Dois aparelhos sincronizados geram a mesma ocorrência: com o mesmo Uid, ela não se duplica.
+                    Uid = Entidade.UidDerivado($"recorrencia:{recorrencia.Uid}:{numero}"),
                     Data = data,
                     Descricao = recorrencia.Descricao,
                     Valor = recorrencia.Valor,

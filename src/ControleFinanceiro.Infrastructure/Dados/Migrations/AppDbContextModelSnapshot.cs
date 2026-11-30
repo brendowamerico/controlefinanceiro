@@ -59,9 +59,17 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ContaPagamentoId");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.ToTable("Cartoes");
                 });
@@ -99,7 +107,15 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int>("Tipo")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.HasIndex("Tipo", "Nome")
                         .IsUnique();
@@ -147,7 +163,15 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int>("Tipo")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.ToTable("Contas");
                 });
@@ -195,6 +219,11 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int>("Sentido")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("ValorEmprestado")
                         .HasColumnType("TEXT");
 
@@ -204,6 +233,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ContaId");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.ToTable("Dividas");
                 });
@@ -273,11 +305,19 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<decimal?>("TotalFatura")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CartaoCreditoId");
 
                     b.HasIndex("ContaId");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.ToTable("Importacoes");
                 });
@@ -371,6 +411,11 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int?>("TransacaoId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("Valor")
                         .HasColumnType("TEXT");
 
@@ -384,6 +429,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.HasIndex("ImportacaoId");
 
                     b.HasIndex("SubcategoriaId");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.ToTable("ItensImportacao");
                 });
@@ -417,6 +465,11 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("ValorAlvo")
                         .HasColumnType("TEXT");
 
@@ -426,6 +479,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ContaId");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.ToTable("Metas");
                 });
@@ -445,12 +501,20 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int?>("SubcategoriaId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("ValorMensal")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
                     b.HasIndex("SubcategoriaId");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.HasIndex("CategoriaId", "SubcategoriaId");
 
@@ -505,6 +569,11 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int>("Tipo")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("Valor")
                         .HasColumnType("TEXT");
 
@@ -520,6 +589,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.HasIndex("ContaId");
 
                     b.HasIndex("SubcategoriaId");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.ToTable("Recorrencias");
                 });
@@ -554,11 +626,19 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int?>("Tipo")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CategoriaId");
 
                     b.HasIndex("SubcategoriaId");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.ToTable("Regras");
                 });
@@ -588,7 +668,15 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.HasIndex("CategoriaId", "Nome")
                         .IsUnique();
@@ -683,6 +771,11 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int?>("TransferenciaId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("Valor")
                         .HasColumnType("TEXT");
 
@@ -701,6 +794,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.HasIndex("TransacaoPrincipalId");
 
                     b.HasIndex("TransferenciaId");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.HasIndex("CartaoCreditoId", "MesFatura");
 
@@ -749,6 +845,11 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.Property<int>("Tipo")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Uid")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("Valor")
                         .HasColumnType("TEXT");
 
@@ -761,6 +862,9 @@ namespace ControleFinanceiro.Infrastructure.Dados.Migrations
                     b.HasIndex("ContaOrigemId");
 
                     b.HasIndex("Data");
+
+                    b.HasIndex("Uid")
+                        .IsUnique();
 
                     b.ToTable("Transferencias");
                 });
