@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using ControleFinanceiro.Core.Entities;
 using ControleFinanceiro.Core.Enums;
 
-namespace ControleFinanceiro.App.ViewModels;
+namespace ControleFinanceiro.Apresentacao.ViewModels;
 
 /// <summary>Modo escolhido no editor; o "para o cartão" se desdobra em abater a fatura ou aumentar o limite.</summary>
 public enum ModoTransferencia { EntreContas, ParaCartao, DoCartao }

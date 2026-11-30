@@ -1,15 +1,13 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
-using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Core.Entities;
 using ControleFinanceiro.Core.Enums;
 
-namespace ControleFinanceiro.App.ViewModels;
+namespace ControleFinanceiro.Apresentacao.ViewModels;
 
 /// <summary>Etapa de conferência e aprovação dos lançamentos do extrato.</summary>
 public partial class ImportacoesViewModel
@@ -47,27 +45,30 @@ public partial class ImportacoesViewModel
                              importacao.SaldoAnterior + importacao.TotalCreditos + importacao.TotalDebitos == importacao.SaldoFinal;
         ConferenciaSaldo = await importacoes.ConferirSaldoAsync(id);
         AtualizarContadores();
-        ItensView.Refresh();
+        AtualizarVisiveis();
         Etapa = EtapaImportacao.Conferencia;
     });
 
-    private ICollectionView CriarView()
+    /// <summary>Refaz a lista visível pelo filtro (como antes, só ao carregar e ao trocar o filtro).</summary>
+    private void AtualizarVisiveis()
     {
-        var view = CollectionViewSource.GetDefaultView(Itens);
-        view.Filter = o => o is ItemConferenciaViewModel item && FiltroStatus switch
+        ItensVisiveis.Clear();
+        foreach (var item in Itens.Where(item => FiltroStatus switch
+                 {
+                     "Pendentes" => item.Status == StatusItemImportacao.Pendente,
+                     "Aprovados" => item.Status == StatusItemImportacao.Aprovado,
+                     "Ignorados" => item.Status == StatusItemImportacao.Ignorado,
+                     _ => true,
+                 }))
         {
-            "Pendentes" => item.Status == StatusItemImportacao.Pendente,
-            "Aprovados" => item.Status == StatusItemImportacao.Aprovado,
-            "Ignorados" => item.Status == StatusItemImportacao.Ignorado,
-            _ => true,
-        };
-        return view;
+            ItensVisiveis.Add(item);
+        }
     }
 
     partial void OnFiltroStatusChanged(string value)
     {
         foreach (var item in Itens) item.Selecionado = false;
-        _itensView?.Refresh();
+        AtualizarVisiveis();
     }
 
     private void AoAlterarItem(object? sender, PropertyChangedEventArgs e)
@@ -87,7 +88,7 @@ public partial class ImportacoesViewModel
     [RelayCommand]
     private void SelecionarTodos()
     {
-        var visiveis = ItensView.Cast<ItemConferenciaViewModel>().ToList();
+        var visiveis = ItensVisiveis.ToList();
         var marcar = visiveis.Any(i => !i.Selecionado);
         foreach (var item in visiveis) item.Selecionado = marcar;
     }

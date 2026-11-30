@@ -1,12 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Core.Entities;
 using ControleFinanceiro.Core.Enums;
 using ControleFinanceiro.Core.Util;
 
-namespace ControleFinanceiro.App.ViewModels;
+namespace ControleFinanceiro.Apresentacao.ViewModels;
 
 /// <summary>Um empréstimo na lista, com os textos já prontos para a tela.</summary>
 public sealed record LinhaDivida(SituacaoDivida Situacao, DateOnly Hoje)

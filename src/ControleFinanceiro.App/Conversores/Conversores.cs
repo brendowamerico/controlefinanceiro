@@ -124,6 +124,16 @@ public sealed class IgualAoParametroConverter : IValueConverter
     }
 }
 
+/// <summary>Número (pixels) → margem só à esquerda (recuo de itens filhos numa lista).</summary>
+public sealed class RecuoEsquerdaConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        new Thickness(value is double d ? d : 0, 0, 0, 0);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 public sealed class NegarConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is not true;

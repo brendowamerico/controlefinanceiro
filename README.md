@@ -193,8 +193,11 @@ services.AddSingleton<ILayoutExtratoPdf, LayoutMeuBancoPdf>();
 src/
   ControleFinanceiro.Core            Domínio (entidades, enums), contratos de serviço,
                                      leitores de extrato (layout PDF, OFX) e categorização — sem dependências externas
-  ControleFinanceiro.Infrastructure  EF Core + SQLite (migrations), serviços, leitura de PDF (PdfPig)
-  ControleFinanceiro.App             WPF + MVVM (CommunityToolkit.Mvvm), WPF-UI (Fluent), LiveCharts2
+  ControleFinanceiro.Infrastructure  EF Core + SQLite (migrations), serviços, leitura de PDF (PdfPig), sincronização
+  ControleFinanceiro.Apresentacao    ViewModels das telas (CommunityToolkit.Mvvm, LiveCharts2) sem WPF nem Windows:
+                                     servem ao app do Windows e ao futuro app Android
+  ControleFinanceiro.App             WPF (Windows): telas XAML, WPF-UI (Fluent), bandeja, atualização automática,
+                                     e as telas só do Windows (Lembretes, Sincronização, Backup, menu)
 tests/
   ControleFinanceiro.Tests           xUnit: leitores, categorização, cartões e fluxos de serviço em SQLite real
 ```
@@ -202,6 +205,7 @@ tests/
 - Valores monetários em `decimal`; agregações feitas em memória (o SQLite não agrega `decimal` com precisão).
 - Pagamento de fatura não conta como despesa nos relatórios — as compras do cartão já contam.
 - `DbContext` de vida curta via `IDbContextFactory` (adequado a desktop).
+- O que depende da plataforma chega às telas compartilhadas por interfaces (`INotificacao`, `IDialogos`, `INavegacao`, `RegistroErros`); cada aplicativo registra as suas implementações e chama `AddTelasCompartilhadas()`. Os testes (`ApresentacaoTests`) abrem todas essas telas sem WPF.
 
 ### Testes
 

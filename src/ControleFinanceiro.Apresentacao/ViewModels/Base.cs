@@ -1,10 +1,9 @@
 using System.ComponentModel;
 using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
-using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core;
 
-namespace ControleFinanceiro.App.ViewModels;
+namespace ControleFinanceiro.Apresentacao.ViewModels;
 
 /// <summary>Base das páginas: carregamento sob demanda e tratamento uniforme de erros.</summary>
 public abstract partial class PaginaViewModel(INotificacao notificacao) : ObservableObject
@@ -59,7 +58,7 @@ public abstract partial class PaginaViewModel(INotificacao notificacao) : Observ
         }
         catch (Exception ex)
         {
-            App.RegistrarErro(ex);
+            RegistroErros.Registrar(ex);
             Notificacao.Erro(ex.InnerException?.Message ?? ex.Message);
         }
         finally

@@ -1,21 +1,22 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:ControleFinanceiro.App.ViewModels"
+                    xmlns:ap="clr-namespace:ControleFinanceiro.Apresentacao.ViewModels;assembly=ControleFinanceiro.Apresentacao"
                     xmlns:v="clr-namespace:ControleFinanceiro.App.Views">
 
     <!-- Cada ViewModel de página é exibido pela sua View correspondente -->
-    <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:ContasViewModel}"><v:ContasView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:TransacoesViewModel}"><v:TransacoesView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:RecorrenciasViewModel}"><v:RecorrenciasView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:OrcamentosViewModel}"><v:OrcamentosView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:MetasViewModel}"><v:MetasView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:RegrasViewModel}"><v:RegrasView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:CartoesViewModel}"><v:CartoesView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:GraficosViewModel}"><v:GraficosView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:CategoriasViewModel}"><v:CategoriasView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:ImportacoesViewModel}"><v:ImportacoesView /></DataTemplate>
-    <DataTemplate DataType="{x:Type vm:EmprestimosViewModel}"><v:EmprestimosView /></DataTemplate>
+    <DataTemplate DataType="{x:Type ap:DashboardViewModel}"><v:DashboardView /></DataTemplate>
+    <DataTemplate DataType="{x:Type ap:ContasViewModel}"><v:ContasView /></DataTemplate>
+    <DataTemplate DataType="{x:Type ap:TransacoesViewModel}"><v:TransacoesView /></DataTemplate>
+    <DataTemplate DataType="{x:Type ap:RecorrenciasViewModel}"><v:RecorrenciasView /></DataTemplate>
+    <DataTemplate DataType="{x:Type ap:OrcamentosViewModel}"><v:OrcamentosView /></DataTemplate>
+    <DataTemplate DataType="{x:Type ap:MetasViewModel}"><v:MetasView /></DataTemplate>
+    <DataTemplate DataType="{x:Type ap:RegrasViewModel}"><v:RegrasView /></DataTemplate>
+    <DataTemplate DataType="{x:Type ap:CartoesViewModel}"><v:CartoesView /></DataTemplate>
+    <DataTemplate DataType="{x:Type ap:GraficosViewModel}"><v:GraficosView /></DataTemplate>
+    <DataTemplate DataType="{x:Type ap:CategoriasViewModel}"><v:CategoriasView /></DataTemplate>
+    <DataTemplate DataType="{x:Type ap:ImportacoesViewModel}"><v:ImportacoesView /></DataTemplate>
+    <DataTemplate DataType="{x:Type ap:EmprestimosViewModel}"><v:EmprestimosView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:LembretesViewModel}"><v:LembretesView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:SincronizacaoViewModel}"><v:SincronizacaoView /></DataTemplate>
     <DataTemplate DataType="{x:Type vm:BackupViewModel}"><v:BackupView /></DataTemplate>

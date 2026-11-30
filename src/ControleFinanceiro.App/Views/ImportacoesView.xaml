@@ -476,7 +476,7 @@
 
             <!-- Lançamentos -->
             <Border Style="{StaticResource Painel}" Padding="8">
-                <DataGrid Style="{StaticResource Grade}" ItemsSource="{Binding ItensView}" IsReadOnly="True" RowHeight="56"
+                <DataGrid Style="{StaticResource Grade}" ItemsSource="{Binding ItensVisiveis}" IsReadOnly="True" RowHeight="56"
                           VirtualizingPanel.IsVirtualizing="True" EnableRowVirtualization="True">
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Width="44" MinWidth="44">

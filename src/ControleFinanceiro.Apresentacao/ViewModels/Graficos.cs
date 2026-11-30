@@ -5,7 +5,7 @@ using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using SkiaSharp;
 
-namespace ControleFinanceiro.App.ViewModels;
+namespace ControleFinanceiro.Apresentacao.ViewModels;
 
 /// <summary>Monta séries e eixos do LiveCharts a partir dos dados de relatório.</summary>
 public static class Graficos

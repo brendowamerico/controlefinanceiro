@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/ControleFinanceiro.App/ControleFinanceiro.App.csproj" />
+    <Project Path="src/ControleFinanceiro.Apresentacao/ControleFinanceiro.Apresentacao.csproj" />
     <Project Path="src/ControleFinanceiro.Core/ControleFinanceiro.Core.csproj" />
     <Project Path="src/ControleFinanceiro.Infrastructure/ControleFinanceiro.Infrastructure.csproj" />
   </Folder>

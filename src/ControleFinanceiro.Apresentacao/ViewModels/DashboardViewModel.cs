@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Core.Entities;
 using ControleFinanceiro.Core.Enums;
@@ -8,7 +7,7 @@ using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace ControleFinanceiro.App.ViewModels;
+namespace ControleFinanceiro.Apresentacao.ViewModels;
 
 public partial class DashboardViewModel(
     INotificacao notificacao,
@@ -109,17 +108,17 @@ public partial class DashboardViewModel(
     {
         if (linha?.Conta.CartaoId is not { } cartaoId) return;
         servicos.GetRequiredService<CartoesViewModel>().AbrirAoCarregar(cartaoId, linha.Conta.MesFatura);
-        servicos.GetRequiredService<MainViewModel>().NavegarPara<CartoesViewModel>();
+        servicos.GetRequiredService<INavegacao>().NavegarPara<CartoesViewModel>();
     }
 
     [RelayCommand]
-    private void IrParaGraficos() => servicos.GetRequiredService<MainViewModel>().NavegarPara<GraficosViewModel>();
+    private void IrParaGraficos() => servicos.GetRequiredService<INavegacao>().NavegarPara<GraficosViewModel>();
 
     [RelayCommand]
     private void IrParaOrcamentos()
     {
         servicos.GetRequiredService<OrcamentosViewModel>().Mes = Mes;
-        servicos.GetRequiredService<MainViewModel>().NavegarPara<OrcamentosViewModel>();
+        servicos.GetRequiredService<INavegacao>().NavegarPara<OrcamentosViewModel>();
     }
 
     [RelayCommand]
@@ -137,10 +136,10 @@ public partial class DashboardViewModel(
     }
 
     [RelayCommand]
-    private void IrParaImportacoes() => servicos.GetRequiredService<MainViewModel>().NavegarPara<ImportacoesViewModel>();
+    private void IrParaImportacoes() => servicos.GetRequiredService<INavegacao>().NavegarPara<ImportacoesViewModel>();
 
     [RelayCommand]
-    private void IrParaTransacoes() => servicos.GetRequiredService<MainViewModel>().NavegarPara<TransacoesViewModel>();
+    private void IrParaTransacoes() => servicos.GetRequiredService<INavegacao>().NavegarPara<TransacoesViewModel>();
 }
 
 /// <summary>Linha de "contas a vencer" com o prazo já em texto.</summary>

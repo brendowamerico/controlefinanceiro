@@ -7,6 +7,7 @@ using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.App.ViewModels;
 using ControleFinanceiro.Core;
 using ControleFinanceiro.Core.Abstracoes;
+using ControleFinanceiro.Apresentacao;
 using ControleFinanceiro.Infrastructure;
 using ControleFinanceiro.Infrastructure.Dados;
 using Microsoft.EntityFrameworkCore;
@@ -111,6 +112,7 @@ public partial class App : Application
         base.OnStartup(e);
         ConfigurarCultura();
         DispatcherUnhandledException += AoOcorrerErroNaoTratado;
+        RegistroErros.Destino = RegistrarErro; // erros das telas compartilhadas vão para o mesmo erros.log
 
         Directory.CreateDirectory(PastaDados);
         if (!GarantirInstanciaUnica())
@@ -232,18 +234,8 @@ public partial class App : Application
         services.AddSingleton<Sincronizador>();
 
         services.AddSingleton<MainViewModel>();
-        services.AddSingleton<DashboardViewModel>();
-        services.AddSingleton<ContasViewModel>();
-        services.AddSingleton<TransacoesViewModel>();
-        services.AddSingleton<RecorrenciasViewModel>();
-        services.AddSingleton<OrcamentosViewModel>();
-        services.AddSingleton<MetasViewModel>();
-        services.AddSingleton<RegrasViewModel>();
-        services.AddSingleton<CartoesViewModel>();
-        services.AddSingleton<GraficosViewModel>();
-        services.AddSingleton<CategoriasViewModel>();
-        services.AddSingleton<ImportacoesViewModel>();
-        services.AddSingleton<EmprestimosViewModel>();
+        services.AddSingleton<INavegacao>(sp => sp.GetRequiredService<MainViewModel>());
+        services.AddTelasCompartilhadas();
         services.AddSingleton<LembretesViewModel>();
         services.AddSingleton<SincronizacaoViewModel>();
         services.AddSingleton<BackupViewModel>();

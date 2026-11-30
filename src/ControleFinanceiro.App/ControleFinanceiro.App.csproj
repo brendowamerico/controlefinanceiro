@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ControleFinanceiro.Core\ControleFinanceiro.Core.csproj" />
     <ProjectReference Include="..\ControleFinanceiro.Infrastructure\ControleFinanceiro.Infrastructure.csproj" />
+    <ProjectReference Include="..\ControleFinanceiro.Apresentacao\ControleFinanceiro.Apresentacao.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -35,6 +36,9 @@
     <!-- Sem os usings globais do Windows Forms, que conflitam com os tipos do WPF (Application, MessageBox...). -->
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
+    <!-- Lógica das telas e interfaces da plataforma, no projeto compartilhado (sem WPF). -->
+    <Using Include="ControleFinanceiro.Apresentacao.ViewModels" />
+    <Using Include="ControleFinanceiro.Apresentacao.Servicos" />
   </ItemGroup>
 
   <ItemGroup>

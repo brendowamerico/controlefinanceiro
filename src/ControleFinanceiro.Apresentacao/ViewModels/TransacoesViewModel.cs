@@ -1,12 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Core.Entities;
 using ControleFinanceiro.Core.Enums;
 using ControleFinanceiro.Core.Util;
 
-namespace ControleFinanceiro.App.ViewModels;
+namespace ControleFinanceiro.Apresentacao.ViewModels;
 
 /// <summary>Origem do lançamento no filtro/editor: conta bancária ou cartão.</summary>
 public sealed record OrigemLancamento(string Nome, int? ContaId, int? CartaoId, bool EhCartao)

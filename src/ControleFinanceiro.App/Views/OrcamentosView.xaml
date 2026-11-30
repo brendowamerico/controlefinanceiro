@@ -131,7 +131,7 @@
                     <ItemsControl ItemsSource="{Binding Lista}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <DockPanel Margin="{Binding Recuo}">
+                                <DockPanel Margin="{Binding Recuo, Converter={StaticResource RecuoEsquerda}}">
                                     <Border DockPanel.Dock="Bottom" Height="1" Background="{DynamicResource ControlStrokeColorDefaultBrush}" Margin="0,12,0,0" />
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                                         <ui:Button Icon="{ui:SymbolIcon Edit24}" Appearance="Transparent" Padding="5" ToolTip="Editar"

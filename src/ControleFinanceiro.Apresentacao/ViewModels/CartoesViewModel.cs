@@ -1,11 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Core.Entities;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace ControleFinanceiro.App.ViewModels;
+namespace ControleFinanceiro.Apresentacao.ViewModels;
 
 public partial class CartoesViewModel(
     INotificacao notificacao,
@@ -20,7 +19,7 @@ public partial class CartoesViewModel(
     {
         if (Selecionado is null) return;
         servicos.GetRequiredService<TransacoesViewModel>().TransferirParaCartaoAoCarregar(Selecionado.Cartao.Id);
-        servicos.GetRequiredService<MainViewModel>().NavegarPara<TransacoesViewModel>();
+        servicos.GetRequiredService<INavegacao>().NavegarPara<TransacoesViewModel>();
     }
 
     [ObservableProperty] private IReadOnlyList<CartaoResumo> _cartoes = [];

@@ -10,7 +10,7 @@ namespace ControleFinanceiro.App.ViewModels;
 
 public sealed record ItemMenu(string Titulo, SymbolRegular Icone, Type TipoPagina);
 
-public partial class MainViewModel : ObservableObject
+public partial class MainViewModel : ObservableObject, INavegacao
 {
     private readonly IServiceProvider _servicos;
 

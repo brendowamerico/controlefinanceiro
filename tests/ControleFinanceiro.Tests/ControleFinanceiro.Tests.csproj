@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ControleFinanceiro.Core\ControleFinanceiro.Core.csproj" />
     <ProjectReference Include="..\..\src\ControleFinanceiro.Infrastructure\ControleFinanceiro.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\ControleFinanceiro.Apresentacao\ControleFinanceiro.Apresentacao.csproj" />
   </ItemGroup>
 
 </Project>

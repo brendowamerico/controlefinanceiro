@@ -1,12 +1,10 @@
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Core.Entities;
 using ControleFinanceiro.Core.Enums;
 
-namespace ControleFinanceiro.App.ViewModels;
+namespace ControleFinanceiro.Apresentacao.ViewModels;
 
 /// <summary>Linha da tela: a situação do orçamento com os textos já prontos para exibição.</summary>
 public sealed record LinhaOrcamento(SituacaoOrcamento Situacao)
@@ -15,7 +13,8 @@ public sealed record LinhaOrcamento(SituacaoOrcamento Situacao)
     public double Barra => Math.Min(1, Situacao.Percentual);
     public string Percentual => $"{Situacao.Percentual:P0}";
     public bool EhSubcategoria => Situacao.Orcamento.SubcategoriaId is not null;
-    public Thickness Recuo => EhSubcategoria ? new Thickness(22, 0, 0, 0) : new Thickness(0);
+    /// <summary>Recuo à esquerda (em pixels) das subcategorias na lista.</summary>
+    public double Recuo => EhSubcategoria ? 22 : 0;
 
     public string Andamento => Situacao.Gasto > Situacao.Limite
         ? $"Passou {Situacao.Excedente:C} do limite"
@@ -220,7 +219,7 @@ public partial class OrcamentoEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            App.RegistrarErro(ex);
+            RegistroErros.Registrar(ex);
             Media = null;
         }
     }

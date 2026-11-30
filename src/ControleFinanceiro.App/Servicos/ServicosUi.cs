@@ -4,27 +4,6 @@ using Wpf.Ui.Controls;
 
 namespace ControleFinanceiro.App.Servicos;
 
-public interface INotificacao
-{
-    void Sucesso(string mensagem, string titulo = "Pronto");
-    void Aviso(string mensagem, string titulo = "Atenção");
-    void Erro(string mensagem, string titulo = "Não foi possível concluir");
-}
-
-public interface IDialogos
-{
-    Task<bool> ConfirmarAsync(string titulo, string mensagem, string textoConfirmar = "Confirmar", bool destrutivo = false);
-    string? SelecionarArquivo(string titulo, string filtro);
-    string? SalvarArquivo(string titulo, string filtro, string nomeSugerido);
-    string? SelecionarPasta(string titulo, string? pastaInicial = null);
-
-    /// <summary>Diálogo com duas opções. Retorna 1 (primária), 2 (secundária) ou 0 (cancelado).</summary>
-    Task<int> EscolherAsync(string titulo, string mensagem, string opcaoPrimaria, string opcaoSecundaria, bool destrutivo = false);
-
-    /// <summary>Pede uma senha (campo mascarado). Retorna nulo se o usuário cancelar.</summary>
-    Task<string?> PedirSenhaAsync(string titulo, string mensagem);
-}
-
 public sealed class Notificacao(ISnackbarService snackbar) : INotificacao
 {
     public void Sucesso(string mensagem, string titulo = "Pronto") =>

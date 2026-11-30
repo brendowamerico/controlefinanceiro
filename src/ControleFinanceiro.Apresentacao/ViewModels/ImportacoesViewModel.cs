@@ -1,15 +1,13 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
-using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Core.Entities;
 using ControleFinanceiro.Core.Enums;
 
-namespace ControleFinanceiro.App.ViewModels;
+namespace ControleFinanceiro.Apresentacao.ViewModels;
 
 public enum EtapaImportacao { Historico, Previa, Conferencia }
 
@@ -86,8 +84,8 @@ public partial class ImportacoesViewModel(
     [ObservableProperty] private bool _extratoConsistente;
 
     public ObservableCollection<ItemConferenciaViewModel> Itens { get; } = new();
-    public ICollectionView ItensView => _itensView ??= CriarView();
-    private ICollectionView? _itensView;
+    /// <summary>Os itens do filtro escolhido (Pendentes, Aprovados, Ignorados ou Todos).</summary>
+    public ObservableCollection<ItemConferenciaViewModel> ItensVisiveis { get; } = new();
 
     public override async Task CarregarAsync()
     {

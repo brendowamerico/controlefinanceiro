@@ -11,6 +11,7 @@
     <conv:VisivelSeConverter x:Key="VisivelSe" />
     <conv:IgualAoParametroConverter x:Key="IgualAoParametro" />
     <conv:NegarConverter x:Key="Negar" />
+    <conv:RecuoEsquerdaConverter x:Key="RecuoEsquerda" />
 
     <!-- Paleta -->
     <SolidColorBrush x:Key="CorPrimaria" Color="#2563EB" />

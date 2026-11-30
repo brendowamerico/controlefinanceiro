@@ -1,12 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using ControleFinanceiro.App.Servicos;
 using ControleFinanceiro.Core.Abstracoes;
 using ControleFinanceiro.Core.Util;
 using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
 
-namespace ControleFinanceiro.App.ViewModels;
+namespace ControleFinanceiro.Apresentacao.ViewModels;
 
 public partial class GraficosViewModel(INotificacao notificacao, IDialogos dialogos, IRelatorioService relatorios) : PaginaViewModel(notificacao)
 {
