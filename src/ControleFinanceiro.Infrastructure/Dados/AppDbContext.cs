@@ -20,6 +20,28 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Transferencia> Transferencias => Set<Transferencia>();
     public DbSet<Divida> Dividas => Set<Divida>();
 
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ProtegerUid();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        ProtegerUid();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>
+    /// O Uid de um registro nunca muda numa edição. As telas salvam montando um objeto novo com o mesmo Id
+    /// (que nasce com outro Uid); marcado como alterado, o EF regravaria o Uid e a sincronização veria um registro novo.
+    /// </summary>
+    private void ProtegerUid()
+    {
+        foreach (var entrada in ChangeTracker.Entries<Entidade>().Where(e => e.State == EntityState.Modified))
+            entrada.Property(e => e.Uid).IsModified = false;
+    }
+
     protected override void OnModelCreating(ModelBuilder model)
     {
         // Identificador global de cada registro, usado pela sincronização entre aparelhos.

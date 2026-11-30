@@ -262,6 +262,7 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
         var mapa = Mapa();
         var exportacao = new Exportacao(c);
         var alteracoes = new List<Alteracao>();
+        Reconciliar(c, mapa);
 
         foreach (var p in c.Consultar("SELECT \"Tabela\", \"Uid\", \"AlteradoEm\", \"Excluido\" FROM \"SyncPendente\" ORDER BY \"AlteradoEm\""))
         {
@@ -296,6 +297,30 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
 
         c.Executar("DELETE FROM \"SyncPendente\"");
         return alteracoes;
+    }
+
+    /// <summary>
+    /// Conferência completa (barata: só os Uids): o que já foi enviado mas não existe mais aqui vira exclusão, e o que
+    /// existe aqui mas nunca foi enviado vira registro novo — mesmo que os gatilhos não tenham anotado (ex.: o Uid
+    /// regravado numa edição na versão 1.6.0). Assim a sincronização se corrige sozinha.
+    /// </summary>
+    private static void Reconciliar(ConexaoSync c, MapaSincronizacao mapa)
+    {
+        var agora = Agora();
+        foreach (var tabela in mapa.Tabelas.Keys)
+        {
+            var noBanco = c.Consultar($"SELECT \"Uid\" FROM \"{tabela}\"").Select(l => (string)l[0]!).ToHashSet(StringComparer.Ordinal);
+            var naBase = c.Consultar("SELECT \"Uid\" FROM \"SyncBase\" WHERE \"Tabela\" = $t", ("$t", tabela))
+                .Select(l => (string)l[0]!).ToHashSet(StringComparer.Ordinal);
+            var pendentes = c.Consultar("SELECT \"Uid\" FROM \"SyncPendente\" WHERE \"Tabela\" = $t", ("$t", tabela))
+                .Select(l => (string)l[0]!).ToHashSet(StringComparer.Ordinal);
+
+            foreach (var uid in naBase.Except(noBanco).Concat(noBanco.Except(naBase)).Where(u => !pendentes.Contains(u)))
+            {
+                c.Executar("INSERT INTO \"SyncPendente\" (\"Tabela\", \"Uid\", \"Excluido\", \"AlteradoEm\") VALUES ($t, $u, $x, $s)",
+                    ("$t", tabela), ("$u", uid), ("$x", noBanco.Contains(uid) ? 0 : 1), ("$s", agora));
+            }
+        }
     }
 
     // ───────────────────────────── Aplicar alterações dos outros ─────────────────────────────

@@ -245,6 +245,56 @@ public sealed class SincronizacaoTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task EditarComoATelaFazNaoMudaOUidNemDuplica()
+    {
+        await DadosIniciaisAsync();
+        await ConectarAsync();
+
+        // A tela monta um objeto novo com o mesmo Id (e, por isso, com outro Uid) e manda salvar.
+        var original = await TransacaoAsync(_pc, "Compras do mês");
+        var editada = new Transacao
+        {
+            Id = original.Id, Data = original.Data, Descricao = "Compras do mês (editada)", Valor = 360m, Tipo = original.Tipo,
+            ContaId = original.ContaId, CategoriaId = original.CategoriaId, SubcategoriaId = original.SubcategoriaId,
+        };
+        Assert.NotEqual(original.Uid, editada.Uid);
+        await _pc.S<ITransacaoService>().SalvarAsync(editada);
+
+        Assert.Equal(original.Uid, (await TransacaoAsync(_pc, "Compras do mês (editada)")).Uid);
+        await SincronizarTodosAsync();
+
+        Assert.Equal(await RetratoAsync(_pc), await RetratoAsync(_celular));
+        await using var db = _celular.Db();
+        Assert.Equal(1, await db.Transacoes.CountAsync(t => t.Descricao.StartsWith("Compras do mês")));
+    }
+
+    [Fact]
+    public async Task UidRegravadoNaVersaoAnteriorSeCorrigeSozinho()
+    {
+        await DadosIniciaisAsync();
+        await ConectarAsync();
+
+        // Como acontecia na 1.6.0: a edição regravava o Uid (sem que a exclusão do antigo fosse anotada).
+        await using (var db = _pc.Db())
+        {
+            await db.Database.ExecuteSqlRawAsync("UPDATE \"SyncEstado\" SET \"Valor\" = '0' WHERE \"Chave\" = 'Capturar'");
+            await db.Database.ExecuteSqlRawAsync(
+                "UPDATE \"Transacoes\" SET \"Uid\" = lower(hex(randomblob(16))), \"Descricao\" = 'Compras do mês (editada)' WHERE \"Descricao\" = 'Compras do mês'");
+            await db.Database.ExecuteSqlRawAsync("UPDATE \"SyncEstado\" SET \"Valor\" = '1' WHERE \"Chave\" = 'Capturar'");
+        }
+
+        await SincronizarTodosAsync();
+        Assert.Equal(await RetratoAsync(_pc), await RetratoAsync(_celular));
+
+        // Um aparelho que entra depois também recebe um registro só.
+        await using var tablet = await NovoAparelhoAsync("tablet");
+        await tablet.Sync.EntrarAsync(Pasta, Senha, "Tablet", "Android");
+        Assert.Equal(await RetratoAsync(_pc), await RetratoAsync(tablet));
+        await using var dbTablet = tablet.Db();
+        Assert.Equal(1, await dbTablet.Transacoes.CountAsync(t => t.Descricao.StartsWith("Compras do mês")));
+    }
+
+    [Fact]
     public async Task ContaExcluidaNumLadoMasUsadaNoOutroVolta()
     {
         await DadosIniciaisAsync();

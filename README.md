@@ -144,6 +144,7 @@ Como funciona:
 - **Conflitos:** lançamentos feitos em aparelhos diferentes se somam; o mesmo campo alterado nos dois lados fica com a alteração mais recente; a exclusão vence as alterações — exceto quando o registro ainda é usado no outro aparelho (ex.: conta com lançamentos novos), que então volta a existir em todos. A mesma categoria criada nos dois lados vira uma só; ocorrências de recorrentes geradas nos dois aparelhos não duplicam.
 - **Criptografia:** arquivos compactados e cifrados com AES-256-GCM; a chave vem da senha (PBKDF2-SHA256) e fica guardada no computador protegida pelo Windows (DPAPI). A senha não é gravada em lugar nenhum.
 - Sincroniza ao abrir, a cada 5 minutos, ao fechar a janela e ao sair; o rodapé do menu mostra a situação. Arquivos ainda chegando da nuvem ficam para a próxima vez.
+- O Uid nunca é regravado numa edição (`AppDbContext` protege a coluna). A cada sincronização, uma conferência dos Uids envia como exclusão o que já foi enviado e não existe mais, e como novo o que existe e nunca foi enviado — a sincronização se corrige sozinha.
 - Restaurar um backup desativa a sincronização neste aparelho (para não misturar dados antigos com os dos outros).
 
 ## Importação de extratos
