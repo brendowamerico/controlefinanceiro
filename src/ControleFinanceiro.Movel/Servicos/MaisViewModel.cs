@@ -16,7 +16,7 @@ public sealed partial class MaisViewModel(INotificacao notificacao, ShellViewMod
     public static IReadOnlyList<Type> Telas { get; } =
     [
         typeof(OrcamentosViewModel), typeof(GraficosViewModel), typeof(RecorrenciasViewModel), typeof(MetasViewModel),
-        typeof(NotificacoesBancosViewModel), typeof(SincronizacaoMovelViewModel),
+        typeof(NotificacoesBancosViewModel), typeof(SincronizacaoMovelViewModel), typeof(BloqueioConfigViewModel),
     ];
 
     public IReadOnlyList<ItemMais> Itens { get; } = new List<ItemMais?>
@@ -29,6 +29,7 @@ public sealed partial class MaisViewModel(INotificacao notificacao, ShellViewMod
             ? null
             : new("Notificações dos bancos", "Movimentações avisadas pelos apps dos bancos, para lançar", "IconeSino", typeof(NotificacoesBancosViewModel)),
         new("Sincronizar", "Pasta do Google Drive compartilhada com o computador", "IconeSincronizar", typeof(SincronizacaoMovelViewModel)),
+        new("Bloqueio do app", "Pedir digital ou PIN ao abrir o aplicativo", "IconeCadeado", typeof(BloqueioConfigViewModel)),
     }.OfType<ItemMais>().ToList();
 
     public override Task CarregarAsync() => Task.CompletedTask;

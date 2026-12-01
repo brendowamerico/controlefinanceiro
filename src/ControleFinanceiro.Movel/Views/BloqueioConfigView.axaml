@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="using:ControleFinanceiro.Movel.Servicos"
+             x:Class="ControleFinanceiro.Movel.Views.BloqueioConfigView"
+             x:DataType="s:BloqueioConfigViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBox.pin">
+            <Setter Property="PasswordChar" Value="•" />
+            <Setter Property="MaxLength" Value="8" />
+            <Setter Property="TextInputOptions.ContentType" Value="Pin" />
+        </Style>
+    </UserControl.Styles>
+    <ScrollViewer>
+        <StackPanel Margin="16,12,16,16" Spacing="4">
+            <TextBlock Text="Bloqueio do app" Classes="titulo" Margin="0,0,0,4" />
+            <TextBlock Classes="rotulo" TextWrapping="Wrap" Margin="0,0,0,10"
+                       Text="Ao abrir o aplicativo (e ao voltar depois do tempo escolhido), ele pede a digital ou o PIN. O PIN fica guardado só como código embaralhado, no próprio celular." />
+
+            <!-- Situação -->
+            <Border Classes="cartao" Background="{StaticResource CorReceitaSuave}" BorderThickness="0" IsVisible="{Binding Ativo}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <PathIcon Data="{StaticResource IconeCadeado}" Width="20" Height="20" Foreground="{StaticResource CorReceita}" />
+                    <TextBlock Text="Bloqueio ativado" Foreground="{StaticResource CorReceita}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- Preferências -->
+            <Border Classes="cartao">
+                <StackPanel Spacing="8">
+                    <ToggleSwitch IsChecked="{Binding UsarDigital}" IsVisible="{Binding DigitalDisponivel}"
+                                  OnContent="Usar a digital" OffContent="Usar a digital" />
+                    <TextBlock Classes="rotulo" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !DigitalDisponivel}"
+                               Text="Este celular não tem digital cadastrada: o app vai pedir só o PIN." />
+                    <TextBlock Text="Bloquear de novo depois de" Classes="rotulo" Margin="0,4,0,0" />
+                    <WrapPanel>
+                        <RadioButton Classes="pilula" GroupName="minutos" Content="Na hora" Margin="0,0,0,6"
+                                     IsChecked="{Binding Minutos, Converter={StaticResource IgualAoParametro}, ConverterParameter=0}" />
+                        <RadioButton Classes="pilula" GroupName="minutos" Content="1 min" Margin="0,0,0,6"
+                                     IsChecked="{Binding Minutos, Converter={StaticResource IgualAoParametro}, ConverterParameter=1}" />
+                        <RadioButton Classes="pilula" GroupName="minutos" Content="5 min" Margin="0,0,0,6"
+                                     IsChecked="{Binding Minutos, Converter={StaticResource IgualAoParametro}, ConverterParameter=5}" />
+                        <RadioButton Classes="pilula" GroupName="minutos" Content="15 min" Margin="0,0,0,6"
+                                     IsChecked="{Binding Minutos, Converter={StaticResource IgualAoParametro}, ConverterParameter=15}" />
+                    </WrapPanel>
+                    <TextBlock Classes="rotulo" FontSize="12" TextWrapping="Wrap"
+                               Text="Conta o tempo com o app fora da tela (trocou de app, bloqueou o celular)." />
+                </StackPanel>
+            </Border>
+
+            <!-- Ativar -->
+            <Border Classes="cartao" IsVisible="{Binding Inativo}">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Criar o PIN" FontWeight="SemiBold" />
+                    <TextBlock Classes="rotulo" FontSize="12" TextWrapping="Wrap"
+                               Text="De 4 a 8 números. É ele que abre o app quando a digital não funcionar." />
+                    <TextBox Classes="pin" Text="{Binding NovoPin}" PlaceholderText="PIN" />
+                    <TextBox Classes="pin" Text="{Binding ConfirmarPin}" PlaceholderText="Repita o PIN" />
+                    <TextBlock Text="{Binding Erro}" Classes="rotulo atrasada" TextWrapping="Wrap"
+                               IsVisible="{Binding Erro, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,4,0,0"
+                            Content="Ativar bloqueio" Command="{Binding AtivarCommand}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Trocar o PIN ou desativar -->
+            <Border Classes="cartao" IsVisible="{Binding Ativo}">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Trocar o PIN ou desativar" FontWeight="SemiBold" />
+                    <TextBox Classes="pin" Text="{Binding PinAtual}" PlaceholderText="PIN atual" />
+                    <TextBox Classes="pin" Text="{Binding NovoPin}" PlaceholderText="Novo PIN" />
+                    <TextBox Classes="pin" Text="{Binding ConfirmarPin}" PlaceholderText="Repita o novo PIN" />
+                    <TextBlock Text="{Binding Erro}" Classes="rotulo atrasada" TextWrapping="Wrap"
+                               IsVisible="{Binding Erro, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,4,0,0"
+                            Content="Trocar PIN" Command="{Binding TrocarPinCommand}" />
+                    <Button Classes="perigo" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Content="Desativar bloqueio (só o PIN atual)" Command="{Binding DesativarCommand}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

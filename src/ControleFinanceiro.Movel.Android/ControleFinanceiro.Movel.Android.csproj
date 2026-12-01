@@ -9,7 +9,7 @@
     <ApplicationId>br.com.controlefinanceiro</ApplicationId>
     <ApplicationTitle>Controle Financeiro</ApplicationTitle>
     <!-- Versão do app no celular. O número interno (que o Android exige sempre maior) sai dela: 0.3.0 → 300, 1.2.3 → 10203. -->
-    <ApplicationDisplayVersion>0.8.0</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>0.9.0</ApplicationDisplayVersion>
     <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse('$(ApplicationDisplayVersion)').Major), 10000)), $([MSBuild]::Multiply($([System.Version]::Parse('$(ApplicationDisplayVersion)').Minor), 100)))), $([System.Version]::Parse('$(ApplicationDisplayVersion)').Build)))</ApplicationVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <!-- Celulares atuais (64 bits). -->

@@ -23,6 +23,8 @@ public class Aplicacao : AvaloniaAndroidApplication<App>
         App.AcessoNotificacoes = () => OuvinteNotificacoes.AcessoLiberado(this);
         App.AbrirAcessoNotificacoes = () => OuvinteNotificacoes.AbrirConfiguracao(this);
 #endif
+        App.DigitalDisponivel = () => Digital.Disponivel(this);
+        App.PedirDigital = () => MainActivity.Atual is { } atividade ? Digital.PedirAsync(atividade) : Task.FromResult(false);
         return base.CustomizeAppBuilder(builder).WithInterFont();
     }
 }

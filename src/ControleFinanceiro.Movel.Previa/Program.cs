@@ -254,6 +254,27 @@ internal static class Program
         else metas.CancelarCommand.Execute(null);
         await Capturar("k02-metas");
 
+        // Bloqueio (o bloqueio.json fica na pasta da CÓPIA): PIN fraco recusado, ativar, bloquear, errar e acertar.
+        var configBloqueio = App.Servicos.GetRequiredService<BloqueioConfigViewModel>();
+        shell.NavegarPara<BloqueioConfigViewModel>();
+        await Task.Delay(300);
+        configBloqueio.NovoPin = configBloqueio.ConfirmarPin = "1234";
+        configBloqueio.AtivarCommand.Execute(null);
+        await Capturar("b01-pin-fraco");
+        configBloqueio.NovoPin = configBloqueio.ConfirmarPin = "2580";
+        configBloqueio.AtivarCommand.Execute(null);
+        await Capturar("b02-bloqueio-ativado");
+
+        shell.Bloqueio.BloquearSeAtivo();
+        await Capturar("b03-tela-bloqueio");
+        foreach (var d in "1111") shell.Bloqueio.DigitoCommand.Execute(d.ToString());
+        await Capturar("b04-pin-errado");
+        foreach (var d in "2580") shell.Bloqueio.DigitoCommand.Execute(d.ToString());
+        await File.WriteAllTextAsync(Path.Combine(pasta, "bloqueio.txt"),
+            $"Desbloqueou com o PIN certo: {!shell.Bloqueio.Bloqueado}\n");
+        configBloqueio.PinAtual = "2580";
+        configBloqueio.DesativarCommand.Execute(null);
+
         // Sincronização: antes de conectar, aguardando o navegador e com a conta conectada (simulada).
         var sincronizacao = App.Servicos.GetRequiredService<SincronizacaoMovelViewModel>();
         shell.NavegarPara<SincronizacaoMovelViewModel>();

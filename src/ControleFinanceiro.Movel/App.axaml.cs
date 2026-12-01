@@ -31,6 +31,12 @@ public partial class App : Application
     /// <summary>Abre a tela do Android para liberar o acesso às notificações.</summary>
     public static Action? AbrirAcessoNotificacoes { get; set; }
 
+    /// <summary>Bloqueio: o celular tem digital (ou rosto) cadastrada? Nulo fora do Android.</summary>
+    public static Func<bool>? DigitalDisponivel { get; set; }
+
+    /// <summary>Bloqueio: mostra o pedido de digital do Android; verdadeiro se reconheceu.</summary>
+    public static Func<Task<bool>>? PedirDigital { get; set; }
+
     /// <summary>A tela principal (para abrir o navegador, por exemplo).</summary>
     public static Control? Raiz { get; private set; }
 
@@ -79,22 +85,29 @@ public partial class App : Application
             unica.MainView = Raiz = new ShellView { DataContext = shell };
         }
 
-        AcompanharCicloDeVida(Servicos.GetRequiredService<Sincronizador>());
+        AcompanharCicloDeVida(Servicos.GetRequiredService<Sincronizador>(), Servicos.GetRequiredService<BloqueioViewModel>());
         _ = shell.IniciarAsync();
         base.OnFrameworkInitializationCompleted();
     }
 
-    /// <summary>No celular: ao sair do aplicativo, envia as alterações; ao voltar, busca as dos outros aparelhos.</summary>
-    private void AcompanharCicloDeVida(Sincronizador sincronizador)
+    /// <summary>
+    /// No celular: ao sair do aplicativo, envia as alterações (e marca a hora, para o bloqueio); ao voltar, busca as
+    /// dos outros aparelhos e bloqueia se ficou fora mais que o tempo escolhido.
+    /// </summary>
+    private void AcompanharCicloDeVida(Sincronizador sincronizador, BloqueioViewModel bloqueio)
     {
         if (this.TryGetFeature<IActivatableLifetime>() is not { } ciclo) return;
         ciclo.Deactivated += (_, e) =>
         {
-            if (e.Kind == ActivationKind.Background) _ = sincronizador.SincronizarAoSairAsync();
+            if (e.Kind != ActivationKind.Background) return;
+            bloqueio.Saiu();
+            _ = sincronizador.SincronizarAoSairAsync();
         };
         ciclo.Activated += (_, e) =>
         {
-            if (e.Kind == ActivationKind.Background) _ = sincronizador.SincronizarAsync(manual: false);
+            if (e.Kind != ActivationKind.Background) return;
+            bloqueio.Voltou();
+            _ = sincronizador.SincronizarAsync(manual: false);
         };
     }
 

@@ -94,9 +94,13 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
     private Task? _carregamento;
     private string? _notificacaoEmLancamento;
 
+    /// <summary>Tela de bloqueio (digital ou PIN), sobre todo o app.</summary>
+    public BloqueioViewModel Bloqueio => servicos.GetRequiredService<BloqueioViewModel>();
+
     /// <summary>Prepara o banco (cria ou atualiza) e abre a primeira tela.</summary>
     public async Task IniciarAsync()
     {
+        Bloqueio.BloquearSeAtivo();
         try
         {
             await Task.Run(async () =>
@@ -117,6 +121,7 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         }
 
         Abrir(Abas[0]);
+        _ = Bloqueio.TentarDigitalAsync();
 
         AcompanharNotificacoes();
 
@@ -191,6 +196,9 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
     /// <summary>Botão "voltar" do Android: fecha o que estiver aberto antes de sair do aplicativo.</summary>
     public bool TratarVoltar()
     {
+        // Bloqueado: o voltar sai do aplicativo (não passa pelo bloqueio).
+        if (Bloqueio.Bloqueado) return false;
+
         if (Pergunta is { } pergunta)
         {
             Responder("0");
