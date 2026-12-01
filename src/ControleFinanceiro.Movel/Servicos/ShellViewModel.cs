@@ -123,6 +123,22 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         Abrir(Abas[0]);
         _ = Bloqueio.TentarDigitalAsync();
 
+        // Lembretes: refaz o alarme a cada abertura; abre o lembrete tocado com o app fechado.
+        try
+        {
+            App.AgendarLembretes?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            RegistroErros.Registrar(ex);
+        }
+
+        if (App.LembretePendente is { } chave)
+        {
+            App.LembretePendente = null;
+            AbrirLembrete(chave);
+        }
+
         AcompanharNotificacoes();
 
         // Sincronização: começa depois do banco pronto; quando chegam dados de outro aparelho, a tela recarrega.
@@ -182,6 +198,25 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         if (Abas.FirstOrDefault(a => a.TipoPagina == typeof(T)) is { } aba) Abrir(aba);
         else if (MaisViewModel.Telas.Contains(typeof(T))) AbrirPagina(typeof(T));
         else Aviso("Esta tela ainda não está no celular. Por enquanto, use o computador.", "Em breve");
+    }
+
+    /// <summary>Tocou numa notificação de lembrete: fatura → Cartões (no cartão e na fatura); orçamento → Orçamentos; o resto → Início.</summary>
+    public void AbrirLembrete(string chave)
+    {
+        var destino = Core.Lembretes.DestinoLembrete.De(chave);
+        switch (destino.Tela)
+        {
+            case Core.Lembretes.TelaLembrete.Cartoes:
+                if (destino.CartaoId is { } cartao) servicos.GetRequiredService<CartoesViewModel>().AbrirAoCarregar(cartao, destino.MesFatura);
+                NavegarPara<CartoesViewModel>();
+                break;
+            case Core.Lembretes.TelaLembrete.Orcamentos:
+                NavegarPara<OrcamentosViewModel>();
+                break;
+            default:
+                Abrir(Abas[0]);
+                break;
+        }
     }
 
     /// <summary>Abre uma tela da aba "Mais" (Orçamentos, Gráficos...), com a aba marcada na barra inferior.</summary>

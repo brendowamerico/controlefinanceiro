@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="using:ControleFinanceiro.Movel.Servicos"
+             xmlns:ab="using:ControleFinanceiro.Core.Abstracoes"
+             x:Class="ControleFinanceiro.Movel.Views.LembretesConfigView"
+             x:DataType="s:LembretesConfigViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="16,12,16,16" Spacing="4">
+            <TextBlock Text="Lembretes" Classes="titulo" Margin="0,0,0,4" />
+            <TextBlock Classes="rotulo" TextWrapping="Wrap" Margin="0,0,0,10"
+                       Text="Uma notificação avisa das contas e faturas a vencer ou atrasadas, de faturas fechando e de orçamentos perto do limite. O celular confere às 9h e às 21h, mesmo com o app fechado. Tocar no aviso abre a fatura ou a tela certa." />
+
+            <Border Classes="cartao">
+                <StackPanel Spacing="8">
+                    <ToggleSwitch IsChecked="{Binding Ativos}" OnContent="Lembretes ligados" OffContent="Lembretes desligados" />
+
+                    <!-- Permissão negada no Android -->
+                    <Border CornerRadius="10" Padding="12,10" Background="{StaticResource CorAvisoSuave}" IsVisible="{Binding PermissaoNegada}">
+                        <StackPanel Spacing="6">
+                            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource CorAviso}" FontSize="13"
+                                       Text="O Android não está deixando o app mostrar notificações. Libere nas configurações de notificação do Controle Financeiro." />
+                            <Button Content="Abrir configurações" Command="{Binding AbrirConfiguracoesCommand}" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="Avisar das contas a vencer com antecedência de" Classes="rotulo" Margin="0,4,0,0" />
+                    <WrapPanel>
+                        <RadioButton Classes="pilula" GroupName="dias" Content="1 dia" Margin="0,0,0,6"
+                                     IsChecked="{Binding Dias, Converter={StaticResource IgualAoParametro}, ConverterParameter=1}" />
+                        <RadioButton Classes="pilula" GroupName="dias" Content="3 dias" Margin="0,0,0,6"
+                                     IsChecked="{Binding Dias, Converter={StaticResource IgualAoParametro}, ConverterParameter=3}" />
+                        <RadioButton Classes="pilula" GroupName="dias" Content="5 dias" Margin="0,0,0,6"
+                                     IsChecked="{Binding Dias, Converter={StaticResource IgualAoParametro}, ConverterParameter=5}" />
+                        <RadioButton Classes="pilula" GroupName="dias" Content="7 dias" Margin="0,0,0,6"
+                                     IsChecked="{Binding Dias, Converter={StaticResource IgualAoParametro}, ConverterParameter=7}" />
+                    </WrapPanel>
+                    <CheckBox IsChecked="{Binding FaturaFechando}" Content="Fatura do cartão fechando (2 dias antes)" />
+                    <CheckBox IsChecked="{Binding Orcamentos}" Content="Orçamento perto do limite ou estourado" />
+                    <TextBlock Classes="rotulo" FontSize="12" TextWrapping="Wrap"
+                               Text="Cada aviso aparece uma vez; uma conta atrasada é lembrada uma vez por dia. Em alguns celulares (Xiaomi, por exemplo), libere a inicialização automática do app para os avisos chegarem depois de reiniciar." />
+                </StackPanel>
+            </Border>
+
+            <!-- Hoje -->
+            <Border Classes="cartao">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Lembretes de hoje" Classes="secao" Margin="0" />
+                    <TextBlock Text="Nenhum lembrete agora. Está tudo em dia!" Classes="rotulo" IsVisible="{Binding !TemLembretes}" />
+                    <ItemsControl ItemsSource="{Binding Hoje}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ab:Lembrete">
+                                <StackPanel Margin="0,0,0,10">
+                                    <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Classes.atrasada="{Binding Urgente}" />
+                                    <TextBlock Text="{Binding Mensagem}" Classes="rotulo" FontSize="12" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="10" Padding="16,9"
+                            Content="Avisar agora (testar a notificação)" Command="{Binding AvisarAgoraCommand}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -275,6 +275,27 @@ internal static class Program
         configBloqueio.PinAtual = "2580";
         configBloqueio.DesativarCommand.Execute(null);
 
+        // Lembretes (lembretes.json na pasta da CÓPIA). Na prévia, a notificação aparece como aviso na janela.
+        var configLembretes = App.Servicos.GetRequiredService<LembretesConfigViewModel>();
+        shell.NavegarPara<LembretesConfigViewModel>();
+        await Task.Delay(800);
+        configLembretes.Ativos = true;
+        await Capturar("l01-lembretes");
+        await configLembretes.AvisarAgoraCommand.ExecuteAsync(null);
+        await Capturar("l02-avisar-agora");
+        var relatorioLembretes = new System.Text.StringBuilder();
+        foreach (var l in configLembretes.Hoje) relatorioLembretes.AppendLine($"{l.Tipo} | {l.Chave} | {l.Titulo} | {l.Mensagem}");
+        await File.WriteAllTextAsync(Path.Combine(pasta, "lembretes.txt"), relatorioLembretes.ToString());
+        var chaveFatura = configLembretes.Hoje.FirstOrDefault(l => l.Chave.StartsWith("fatura:") || l.Chave.StartsWith("fechamento:"))?.Chave
+                          ?? (cartoes.Cartoes.FirstOrDefault() is { } primeiro ? $"fatura:{primeiro.Cartao.Id}:{primeiro.MesFaturaAtual:yyyyMM}:hoje" : null);
+        if (chaveFatura is not null)
+        {
+            shell.AbrirLembrete(chaveFatura);
+            await Capturar("l03-lembrete-abre-fatura");
+            await File.AppendAllTextAsync(Path.Combine(pasta, "lembretes.txt"),
+                $"Abriu {chaveFatura}: tela {shell.PaginaAtual?.GetType().Name}, cartão {cartoes.Selecionado?.Cartao.Id}, fatura {cartoes.FaturaSelecionada?.MesReferencia:yyyyMM}\n");
+        }
+
         // Sincronização: antes de conectar, aguardando o navegador e com a conta conectada (simulada).
         var sincronizacao = App.Servicos.GetRequiredService<SincronizacaoMovelViewModel>();
         shell.NavegarPara<SincronizacaoMovelViewModel>();

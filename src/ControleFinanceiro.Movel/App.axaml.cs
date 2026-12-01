@@ -37,6 +37,33 @@ public partial class App : Application
     /// <summary>Bloqueio: mostra o pedido de digital do Android; verdadeiro se reconheceu.</summary>
     public static Func<Task<bool>>? PedirDigital { get; set; }
 
+    /// <summary>Lembretes (Android): liga ou desliga o alarme das 9h/21h conforme a configuração.</summary>
+    public static Action? AgendarLembretes { get; set; }
+
+    /// <summary>Lembretes: o Android deixa este app notificar?</summary>
+    public static Func<bool>? NotificacoesPermitidas { get; set; }
+
+    /// <summary>Lembretes: pede a permissão de notificar (Android 13+).</summary>
+    public static Action? PedirPermissaoNotificacoes { get; set; }
+
+    /// <summary>Lembretes: abre as configurações de notificação do app (quando a permissão foi negada).</summary>
+    public static Action? AbrirConfiguracaoNotificacoes { get; set; }
+
+    /// <summary>Lembretes: mostra a notificação ("Avisar agora").</summary>
+    public static Action<Core.Lembretes.AvisoLembretes>? MostrarNotificacao { get; set; }
+
+    /// <summary>Lembrete tocado antes de o app terminar de abrir: é aberto quando a primeira tela aparece.</summary>
+    public static string? LembretePendente { get; set; }
+
+    /// <summary>Tocou numa notificação de lembrete: abre a tela dele (Cartões, Orçamentos ou Início).</summary>
+    public static void AbrirLembrete(string chave)
+    {
+        if (Servicos?.GetService<ShellViewModel>() is { PaginaAtual: not null } shell)
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => shell.AbrirLembrete(chave));
+        else
+            LembretePendente = chave;
+    }
+
     /// <summary>A tela principal (para abrir o navegador, por exemplo).</summary>
     public static Control? Raiz { get; private set; }
 

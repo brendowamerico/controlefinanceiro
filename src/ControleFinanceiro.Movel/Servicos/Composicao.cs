@@ -28,6 +28,7 @@ public static class Composicao
         services.AddSingleton<MaisViewModel>();
         services.AddSingleton<BloqueioViewModel>();
         services.AddSingleton<BloqueioConfigViewModel>();
+        services.AddSingleton<LembretesConfigViewModel>();
         return services.BuildServiceProvider();
     }
 }

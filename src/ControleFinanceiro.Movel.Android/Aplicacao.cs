@@ -25,6 +25,14 @@ public class Aplicacao : AvaloniaAndroidApplication<App>
 #endif
         App.DigitalDisponivel = () => Digital.Disponivel(this);
         App.PedirDigital = () => MainActivity.Atual is { } atividade ? Digital.PedirAsync(atividade) : Task.FromResult(false);
+        App.AgendarLembretes = () => LembretesAndroid.Agendar(this);
+        App.NotificacoesPermitidas = () => LembretesAndroid.PodeNotificar(this);
+        App.PedirPermissaoNotificacoes = () =>
+        {
+            if (MainActivity.Atual is { } atividade) LembretesAndroid.PedirPermissao(atividade);
+        };
+        App.AbrirConfiguracaoNotificacoes = () => LembretesAndroid.AbrirConfiguracao(this);
+        App.MostrarNotificacao = aviso => LembretesAndroid.Notificar(this, aviso);
         return base.CustomizeAppBuilder(builder).WithInterFont();
     }
 }

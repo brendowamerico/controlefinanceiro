@@ -16,7 +16,7 @@ public sealed partial class MaisViewModel(INotificacao notificacao, ShellViewMod
     public static IReadOnlyList<Type> Telas { get; } =
     [
         typeof(OrcamentosViewModel), typeof(GraficosViewModel), typeof(RecorrenciasViewModel), typeof(MetasViewModel),
-        typeof(NotificacoesBancosViewModel), typeof(SincronizacaoMovelViewModel), typeof(BloqueioConfigViewModel),
+        typeof(NotificacoesBancosViewModel), typeof(SincronizacaoMovelViewModel), typeof(BloqueioConfigViewModel), typeof(LembretesConfigViewModel),
     ];
 
     public IReadOnlyList<ItemMais> Itens { get; } = new List<ItemMais?>
@@ -25,6 +25,7 @@ public sealed partial class MaisViewModel(INotificacao notificacao, ShellViewMod
         new("Gráficos", "Receitas e despesas por mês e gastos por categoria", "IconeGrafico", typeof(GraficosViewModel)),
         new("Recorrentes", "Contas fixas e assinaturas, lançadas sozinhas todo mês", "IconeRecorrente", typeof(RecorrenciasViewModel)),
         new("Metas", "Quanto já foi guardado e quanto falta para cada meta", "IconeMeta", typeof(MetasViewModel)),
+        new("Lembretes", "Aviso das contas e faturas a vencer, mesmo com o app fechado", "IconeAlarme", typeof(LembretesConfigViewModel)),
         App.AcessoNotificacoes is null
             ? null
             : new("Notificações dos bancos", "Movimentações avisadas pelos apps dos bancos, para lançar", "IconeSino", typeof(NotificacoesBancosViewModel)),
