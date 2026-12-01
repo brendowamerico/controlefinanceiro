@@ -217,6 +217,43 @@ internal static class Program
         graficos.UltimosMesesCommand.Execute("12");
         await Capturar("g06-graficos-12-meses");
 
+        // Recorrentes
+        var recorrencias = App.Servicos.GetRequiredService<RecorrenciasViewModel>();
+        shell.NavegarPara<RecorrenciasViewModel>();
+        await Capturar("r01-recorrentes");
+        if (recorrencias.Lista.FirstOrDefault() is { } recorrente) recorrencias.EditarCommand.Execute(recorrente);
+        else recorrencias.NovaCommand.Execute("Despesa");
+        await Capturar("r02-editar-recorrente");
+        recorrencias.CancelarCommand.Execute(null);
+        await recorrencias.BuscarSugestoesCommand.ExecuteAsync(null);
+        await Capturar("r03-sugestoes");
+        if (recorrencias.Lista.Count == 0 && recorrencias.Sugestoes.FirstOrDefault() is { } sugestao)
+        {
+            // Só na CÓPIA do banco: uma recorrente criada da sugestão, para ver a lista.
+            recorrencias.CriarDaSugestaoCommand.Execute(sugestao);
+            await recorrencias.SalvarCommand.ExecuteAsync(null);
+            recorrencias.FecharSugestoesCommand.Execute(null);
+            await Capturar("r04-recorrentes-com-dados");
+        }
+        recorrencias.FecharSugestoesCommand.Execute(null);
+
+        // Metas (uma de exemplo, só na CÓPIA do banco, se não houver nenhuma)
+        var metas = App.Servicos.GetRequiredService<MetasViewModel>();
+        shell.NavegarPara<MetasViewModel>();
+        await Task.Delay(500);
+        metas.NovaCommand.Execute(null);
+        await Capturar("k01-nova-meta");
+        if (metas.Lista.Count == 0 && metas.EmEdicao is { } meta)
+        {
+            meta.Nome = "Reserva de emergência";
+            meta.ValorAlvo = 10000m;
+            meta.ValorGuardado = 3500m;
+            metas.DataAlvoEdicao = DateTime.Today.AddMonths(10);
+            await metas.SalvarCommand.ExecuteAsync(null);
+        }
+        else metas.CancelarCommand.Execute(null);
+        await Capturar("k02-metas");
+
         // Sincronização: antes de conectar, aguardando o navegador e com a conta conectada (simulada).
         var sincronizacao = App.Servicos.GetRequiredService<SincronizacaoMovelViewModel>();
         shell.NavegarPara<SincronizacaoMovelViewModel>();

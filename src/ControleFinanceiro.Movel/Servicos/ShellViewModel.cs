@@ -218,6 +218,12 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
             case OrcamentosViewModel { Editando: true } orcamentos:
                 orcamentos.CancelarCommand.Execute(null);
                 return true;
+            case RecorrenciasViewModel { Editando: true } recorrencias:
+                recorrencias.CancelarCommand.Execute(null);
+                return true;
+            case MetasViewModel { Editando: true } metas:
+                metas.CancelarCommand.Execute(null);
+                return true;
         }
 
         if (PaginaAtual is NotificacoesBancosViewModel && !AbaMais.Ativa)

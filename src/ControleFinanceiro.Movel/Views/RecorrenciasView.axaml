@@ -1,0 +1,222 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ap="using:ControleFinanceiro.Apresentacao.ViewModels"
+             xmlns:ab="using:ControleFinanceiro.Core.Abstracoes"
+             xmlns:e="using:ControleFinanceiro.Core.Entities"
+             x:Class="ControleFinanceiro.Movel.Views.RecorrenciasView"
+             x:DataType="ap:RecorrenciasViewModel"
+             x:Name="Raiz">
+    <UserControl.Styles>
+        <Style Selector="Button.parada">
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
+    </UserControl.Styles>
+    <Grid>
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="16,12,16,0">
+                <TextBlock Text="Recorrentes" Classes="titulo" />
+
+                <!-- Quanto entra e sai por mês com as recorrentes ativas -->
+                <Border Classes="cartao" Margin="0,10,0,8" Padding="14,10">
+                    <Grid ColumnDefinitions="*,*,*">
+                        <StackPanel>
+                            <TextBlock Text="Entra / mês" Classes="rotulo" FontSize="12" />
+                            <TextBlock Text="{Binding ReceitasMensais, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{StaticResource CorReceita}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Sai / mês" Classes="rotulo" FontSize="12" />
+                            <TextBlock Text="{Binding DespesasMensais, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{StaticResource CorDespesa}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Resultado" Classes="rotulo" FontSize="12" />
+                            <TextBlock Text="{Binding ResultadoMensal, StringFormat={}{0:C}}" FontWeight="SemiBold"
+                                       Foreground="{Binding ResultadoMensal, Converter={StaticResource ValorParaCor}}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="10" Padding="16,9" Margin="0,0,0,8"
+                        Command="{Binding BuscarSugestoesCommand}" IsVisible="{Binding !TemSugestoes}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconeBusca}" Width="16" Height="16" />
+                        <TextBlock Text="Procurar cobranças mensais no histórico" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- Novas -->
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,10,*" Margin="16,6,16,12">
+                <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Command="{Binding NovaCommand}" CommandParameter="Despesa" Background="{StaticResource CorDespesa}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconeMais}" Width="16" Height="16" Foreground="White" />
+                        <TextBlock Text="Despesa fixa" Foreground="White" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Command="{Binding NovaCommand}" CommandParameter="Receita" Background="{StaticResource CorReceita}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconeMais}" Width="16" Height="16" Foreground="White" />
+                        <TextBlock Text="Receita fixa" Foreground="White" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <ScrollViewer>
+                <StackPanel Margin="16,0,16,8">
+                    <!-- Sugestões encontradas no histórico -->
+                    <Border Classes="cartao" Padding="14,12" IsVisible="{Binding TemSugestoes}">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Cobranças que se repetem" Classes="secao" Margin="0" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Classes="icone" Command="{Binding FecharSugestoesCommand}">
+                                    <PathIcon Data="{StaticResource IconeFechar}" Width="14" Height="14" />
+                                </Button>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Sugestoes}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="ab:SugestaoRecorrencia">
+                                        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Descricao}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="rotulo" FontSize="12" TextTrimming="CharacterEllipsis">
+                                                    <Run Text="{Binding Valor, StringFormat={}{0:C}}" /><Run Text="{Binding Meses, StringFormat=' · em {0} meses'}" /><Run Text="{Binding Origem, StringFormat=' · {0}'}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0">
+                                                <Button Content="Dispensar" Padding="10,6"
+                                                        Command="{Binding #Raiz.((ap:RecorrenciasViewModel)DataContext).DispensarSugestaoCommand}" CommandParameter="{Binding}" />
+                                                <Button Classes="primario" Content="Criar" Padding="12,6"
+                                                        Command="{Binding #Raiz.((ap:RecorrenciasViewModel)DataContext).CriarDaSugestaoCommand}" CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Classes="rotulo" TextWrapping="Wrap" TextAlignment="Center" Margin="16,30,16,0" IsVisible="{Binding !TemRecorrencias}"
+                               Text="Nenhum lançamento recorrente. Cadastre contas fixas e assinaturas: elas entram sozinhas em Transações todo mês." />
+
+                    <ItemsControl ItemsSource="{Binding Lista}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ap:LinhaRecorrencia">
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,10" Margin="0,0,0,6"
+                                        CornerRadius="12" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1"
+                                        Classes.parada="{Binding !EmAndamento}"
+                                        Command="{Binding #Raiz.((ap:RecorrenciasViewModel)DataContext).EditarCommand}" CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Recorrencia.Descricao}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="rotulo" FontSize="12" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Recorrencia.Frequencia, Converter={StaticResource DescricaoEnum}}" /><Run Text="{Binding Recorrencia.Categoria.Nome, StringFormat=' · {0}'}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0,0,0">
+                                            <TextBlock Text="{Binding Recorrencia.ValorComSinal, StringFormat={}{0:C}}" HorizontalAlignment="Right" FontWeight="SemiBold"
+                                                       Foreground="{Binding Recorrencia.ValorComSinal, Converter={StaticResource ValorParaCor}}" />
+                                            <TextBlock Classes="rotulo" FontSize="11" HorizontalAlignment="Right"
+                                                       Text="{Binding Proxima, StringFormat='próxima {0:dd/MM}'}" IsVisible="{Binding EmAndamento}" />
+                                            <TextBlock Classes="rotulo atrasada" FontSize="11" HorizontalAlignment="Right"
+                                                       Text="{Binding Situacao}" IsVisible="{Binding !EmAndamento}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- Cadastro (tela cheia) -->
+        <Border Background="{StaticResource CorFundo}" IsVisible="{Binding Editando}">
+            <DockPanel DataContext="{Binding Editor}" x:DataType="ap:RecorrenciaEditorViewModel">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="8,8,16,8">
+                    <Button Classes="icone" Command="{Binding #Raiz.((ap:RecorrenciasViewModel)DataContext).CancelarCommand}">
+                        <PathIcon Data="{StaticResource IconeFechar}" Width="18" Height="18" />
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="{Binding Titulo}" Classes="titulo" FontSize="20" VerticalAlignment="Center" Margin="6,0,0,0"
+                               TextTrimming="CharacterEllipsis" />
+                </Grid>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,16" Spacing="8">
+                    <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Salvar"
+                            Command="{Binding #Raiz.((ap:RecorrenciasViewModel)DataContext).SalvarCommand}" />
+                    <Button Classes="perigo" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Excluir recorrente"
+                            Command="{Binding #Raiz.((ap:RecorrenciasViewModel)DataContext).ExcluirEmEdicaoCommand}" IsVisible="{Binding !Novo}" />
+                </StackPanel>
+
+                <ScrollViewer>
+                    <StackPanel Margin="16,0,16,0" Spacing="4">
+                        <ToggleSwitch IsChecked="{Binding EhReceita}" OnContent="Receita" OffContent="Despesa" Margin="0,0,0,6" />
+
+                        <TextBlock Text="Descrição" Classes="rotulo" />
+                        <TextBox Text="{Binding Descricao}" PlaceholderText="Ex.: Aluguel, Internet, Salário" />
+
+                        <Grid ColumnDefinitions="*,12,*" Margin="0,8,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Valor (R$)" Classes="rotulo" />
+                                <NumericUpDown Value="{Binding Valor}" Minimum="0" Increment="1" FormatString="N2" ShowButtonSpinner="False" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Frequência" Classes="rotulo" />
+                                <ComboBox ItemsSource="{Binding Frequencias}" SelectedValueBinding="{ReflectionBinding Valor}"
+                                          SelectedValue="{Binding Frequencia}" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox IsChecked="{Binding ValorVariavel}" Content="Valor muda todo mês (conta de luz, água...)" IsVisible="{Binding !EhCartao}" />
+
+                        <TextBlock Text="Conta ou cartão" Classes="rotulo" Margin="0,8,0,0" />
+                        <ComboBox ItemsSource="{Binding Origens}" SelectedItem="{Binding Origem}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="ap:OrigemLancamento"><TextBlock Text="{Binding Nome}" /></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <Grid ColumnDefinitions="*,12,*" Margin="0,8,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Primeira data" Classes="rotulo" />
+                                <CalendarDatePicker SelectedDate="{Binding DataInicio}" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Até (opcional)" Classes="rotulo" />
+                                <CalendarDatePicker SelectedDate="{Binding DataFim}" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Próximas datas, para conferir antes de salvar -->
+                        <Border CornerRadius="10" Padding="12,8" Margin="0,6,0,0" Background="{StaticResource CorPrimariaSuave}">
+                            <StackPanel>
+                                <TextBlock Text="Próximos lançamentos" Classes="rotulo" FontSize="12" />
+                                <TextBlock Text="{Binding Previa}" TextWrapping="Wrap" FontSize="13" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="Categoria" Classes="rotulo" Margin="0,8,0,0" />
+                        <ComboBox ItemsSource="{Binding Categorias}" SelectedItem="{Binding Categoria}" HorizontalAlignment="Stretch" PlaceholderText="Sem categoria">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="e:Categoria"><TextBlock Text="{Binding Nome}" /></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <StackPanel IsVisible="{Binding TemSubcategorias}">
+                            <TextBlock Text="Subcategoria" Classes="rotulo" Margin="0,8,0,0" />
+                            <ComboBox ItemsSource="{Binding Subcategorias}" SelectedItem="{Binding Subcategoria}" HorizontalAlignment="Stretch" PlaceholderText="Nenhuma">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="e:Subcategoria"><TextBlock Text="{Binding Nome}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <CheckBox IsChecked="{Binding Ativa}" Content="Ativa (desmarque para pausar)" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding Explicacao}" Classes="rotulo" FontSize="12" TextWrapping="Wrap" />
+
+                        <TextBlock Text="Observação" Classes="rotulo" Margin="0,8,0,0" />
+                        <TextBox Text="{Binding Observacao}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" Margin="0,0,0,12" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

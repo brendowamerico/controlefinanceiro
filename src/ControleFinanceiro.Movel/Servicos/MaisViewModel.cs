@@ -14,12 +14,17 @@ public sealed partial class MaisViewModel(INotificacao notificacao, ShellViewMod
 {
     /// <summary>Telas abertas a partir desta aba (com ela marcada na barra inferior).</summary>
     public static IReadOnlyList<Type> Telas { get; } =
-        [typeof(OrcamentosViewModel), typeof(GraficosViewModel), typeof(NotificacoesBancosViewModel), typeof(SincronizacaoMovelViewModel)];
+    [
+        typeof(OrcamentosViewModel), typeof(GraficosViewModel), typeof(RecorrenciasViewModel), typeof(MetasViewModel),
+        typeof(NotificacoesBancosViewModel), typeof(SincronizacaoMovelViewModel),
+    ];
 
     public IReadOnlyList<ItemMais> Itens { get; } = new List<ItemMais?>
     {
         new("Orçamentos", "Quanto já foi gasto do limite de cada categoria no mês", "IconeOrcamento", typeof(OrcamentosViewModel)),
         new("Gráficos", "Receitas e despesas por mês e gastos por categoria", "IconeGrafico", typeof(GraficosViewModel)),
+        new("Recorrentes", "Contas fixas e assinaturas, lançadas sozinhas todo mês", "IconeRecorrente", typeof(RecorrenciasViewModel)),
+        new("Metas", "Quanto já foi guardado e quanto falta para cada meta", "IconeMeta", typeof(MetasViewModel)),
         App.AcessoNotificacoes is null
             ? null
             : new("Notificações dos bancos", "Movimentações avisadas pelos apps dos bancos, para lançar", "IconeSino", typeof(NotificacoesBancosViewModel)),
