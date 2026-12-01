@@ -79,6 +79,38 @@ public sealed class ApresentacaoTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CartoesEscolheOCartaoEPassaEntreAsFaturas()
+    {
+        var cartao = new CartaoCredito { Nome = "Visa", Limite = 1000m, DiaFechamento = 1, DiaVencimento = 10 };
+        await S<ICartaoService>().SalvarAsync(cartao);
+        var hoje = DateOnly.FromDateTime(DateTime.Today);
+        foreach (var data in new[] { hoje.AddMonths(-2), hoje })
+            await S<ITransacaoService>().SalvarAsync(new Transacao
+            {
+                Data = data, Descricao = "Compra", Valor = 50m, Tipo = TipoTransacao.Despesa, CartaoCreditoId = cartao.Id,
+            });
+
+        var tela = S<CartoesViewModel>();
+        await tela.CarregarAsync();
+        tela.SelecionarCommand.Execute(tela.Cartoes.Single());
+        for (var i = 0; i < 50 && (tela.Faturas.Count < 2 || tela.FaturaSelecionada is null); i++) await Task.Delay(100);
+
+        var meses = tela.Faturas.Select(f => f.MesReferencia).Order().ToList();
+        Assert.True(meses.Count >= 2);
+        tela.FaturaSelecionada = tela.Faturas.Single(f => f.MesReferencia == meses[^1]);
+        Assert.True(tela.TemFaturaAnterior);
+        Assert.False(tela.TemProximaFatura);
+
+        tela.FaturaAnteriorCommand.Execute(null);
+        Assert.Equal(meses[^2], tela.FaturaSelecionada!.MesReferencia);
+        Assert.True(tela.TemProximaFatura);
+
+        tela.ProximaFaturaCommand.Execute(null);
+        Assert.Equal(meses[^1], tela.FaturaSelecionada!.MesReferencia);
+        Assert.Empty(_notificacao.Erros);
+    }
+
+    [Fact]
     public async Task ConferenciaDeExtratoFiltraOsItensPelaSituacao()
     {
         var arquivo = Path.Combine(Path.GetTempPath(), $"cf-extrato-{Guid.NewGuid():N}.ofx");

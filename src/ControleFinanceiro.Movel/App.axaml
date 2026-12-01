@@ -10,6 +10,8 @@
     <Application.DataTemplates>
         <DataTemplate DataType="ap:DashboardViewModel"><v:DashboardView /></DataTemplate>
         <DataTemplate DataType="ap:TransacoesViewModel"><v:TransacoesView /></DataTemplate>
+        <DataTemplate DataType="ap:ContasViewModel"><v:ContasView /></DataTemplate>
+        <DataTemplate DataType="ap:CartoesViewModel"><v:CartoesView /></DataTemplate>
         <DataTemplate DataType="s:SincronizacaoMovelViewModel"><v:SincronizacaoView /></DataTemplate>
         <DataTemplate DataType="s:NotificacoesBancosViewModel"><v:NotificacoesBancosView /></DataTemplate>
     </Application.DataTemplates>
@@ -33,10 +35,15 @@
         <s:ValorParaCorConverter x:Key="ValorParaCor" />
         <s:HexParaBrushConverter x:Key="HexParaBrush" />
         <s:IgualAoParametroConverter x:Key="IgualAoParametro" />
+        <s:DescricaoEnumConverter x:Key="DescricaoEnum" />
+        <s:MesmoItemConverter x:Key="MesmoItem" />
 
         <!-- Ícones (Material Icons, Apache 2.0) -->
         <StreamGeometry x:Key="IconeInicio">M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z</StreamGeometry>
         <StreamGeometry x:Key="IconeLista">M3,13H5V11H3V13M3,17H5V15H3V17M3,9H5V7H3V9M7,13H21V11H7V13M7,17H21V15H7V17M7,7V9H21V7H7Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeConta">M11.5,1L2,6V8H21V6M16,10V17H19V10M2,22H21V19H2M10,10V17H13V10M4,10V17H7V10H4Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeCartao">M20,8H4V6H20M20,18H4V12H20M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeEditar">M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z</StreamGeometry>
         <StreamGeometry x:Key="IconeMais">M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z</StreamGeometry>
         <StreamGeometry x:Key="IconeAnterior">M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z</StreamGeometry>
         <StreamGeometry x:Key="IconeProximo">M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z</StreamGeometry>

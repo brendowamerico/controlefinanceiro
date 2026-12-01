@@ -1,0 +1,152 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ap="using:ControleFinanceiro.Apresentacao.ViewModels"
+             xmlns:ab="using:ControleFinanceiro.Core.Abstracoes"
+             x:Class="ControleFinanceiro.Movel.Views.ContasView"
+             x:DataType="ap:ContasViewModel"
+             x:Name="Raiz">
+    <UserControl.Styles>
+        <Style Selector="Button.inativa">
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
+    </UserControl.Styles>
+    <Grid>
+        <DockPanel>
+            <!-- Cabeçalho e saldo total -->
+            <StackPanel DockPanel.Dock="Top" Margin="16,12,16,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Contas" Classes="titulo" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="primario" Padding="12,8" Command="{Binding NovaCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Data="{StaticResource IconeMais}" Width="14" Height="14" Foreground="White" />
+                            <TextBlock Text="Nova" Foreground="White" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <Border Classes="cartao" Margin="0,10,0,10" Padding="16,12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel>
+                            <TextBlock Text="Saldo total" Classes="rotulo" FontSize="12" />
+                            <TextBlock Text="{Binding SaldoTotal, StringFormat={}{0:C}}" Classes="destaque"
+                                       Foreground="{Binding SaldoTotal, Converter={StaticResource ValorParaCor}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right">
+                            <TextBlock Text="Previsto (com pendentes)" Classes="rotulo" FontSize="11" HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding SaldoPrevistoTotal, StringFormat={}{0:C}}" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                       Foreground="{Binding SaldoPrevistoTotal, Converter={StaticResource ValorParaCor}}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- Lista -->
+            <Grid>
+                <TextBlock Text="Nenhuma conta cadastrada. Toque em Nova." Classes="rotulo" HorizontalAlignment="Center" Margin="0,40,0,0"
+                           IsVisible="{Binding !Contas.Count}" />
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Contas}" Margin="16,0,16,12">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ab:ContaResumo">
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,12" Margin="0,0,0,6"
+                                        CornerRadius="12" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1"
+                                        Classes.inativa="{Binding !Conta.Ativa}"
+                                        Command="{Binding #Raiz.((ap:ContasViewModel)DataContext).EditarCommand}" CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <Border Width="12" Height="36" CornerRadius="6" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                Background="{Binding Conta.Cor, Converter={StaticResource HexParaBrush}}" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Conta.Nome}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="rotulo" FontSize="12" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Conta.Tipo, Converter={StaticResource DescricaoEnum}}" /><Run Text="{Binding Conta.Banco, StringFormat=' · {0}'}" />
+                                            </TextBlock>
+                                            <TextBlock Text="inativa" Classes="rotulo atrasada" FontSize="11" IsVisible="{Binding !Conta.Ativa}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                            <TextBlock Text="{Binding Saldo, StringFormat={}{0:C}}" FontWeight="SemiBold" HorizontalAlignment="Right"
+                                                       Foreground="{Binding Saldo, Converter={StaticResource ValorParaCor}}" />
+                                            <TextBlock Text="{Binding SaldoPrevisto, StringFormat='previsto {0:C}'}" Classes="rotulo" FontSize="11" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </DockPanel>
+
+        <!-- Cadastro da conta (tela cheia) -->
+        <Border Background="{StaticResource CorFundo}" IsVisible="{Binding Editando}">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="8,8,16,8">
+                    <Button Classes="icone" Command="{Binding CancelarCommand}">
+                        <PathIcon Data="{StaticResource IconeFechar}" Width="18" Height="18" />
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="{Binding TituloEditor}" Classes="titulo" FontSize="20" VerticalAlignment="Center" Margin="6,0,0,0" />
+                </Grid>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,16" Spacing="8">
+                    <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Salvar"
+                            Command="{Binding SalvarCommand}" />
+                    <Button Classes="perigo" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Excluir conta"
+                            Command="{Binding ExcluirEmEdicaoCommand}" IsVisible="{Binding EditandoExistente}" />
+                </StackPanel>
+
+                <ScrollViewer>
+                    <StackPanel Margin="16,0,16,0" Spacing="4">
+                        <TextBlock Text="Nome" Classes="rotulo" />
+                        <TextBox Text="{Binding EmEdicao.Nome}" PlaceholderText="Ex.: Nubank, Carteira" />
+
+                        <TextBlock Text="Tipo" Classes="rotulo" Margin="0,8,0,0" />
+                        <!-- Cada opção aparece pelo ToString (a descrição) -->
+                        <ComboBox ItemsSource="{Binding Tipos}" SelectedValueBinding="{ReflectionBinding Valor}"
+                                  SelectedValue="{Binding EmEdicao.Tipo}" HorizontalAlignment="Stretch" />
+
+                        <TextBlock Text="Banco" Classes="rotulo" Margin="0,8,0,0" />
+                        <TextBox Text="{Binding EmEdicao.Banco}" PlaceholderText="Opcional" />
+
+                        <Grid ColumnDefinitions="*,12,*" Margin="0,8,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Agência" Classes="rotulo" />
+                                <TextBox Text="{Binding EmEdicao.Agencia}" PlaceholderText="Opcional" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Número" Classes="rotulo" />
+                                <TextBox Text="{Binding EmEdicao.Numero}" PlaceholderText="Opcional" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Saldo inicial (R$)" Classes="rotulo" Margin="0,8,0,0" />
+                        <NumericUpDown Value="{Binding EmEdicao.SaldoInicial}" Increment="1" FormatString="N2" ShowButtonSpinner="False" />
+
+                        <TextBlock Text="Cor" Classes="rotulo" Margin="0,8,0,0" />
+                        <ItemsControl ItemsSource="{Binding Cores}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Button Width="36" Height="36" Margin="0,0,8,8" Padding="0" CornerRadius="18"
+                                            Background="{Binding Converter={StaticResource HexParaBrush}}"
+                                            Command="{Binding #Raiz.((ap:ContasViewModel)DataContext).DefinirCorCommand}" CommandParameter="{Binding}">
+                                        <Border Width="14" Height="14" CornerRadius="7" Background="White">
+                                            <Border.IsVisible>
+                                                <MultiBinding Converter="{StaticResource MesmoItem}">
+                                                    <Binding />
+                                                    <Binding Path="#Raiz.((ap:ContasViewModel)DataContext).EmEdicao.Cor" />
+                                                </MultiBinding>
+                                            </Border.IsVisible>
+                                        </Border>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <CheckBox Content="Conta ativa" IsChecked="{Binding EmEdicao.Ativa}" Margin="0,4,0,12" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

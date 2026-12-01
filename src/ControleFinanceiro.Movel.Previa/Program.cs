@@ -123,6 +123,44 @@ internal static class Program
         await Capturar("m09-confirmacao");
         shell.ResponderCommand.Execute("0");
 
+        // Contas e Cartões
+        var contas = App.Servicos.GetRequiredService<ContasViewModel>();
+        shell.NavegarPara<ContasViewModel>();
+        await Capturar("c01-contas");
+        if (contas.Contas.FirstOrDefault() is { } conta)
+        {
+            contas.EditarCommand.Execute(conta);
+            await Capturar("c02-editar-conta");
+            contas.CancelarCommand.Execute(null);
+        }
+
+        var cartoes = App.Servicos.GetRequiredService<CartoesViewModel>();
+        shell.NavegarPara<CartoesViewModel>();
+        await Capturar("c03-cartoes");
+        if (janela.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(s => s.Extent.Height > s.Viewport.Height) is { } rolagemCartoes)
+        {
+            rolagemCartoes.Offset = new Vector(0, 99999);
+            await Capturar("c04-cartoes-lancamentos");
+        }
+        if (cartoes.TemFaturaAnterior)
+        {
+            cartoes.FaturaAnteriorCommand.Execute(null);
+            await Capturar("c05-fatura-anterior");
+        }
+        if (cartoes.Faturas.FirstOrDefault(f => f is { Paga: false, Total: > 0 }) is { } aberta)
+        {
+            cartoes.FaturaSelecionada = aberta;
+            cartoes.IniciarPagamentoCommand.Execute(null);
+            await Capturar("c06-pagar-fatura");
+            cartoes.CancelarPagamentoCommand.Execute(null);
+        }
+        if (cartoes.Selecionado is { } cartao)
+        {
+            cartoes.EditarCommand.Execute(cartao);
+            await Capturar("c07-editar-cartao");
+            cartoes.CancelarCommand.Execute(null);
+        }
+
         // Sincronização: antes de conectar, aguardando o navegador e com a conta conectada (simulada).
         var sincronizacao = App.Servicos.GetRequiredService<SincronizacaoMovelViewModel>();
         shell.NavegarPara<SincronizacaoMovelViewModel>();

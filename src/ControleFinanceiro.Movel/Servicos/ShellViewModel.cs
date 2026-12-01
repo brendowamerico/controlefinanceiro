@@ -63,6 +63,8 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
     [
         new("Início", "IconeInicio", typeof(DashboardViewModel)),
         new("Transações", "IconeLista", typeof(TransacoesViewModel)),
+        new("Contas", "IconeConta", typeof(ContasViewModel)),
+        new("Cartões", "IconeCartao", typeof(CartoesViewModel)),
         new("Sincronizar", "IconeSincronizar", typeof(SincronizacaoMovelViewModel)),
     ];
 
@@ -188,6 +190,19 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
             transacoes.CancelarCommand.Execute(null);
             transacoes.CancelarTransferenciaCommand.Execute(null);
             return true;
+        }
+
+        switch (PaginaAtual)
+        {
+            case ContasViewModel { Editando: true } contas:
+                contas.CancelarCommand.Execute(null);
+                return true;
+            case CartoesViewModel { Editando: true } cartoes:
+                cartoes.CancelarCommand.Execute(null);
+                return true;
+            case CartoesViewModel { Pagando: true } cartoes:
+                cartoes.CancelarPagamentoCommand.Execute(null);
+                return true;
         }
 
         if (PaginaAtual is NotificacoesBancosViewModel)

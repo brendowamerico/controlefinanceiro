@@ -39,3 +39,22 @@ public sealed class IgualAoParametroConverter : IValueConverter
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         value is true ? parameter?.ToString() : BindingOperations.DoNothing;
 }
+
+/// <summary>Valor de enum → o texto do [Description] (ex.: TipoConta.Poupanca → "Poupança").</summary>
+public sealed class DescricaoEnumConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is Enum valor
+            ? valor.GetType().GetField(valor.ToString())?.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false)
+                  .OfType<System.ComponentModel.DescriptionAttribute>().FirstOrDefault()?.Description ?? valor.ToString()
+            : value?.ToString();
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => BindingOperations.DoNothing;
+}
+
+/// <summary>Verdadeiro quando os dois valores são o mesmo item (ex.: o cartão da lista é o escolhido).</summary>
+public sealed class MesmoItemConverter : IMultiValueConverter
+{
+    public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
+        values.Count == 2 && values[0] is not null && Equals(values[0], values[1]);
+}

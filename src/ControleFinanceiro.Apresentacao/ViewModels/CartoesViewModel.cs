@@ -32,7 +32,7 @@ public partial class CartoesViewModel(
     [ObservableProperty] private IReadOnlyList<FaturaResumo> _faturas = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PodePagar))]
+    [NotifyPropertyChangedFor(nameof(PodePagar), nameof(TemFaturaAnterior), nameof(TemProximaFatura))]
     private FaturaResumo? _faturaSelecionada;
 
     [ObservableProperty] private IReadOnlyList<Transacao> _lancamentos = [];
@@ -110,6 +110,32 @@ public partial class CartoesViewModel(
             : await cartoes.ListarLancamentosFaturaAsync(Selecionado.Cartao.Id, FaturaSelecionada.MesReferencia);
         ct.ThrowIfCancellationRequested();
         Lancamentos = lancamentos;
+    }
+
+    /// <summary>Escolhe o cartão tocando nele (celular, sem lista com seleção).</summary>
+    [RelayCommand]
+    private void Selecionar(CartaoResumo? resumo)
+    {
+        if (resumo is not null) Selecionado = resumo;
+    }
+
+    public bool TemFaturaAnterior => FaturaSelecionada is { } atual && Faturas.Any(f => f.MesReferencia < atual.MesReferencia);
+    public bool TemProximaFatura => FaturaSelecionada is { } atual && Faturas.Any(f => f.MesReferencia > atual.MesReferencia);
+
+    [RelayCommand]
+    private void FaturaAnterior()
+    {
+        if (FaturaSelecionada is { } atual &&
+            Faturas.Where(f => f.MesReferencia < atual.MesReferencia).MaxBy(f => f.MesReferencia) is { } anterior)
+            FaturaSelecionada = anterior;
+    }
+
+    [RelayCommand]
+    private void ProximaFatura()
+    {
+        if (FaturaSelecionada is { } atual &&
+            Faturas.Where(f => f.MesReferencia > atual.MesReferencia).MinBy(f => f.MesReferencia) is { } proxima)
+            FaturaSelecionada = proxima;
     }
 
     [RelayCommand]
