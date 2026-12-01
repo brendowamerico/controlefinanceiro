@@ -141,6 +141,33 @@ internal static class Program
             "ControleFinanceiro-Android-0.4.0.apk", "https://exemplo.invalid/a.apk", 1, null);
         shell.NavegarPara<DashboardViewModel>();
         await Capturar("m14-versao-nova");
+        shell.NovaVersao = null;
+
+        // Notificações dos bancos (simuladas como se o serviço do Android tivesse recebido).
+        var agora = DateTime.Now;
+        CaixaNotificacoes.Registrar(App.PastaDados, "com.exemplo.banco", "Banco Exemplo", "Compra aprovada",
+            "Compra de R$ 25,90 APROVADA em PADARIA SAO JOSE para o cartão com final 1234.", agora.AddMinutes(-30));
+        CaixaNotificacoes.Registrar(App.PastaDados, "com.exemplo.banco", "Banco Exemplo", "Pix recebido",
+            "Você recebeu um Pix de R$ 150,00 de MARIA SILVA.", agora.AddMinutes(-10));
+        CaixaNotificacoes.Registrar(App.PastaDados, "com.exemplo.carteira", "Carteira Exemplo", "Seu código", "Código 123456", agora);
+        await Task.Delay(300);
+        shell.NavegarPara<DashboardViewModel>();
+        await Capturar("n01-faixa-notificacoes");
+        shell.AbrirNotificacoesCommand.Execute(null);
+        await Capturar("n02-lista-notificacoes");
+
+        var pendentes = CaixaNotificacoes.Pendentes(App.PastaDados);
+        await shell.LancarNotificacaoAsync(pendentes.Single(p => p.Valor == 25.90m));
+        await Capturar("n03-editor-preenchido");
+        var editor = App.Servicos.GetRequiredService<TransacoesViewModel>().Editor!;
+        await File.WriteAllTextAsync(Path.Combine(pasta, "notificacoes.txt"),
+            $"Pendentes: {pendentes.Count}\nEditor: {editor.Descricao} | {editor.Valor} | {editor.Data:dd/MM} | {editor.Tipo} | " +
+            $"origem: {editor.Origem?.Nome} | categoria: {editor.Categoria?.Nome}\n");
+        await App.Servicos.GetRequiredService<TransacoesViewModel>().SalvarCommand.ExecuteAsync(null);
+        await Task.Delay(500);
+        await File.AppendAllTextAsync(Path.Combine(pasta, "notificacoes.txt"),
+            $"Depois de salvar: {CaixaNotificacoes.Pendentes(App.PastaDados).Count} pendente(s)\n");
+        await Capturar("n04-depois-de-lancar");
 
         janela.Close();
     }

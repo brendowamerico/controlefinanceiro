@@ -1,3 +1,4 @@
+using ControleFinanceiro.Core;
 using ControleFinanceiro.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -23,13 +24,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ProtegerUid();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
+        var gravadas = base.SaveChanges(acceptAllChangesOnSuccess);
+        if (gravadas > 0) AlteracoesLocais.Avisar();
+        return gravadas;
     }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         ProtegerUid();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        var gravadas = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        if (gravadas > 0) AlteracoesLocais.Avisar(); // a sincronização envia logo
+        return gravadas;
     }
 
     /// <summary>

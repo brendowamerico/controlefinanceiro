@@ -11,11 +11,14 @@
     variável CF_ANDROID_KEYSTORE_SENHA ou no arquivo senha.txt ao lado da chave. Nunca no Git.
     Requer a carga de trabalho android do .NET, um JDK 17+ (JAVA_HOME) e o Android SDK (ANDROID_HOME).
 
+    -SemNotificacoes gera o APK sem a leitura das notificações dos bancos (...-<versão>-sem-notificacoes.apk).
+
 .EXAMPLE
     .\instalador\gerar-apk.ps1
 #>
 param(
-    [string]$Chave = (Join-Path $env:USERPROFILE 'ControleFinanceiro-Assinatura\controlefinanceiro.keystore')
+    [string]$Chave = (Join-Path $env:USERPROFILE 'ControleFinanceiro-Assinatura\controlefinanceiro.keystore'),
+    [switch]$SemNotificacoes
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,6 +45,8 @@ $sdk = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, (Join-Path $env:LOCALAPPDATA 
 $extras = @()
 if ($jdk) { $extras += "-p:JavaSdkDirectory=$jdk"; $env:JAVA_HOME = $jdk }
 if ($sdk) { $extras += "-p:AndroidSdkDirectory=$sdk" }
+$sufixo = ''
+if ($SemNotificacoes) { $extras += '-p:LerNotificacoes=false'; $sufixo = '-sem-notificacoes' }
 
 # Sempre do zero.
 foreach ($pasta in 'bin', 'obj') {
@@ -49,7 +54,7 @@ foreach ($pasta in 'bin', 'obj') {
     if (Test-Path $caminho) { Remove-Item $caminho -Recurse -Force }
 }
 
-Write-Host "Gerando o APK $versao..." -ForegroundColor Cyan
+Write-Host "Gerando o APK $versao$sufixo..." -ForegroundColor Cyan
 dotnet publish $projeto -c Release -f net10.0-android --nologo @extras
 if ($LASTEXITCODE -ne 0) { throw 'A geração do APK falhou.' }
 
@@ -58,7 +63,7 @@ if (-not $gerado) { throw 'O APK assinado não foi encontrado na pasta de public
 
 $saida = Join-Path $raiz 'instalador\saida'
 New-Item -ItemType Directory -Force $saida | Out-Null
-$destino = Join-Path $saida "ControleFinanceiro-Android-$versao.apk"
+$destino = Join-Path $saida "ControleFinanceiro-Android-$versao$sufixo.apk"
 Copy-Item $gerado.FullName $destino -Force
 
 # Confere a assinatura (com o apksigner do SDK, se houver).

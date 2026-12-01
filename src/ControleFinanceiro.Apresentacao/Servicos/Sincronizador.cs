@@ -43,6 +43,13 @@ public sealed partial class Sincronizador(ISincronizacaoService servico, IArmaze
     : ObservableObject, IDisposable
 {
     private static readonly TimeSpan Intervalo = TimeSpan.FromMinutes(5);
+
+    /// <summary>Depois de gravar algo, espera este tempo sem novas gravações e envia (várias gravações seguidas vão juntas).</summary>
+    private static readonly TimeSpan EsperaAposGravar = TimeSpan.FromSeconds(4);
+
+    private SynchronizationContext? _contexto;
+    private CancellationTokenSource? _envio;
+    private bool _gravouDuranteSincronizacao;
     private CancellationTokenSource? _ciclo;
     private IArmazenamentoSync? _armazenamento;
 
@@ -97,6 +104,13 @@ public sealed partial class Sincronizador(ISincronizacaoService servico, IArmaze
     /// <summary>Confere a configuração e começa a sincronizar sozinho (chamado ao abrir o aplicativo).</summary>
     public async Task IniciarAsync()
     {
+        // Uma vez: ouvir as gravações deste aparelho, voltando para a thread da interface.
+        if (_contexto is null && SynchronizationContext.Current is { } contexto)
+        {
+            _contexto = contexto;
+            AlteracoesLocais.Gravadas += AoGravar;
+        }
+
         Ativa = Configuracao.Completa && await servico.AtivaAsync();
         if (!Ativa) return;
 
@@ -149,6 +163,12 @@ public sealed partial class Sincronizador(ISincronizacaoService servico, IArmaze
         finally
         {
             Sincronizando = false;
+            // Algo gravado enquanto sincronizava (pode não ter ido junto): agenda mais um envio.
+            if (_gravouDuranteSincronizacao)
+            {
+                _gravouDuranteSincronizacao = false;
+                AgendarEnvio();
+            }
         }
     }
 
@@ -275,5 +295,40 @@ public sealed partial class Sincronizador(ISincronizacaoService servico, IArmaze
             OnPropertyChanged(nome);
     }
 
-    public void Dispose() => _ciclo?.Cancel();
+    /// <summary>Algo foi gravado aqui (qualquer thread): agenda o envio na thread da interface.</summary>
+    private void AoGravar() => _contexto?.Post(_ => AgendarEnvio(), null);
+
+    private void AgendarEnvio()
+    {
+        if (!Ativa) return;
+        if (Sincronizando)
+        {
+            _gravouDuranteSincronizacao = true;
+            return;
+        }
+
+        _envio?.Cancel();
+        var envio = _envio = new CancellationTokenSource();
+        _ = EnviarDepoisAsync(envio.Token);
+    }
+
+    private async Task EnviarDepoisAsync(CancellationToken cancelamento)
+    {
+        try
+        {
+            await Task.Delay(EsperaAposGravar, cancelamento);
+            await SincronizarAsync(manual: false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Outra gravação chegou antes: o envio fica para depois dela.
+        }
+    }
+
+    public void Dispose()
+    {
+        _ciclo?.Cancel();
+        _envio?.Cancel();
+        AlteracoesLocais.Gravadas -= AoGravar;
+    }
 }

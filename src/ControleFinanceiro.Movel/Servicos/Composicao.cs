@@ -24,6 +24,7 @@ public static class Composicao
         services.AddSingleton<IArmazenamentosSync, ArmazenamentosMovel>();
         services.AddSingleton<Sincronizador>();
         services.AddSingleton<SincronizacaoMovelViewModel>();
+        services.AddSingleton<NotificacoesBancosViewModel>();
         return services.BuildServiceProvider();
     }
 }

@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="using:ControleFinanceiro.Movel.Servicos"
+             x:Class="ControleFinanceiro.Movel.Views.NotificacoesBancosView"
+             x:DataType="s:NotificacoesBancosViewModel"
+             x:Name="Raiz">
+    <ScrollViewer>
+        <StackPanel Margin="16,12,16,16">
+            <TextBlock Text="Notificações dos bancos" Classes="titulo" Margin="0,0,0,4" />
+            <TextBlock Classes="rotulo" TextWrapping="Wrap" Margin="0,0,0,14"
+                       Text="Compras, Pix e pagamentos avisados pelos apps dos bancos viram lançamentos para você conferir. Toque em Lançar: a transação abre preenchida (valor, data, descrição, conta ou cartão e categoria)." />
+
+            <!-- Só no Android -->
+            <Border Classes="cartao" IsVisible="{Binding !Disponivel}">
+                <TextBlock TextWrapping="Wrap" Classes="rotulo" Text="A leitura de notificações existe só no celular Android." />
+            </Border>
+
+            <!-- Liberar o acesso -->
+            <Border Classes="cartao" IsVisible="{Binding PedirAcesso}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Liberar o acesso às notificações" FontWeight="SemiBold" />
+                    <TextBlock Classes="rotulo" TextWrapping="Wrap"
+                               Text="O Android mostra todas as notificações ao aplicativo; ele guarda só as que parecem movimentação de banco (valor em R$ com compra, Pix, pagamento...). As outras são descartadas na hora, e nada sai do celular." />
+                    <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Content="Liberar acesso" Command="{Binding LiberarAcessoCommand}" />
+                    <TextBlock Classes="rotulo" TextWrapping="Wrap" FontSize="12"
+                               Text="Na lista, ative o Controle Financeiro. Se o Android disser &quot;Configuração restrita&quot;: abra Configurações › Apps › Controle Financeiro, toque em ⋮ (canto de cima) › Permitir configurações restritas, e tente de novo. Depois volte para este aplicativo." />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="cartao" Background="{StaticResource CorReceitaSuave}" BorderThickness="0"
+                    IsVisible="{Binding AcessoLiberado}">
+                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource CorReceita}"
+                           Text="Acesso liberado: as próximas movimentações avisadas pelos bancos aparecem aqui." />
+            </Border>
+
+            <!-- Lista -->
+            <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,10" IsVisible="{Binding !Vazia}">
+                <TextBlock Text="Para conferir" Classes="secao" Margin="0" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Ignorar todas" Classes="perigo" Padding="10,6" Command="{Binding IgnorarTodasCommand}" />
+            </Grid>
+            <TextBlock Classes="rotulo" TextWrapping="Wrap" IsVisible="{Binding Vazia}" Margin="0,4,0,0"
+                       Text="Nenhuma movimentação para conferir." />
+
+            <ItemsControl ItemsSource="{Binding Itens}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="s:ItemNotificacao">
+                        <Border Classes="cartao" Padding="14,12" Margin="0,0,0,8">
+                            <StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Detalhe}" Classes="rotulo" FontSize="12" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding ValorTexto}" FontWeight="SemiBold" Margin="8,0,0,0"
+                                               Foreground="{Binding ValorComSinal, Converter={StaticResource ValorParaCor}}" />
+                                </Grid>
+                                <TextBlock Text="{Binding Notificacao.Texto}" Classes="rotulo" FontSize="12" TextWrapping="Wrap" MaxLines="3"
+                                           TextTrimming="CharacterEllipsis" />
+                                <Grid ColumnDefinitions="*,8,*">
+                                    <Button Content="Ignorar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                            Command="{Binding #Raiz.((s:NotificacoesBancosViewModel)DataContext).IgnorarCommand}" CommandParameter="{Binding}" />
+                                    <Button Grid.Column="2" Classes="primario" Content="Lançar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                            Command="{Binding #Raiz.((s:NotificacoesBancosViewModel)DataContext).LancarCommand}" CommandParameter="{Binding}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

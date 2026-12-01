@@ -22,6 +22,18 @@
                     </Button>
                 </Grid>
             </Border>
+            <!-- Movimentações lidas das notificações dos bancos, esperando conferência -->
+            <Button DockPanel.Dock="Top" Margin="12,8,12,0" Padding="14,10" CornerRadius="12" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch" Background="{StaticResource CorAvisoSuave}"
+                    Command="{Binding AbrirNotificacoesCommand}" IsVisible="{Binding MostrarFaixaNotificacoes}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <PathIcon Data="{StaticResource IconeSino}" Width="18" Height="18" Foreground="{StaticResource CorAviso}" Margin="0,0,10,0" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{StaticResource CorAviso}" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" Margin="0,0,8,0"
+                               Text="{Binding NotificacoesPendentes, StringFormat='Bancos: {0} para lançar'}" />
+                    <TextBlock Grid.Column="2" Text="Ver" VerticalAlignment="Center" Foreground="{StaticResource CorAviso}" FontWeight="SemiBold" />
+                </Grid>
+            </Button>
             <ContentControl Content="{Binding PaginaAtual}" />
         </DockPanel>
 

@@ -25,6 +25,12 @@ public partial class App : Application
     /// <summary>Versão do app instalado (no Android, a do pacote); nula na prévia do Windows, que não procura atualização.</summary>
     public static Version? Versao { get; set; }
 
+    /// <summary>Leitura das notificações dos bancos (só no Android): o acesso está liberado?</summary>
+    public static Func<bool>? AcessoNotificacoes { get; set; }
+
+    /// <summary>Abre a tela do Android para liberar o acesso às notificações.</summary>
+    public static Action? AbrirAcessoNotificacoes { get; set; }
+
     /// <summary>A tela principal (para abrir o navegador, por exemplo).</summary>
     public static Control? Raiz { get; private set; }
 

@@ -11,7 +11,7 @@ public static class InjecaoDependencia
 {
     public static IServiceCollection AddInfraestrutura(this IServiceCollection services, string caminhoBanco)
     {
-        services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite($"Data Source={caminhoBanco}"));
+        services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite($"Data Source={caminhoBanco}").AddInterceptors(new AvisoGravacoes()));
         services.AddSingleton(TimeProvider.System);
 
         // Layouts de PDF suportados — adicione aqui novos bancos.

@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ControleFinanceiro.Core;
 using ControleFinanceiro.Core.Abstracoes;
+using ControleFinanceiro.Core.Enums;
 using ControleFinanceiro.Infrastructure.Dados;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -74,6 +75,21 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
     /// <summary>Versão nova do app publicada no GitHub (mostra a faixa "Atualizar").</summary>
     [ObservableProperty] private Core.Util.ReleaseGitHub? _novaVersao;
 
+    /// <summary>Movimentações lidas das notificações dos bancos, esperando conferência.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(MostrarFaixaNotificacoes))]
+    private int _notificacoesPendentes;
+
+    /// <summary>Este APK lê as notificações dos bancos? (Só no Android, e não no APK gerado sem LerNotificacoes.)</summary>
+    public bool NotificacoesDisponiveis => App.AcessoNotificacoes is not null;
+
+    public bool MostrarFaixaNotificacoes =>
+        NotificacoesPendentes > 0 && PaginaAtual is not NotificacoesBancosViewModel && PaginaAtual is not TransacoesViewModel { Editando: true };
+
+    partial void OnPaginaAtualChanged(PaginaViewModel? value) => OnPropertyChanged(nameof(MostrarFaixaNotificacoes));
+
+    private Task? _carregamento;
+    private string? _notificacaoEmLancamento;
+
     /// <summary>Prepara o banco (cria ou atualiza) e abre a primeira tela.</summary>
     public async Task IniciarAsync()
     {
@@ -97,6 +113,8 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         }
 
         Abrir(Abas[0]);
+
+        AcompanharNotificacoes();
 
         // Sincronização: começa depois do banco pronto; quando chegam dados de outro aparelho, a tela recarrega.
         var sincronizador = servicos.GetRequiredService<Sincronizador>();
@@ -147,7 +165,7 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         foreach (var a in Abas) a.Ativa = ReferenceEquals(a, aba);
         var pagina = (PaginaViewModel)servicos.GetRequiredService(aba.TipoPagina);
         PaginaAtual = pagina;
-        _ = pagina.CarregarAsync();
+        _carregamento = pagina.CarregarAsync();
     }
 
     public void NavegarPara<T>() where T : PaginaViewModel
@@ -172,6 +190,12 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
             return true;
         }
 
+        if (PaginaAtual is NotificacoesBancosViewModel)
+        {
+            Abrir(Abas[1]);
+            return true;
+        }
+
         if (!ReferenceEquals(PaginaAtual?.GetType(), Abas[0].TipoPagina))
         {
             Abrir(Abas[0]);
@@ -179,6 +203,85 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         }
 
         return false;
+    }
+
+    // ---------- Notificações dos bancos ----------
+
+    /// <summary>Conta as notificações a conferir e marca como lançada a que virou transação.</summary>
+    private void AcompanharNotificacoes()
+    {
+        AtualizarNotificacoes();
+        // O serviço do Android grava em outra thread: a tela atualiza na thread da interface.
+        CaixaNotificacoes.Mudou += () => Avalonia.Threading.Dispatcher.UIThread.Post(AtualizarNotificacoes);
+
+        var transacoes = servicos.GetRequiredService<TransacoesViewModel>();
+        transacoes.Salva += transacao =>
+        {
+            if (_notificacaoEmLancamento is not { } chave) return;
+            _notificacaoEmLancamento = null;
+            CaixaNotificacoes.Marcar(App.PastaDados, chave, SituacaoNotificacao.Lancada,
+                new OrigemLembrada(transacao.ContaId, transacao.CartaoCreditoId));
+        };
+        // Editor fechado sem salvar: a notificação continua na lista.
+        transacoes.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TransacoesViewModel.Editor) && transacoes.Editor is null) _notificacaoEmLancamento = null;
+            if (e.PropertyName is nameof(TransacoesViewModel.Editor) or nameof(TransacoesViewModel.Editando)) OnPropertyChanged(nameof(MostrarFaixaNotificacoes));
+        };
+    }
+
+    private void AtualizarNotificacoes()
+    {
+        NotificacoesPendentes = CaixaNotificacoes.Pendentes(App.PastaDados).Count;
+        if (PaginaAtual is NotificacoesBancosViewModel pagina) _ = pagina.CarregarAsync();
+    }
+
+    [RelayCommand]
+    private void AbrirNotificacoes()
+    {
+        foreach (var a in Abas) a.Ativa = false;
+        var pagina = servicos.GetRequiredService<NotificacoesBancosViewModel>();
+        PaginaAtual = pagina;
+        _carregamento = pagina.CarregarAsync();
+    }
+
+    /// <summary>
+    /// Abre o editor de transação preenchido com a movimentação da notificação: valor, data, descrição, a conta ou o
+    /// cartão (pelo final do cartão ou pelo usado da última vez com esse app) e a categoria sugerida pela descrição.
+    /// Ao salvar, a notificação sai da lista.
+    /// </summary>
+    public async Task LancarNotificacaoAsync(NotificacaoBancaria notificacao)
+    {
+        var transacoes = servicos.GetRequiredService<TransacoesViewModel>();
+        Abrir(Abas[1]);
+        if (_carregamento is { } carregando) await carregando;
+
+        transacoes.NovaCommand.Execute(notificacao.Tipo == TipoTransacao.Receita ? "Receita" : "Despesa");
+        if (transacoes.Editor is not { } editor) return;
+
+        editor.Descricao = notificacao.Descricao.Length > 0 ? notificacao.Descricao : notificacao.App;
+        editor.Valor = notificacao.Valor;
+        editor.Data = notificacao.RecebidaEm.Date;
+        editor.Observacao = $"Lançado pela notificação do {notificacao.App}";
+
+        await using var db = await servicos.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync();
+        OrigemLancamento? origem = null;
+        if (notificacao.FinalCartao is { } final &&
+            await db.Cartoes.AsNoTracking().FirstOrDefaultAsync(c => c.Final == final) is { } cartao)
+            origem = editor.Origens.FirstOrDefault(o => o.CartaoId == cartao.Id);
+        if (origem is null && CaixaNotificacoes.Origem(App.PastaDados, notificacao.Pacote) is { } lembrada)
+            origem = editor.Origens.FirstOrDefault(o => (lembrada.CartaoId is not null && o.CartaoId == lembrada.CartaoId) ||
+                                                        (lembrada.ContaId is not null && o.ContaId == lembrada.ContaId));
+        if (origem is not null) editor.Origem = origem;
+
+        var categorias = await db.Categorias.AsNoTracking().Include(c => c.Subcategorias).ToListAsync();
+        if (new Core.Servicos.Categorizador(categorias).Sugerir(editor.Descricao, notificacao.Tipo) is { } sugestao)
+        {
+            editor.Categoria = editor.Categorias.FirstOrDefault(c => c.Id == sugestao.CategoriaId);
+            editor.Subcategoria = editor.Subcategorias.FirstOrDefault(s => s.Id == sugestao.SubcategoriaId);
+        }
+
+        _notificacaoEmLancamento = notificacao.Chave;
     }
 
     // ---------- Avisos ----------

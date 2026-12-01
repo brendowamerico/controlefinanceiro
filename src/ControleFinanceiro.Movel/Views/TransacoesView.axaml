@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ap="using:ControleFinanceiro.Apresentacao.ViewModels"
              xmlns:e="using:ControleFinanceiro.Core.Entities"
+             xmlns:s="using:ControleFinanceiro.Movel.Servicos"
+             xmlns:v="using:ControleFinanceiro.Movel.Views"
              x:Class="ControleFinanceiro.Movel.Views.TransacoesView"
              x:DataType="ap:TransacoesViewModel"
              x:Name="Raiz">
@@ -9,13 +11,19 @@
         <DockPanel>
             <!-- Cabeçalho: mês, totais, busca e filtros -->
             <StackPanel DockPanel.Dock="Top" Margin="16,12,16,0">
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
                     <TextBlock Text="Transações" Classes="titulo" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Classes="icone" Command="{Binding MesAnteriorCommand}">
+                    <!-- Notificações dos bancos -->
+                    <Button Grid.Column="1" Classes="icone" Margin="0,0,4,0"
+                            IsVisible="{Binding $parent[v:ShellView].((s:ShellViewModel)DataContext).NotificacoesDisponiveis}"
+                            Command="{Binding $parent[v:ShellView].((s:ShellViewModel)DataContext).AbrirNotificacoesCommand}">
+                        <PathIcon Data="{StaticResource IconeSino}" Width="20" Height="20" />
+                    </Button>
+                    <Button Grid.Column="2" Classes="icone" Command="{Binding MesAnteriorCommand}">
                         <PathIcon Data="{StaticResource IconeAnterior}" Width="18" Height="18" />
                     </Button>
-                    <TextBlock Grid.Column="2" Text="{Binding MesDescricao}" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="13" />
-                    <Button Grid.Column="3" Classes="icone" Command="{Binding ProximoMesCommand}">
+                    <TextBlock Grid.Column="3" Text="{Binding MesDescricao}" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="13" />
+                    <Button Grid.Column="4" Classes="icone" Command="{Binding ProximoMesCommand}">
                         <PathIcon Data="{StaticResource IconeProximo}" Width="18" Height="18" />
                     </Button>
                 </Grid>

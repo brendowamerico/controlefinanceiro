@@ -19,6 +19,10 @@ public class Aplicacao : AvaloniaAndroidApplication<App>
         App.Plataforma = "Android";
         App.NomeAparelho = global::Android.OS.Build.Model is { Length: > 0 } modelo ? modelo : "Celular";
         App.Versao = Version.TryParse(PackageManager?.GetPackageInfo(PackageName!, 0)?.VersionName, out var versao) ? versao : null;
+#if LER_NOTIFICACOES
+        App.AcessoNotificacoes = () => OuvinteNotificacoes.AcessoLiberado(this);
+        App.AbrirAcessoNotificacoes = () => OuvinteNotificacoes.AbrirConfiguracao(this);
+#endif
         return base.CustomizeAppBuilder(builder).WithInterFont();
     }
 }

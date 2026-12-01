@@ -464,6 +464,23 @@ public sealed class SincronizacaoTests : IAsyncLifetime
         Assert.Equal(await RetratoAsync(_pc), await RetratoAsync(_celular));
     }
 
+    [Fact]
+    public async Task GravarAvisaParaASincronizacaoEnviarLogo()
+    {
+        var avisos = 0;
+        void Contar() => Interlocked.Increment(ref avisos);
+        AlteracoesLocais.Gravadas += Contar;
+        try
+        {
+            await _pc.S<IContaService>().SalvarAsync(new Conta { Nome = "Aviso", SaldoInicial = 1m });
+            Assert.True(avisos > 0);
+        }
+        finally
+        {
+            AlteracoesLocais.Gravadas -= Contar;
+        }
+    }
+
     private async Task LancarNoCelularAsync(string descricao, decimal valor)
     {
         var conta = (await _celular.S<IContaService>().ListarAsync()).Single(c => c.Nome == "Corrente");

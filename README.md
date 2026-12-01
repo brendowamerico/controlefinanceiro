@@ -147,7 +147,7 @@ Como funciona:
 - **Conflitos:** lançamentos feitos em aparelhos diferentes se somam; o mesmo campo alterado nos dois lados fica com a alteração mais recente; a exclusão vence as alterações — exceto quando o registro ainda é usado no outro aparelho (ex.: conta com lançamentos novos), que então volta a existir em todos. A mesma categoria criada nos dois lados vira uma só; ocorrências de recorrentes geradas nos dois aparelhos não duplicam.
 - **Criptografia:** arquivos compactados e cifrados com AES-256-GCM; a chave vem da senha (PBKDF2-SHA256). A senha não é gravada em lugar nenhum. No computador, a chave e o acesso à conta do Google ficam protegidos pelo Windows (DPAPI); no celular, na pasta privada do aplicativo.
 - **Conta do Google:** autorização OAuth de aplicativo instalado (navegador + endereço local `127.0.0.1` + PKCE). O aplicativo guarda só o token de renovação; se o acesso for removido, a tela pede para conectar de novo.
-- Sincroniza ao abrir, a cada 5 minutos, ao fechar a janela (ou ir para o fundo, no celular) e ao sair; o rodapé do menu mostra a situação.
+- Sincroniza ao abrir, **4 segundos depois de gravar algo** (várias gravações seguidas vão juntas; o banco avisa por `AlteracoesLocais`), a cada 5 minutos, ao fechar a janela (ou ir para o fundo, no celular) e ao sair; o rodapé do menu mostra a situação.
 - O Uid nunca é regravado numa edição (`AppDbContext` protege a coluna). A cada sincronização, uma conferência dos Uids envia como exclusão o que já foi enviado e não existe mais, e como novo o que existe e nunca foi enviado — a sincronização se corrige sozinha.
 - Restaurar um backup desativa a sincronização neste aparelho (para não misturar dados antigos com os dos outros).
 
@@ -200,17 +200,27 @@ services.AddSingleton<ILayoutExtratoPdf, LayoutMeuBancoPdf>();
 
 Telas do celular em **Avalonia 12** (`src/ControleFinanceiro.Movel`), sobre a mesma lógica do Windows (`ControleFinanceiro.Apresentacao`). Por enquanto: **Início** (saldo, receitas e despesas, contas a vencer, previsão, categorias, contas, últimas transações), **Transações** (lista por mês, busca, filtros, nova despesa/receita, editar, excluir) e **Sincronizar** (escolhe a pasta ControleFinanceiro-Sync do Google Drive e entra na sincronização do computador). Os dados ficam na pasta privada do aplicativo.
 
+**Notificações dos bancos** (sino em Transações): com o acesso a notificações liberado (Configurações › Acesso a notificações; num APK instalado fora da loja, o Android 13+ pede antes *Permitir configurações restritas* nas informações do app), o serviço `OuvinteNotificacoes` lê cada notificação na hora. Só as que parecem movimentação — valor em R$ com compra, Pix, pagamento, estorno... (`LeitorNotificacaoBancaria`, em Core, com testes) — ficam guardadas em `notificacoes-bancos.json`, na pasta privada do app; códigos, faturas, ofertas e avisos de limite são descartados, e nada sai do celular. Cada movimentação aparece para conferir: **Lançar** abre o editor de transação preenchido (valor, data, descrição, o cartão pelo final ou a conta usada da última vez com aquele app, e a categoria sugerida pelas palavras-chave); ao salvar, ela sai da lista.
+
 Fica numa solução separada, `ControleFinanceiro.Movel.slnx` (o CI e o instalador do Windows não precisam das ferramentas do Android). Requer a carga de trabalho `android` (ou `maui`) do .NET, o Android SDK e um JDK 17+. Para gerar o APK assinado:
 
 ```powershell
 .\instalador\gerar-apk.ps1
 ```
 
-Compila sempre do zero (aproveitar uma compilação anterior já gerou APK incompleto, que não abria) e deixa `instalador\saida\ControleFinanceiro-Android-<versão>.apk`. A versão é `<ApplicationDisplayVersion>` do projeto Android; o número interno que o Android exige crescente sai dela (0.3.0 → 300).
+Compila sempre do zero (aproveitar uma compilação anterior já gerou APK incompleto, que não abria) e deixa `instalador\saida\ControleFinanceiro-Android-<versão>.apk`. A versão é `<ApplicationDisplayVersion>` do projeto Android; o número interno que o Android exige crescente sai dela (0.3.0 → 300). `-SemNotificacoes` gera o APK sem a leitura das notificações dos bancos (`-p:LerNotificacoes=false`).
+
+**Instalar pelo cabo USB:** por ler notificações, o APK é barrado pelo Google Play Protect (proteção contra fraudes, no Brasil) quando instalado pelo WhatsApp, navegador ou Arquivos — aparece só "O app não foi instalado". Pelo cabo a instalação passa: ative *Depuração USB* (e, na Xiaomi, *Instalar via USB*) nas Opções do desenvolvedor, conecte, autorize o computador e rode:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r .\instalador\saida\ControleFinanceiro-Android-0.4.1.apk
+```
+
+`-r` instala por cima, mantendo os dados.
 
 **Chave de assinatura:** o Android só atualiza por cima se a versão nova for assinada com a **mesma chave**. Ela fica fora do Git, em `%USERPROFILE%\ControleFinanceiro-Assinatura\` (`controlefinanceiro.keystore` + `senha.txt`) — **guarde uma cópia**: sem ela, as próximas versões só instalam desinstalando o app. O script lê a chave dali (ou de `-Chave` e da variável `CF_ANDROID_KEYSTORE_SENHA`). Sem chave, um `dotnet publish` comum assina com a chave de testes do .NET (só para desenvolvimento).
 
-**Publicação:** a mesma tag que publica o Windows (`git tag v1.8.0` + push) gera também o APK e o anexa à Release, desde que o repositório tenha os segredos `ANDROID_KEYSTORE_BASE64` (a chave em base64) e `ANDROID_KEYSTORE_SENHA`. Suba a versão do Android no projeto quando ele mudar. Ao abrir, o app do celular consulta a última Release e, se houver APK mais novo, mostra a faixa **Versão X disponível → Baixar** (o navegador baixa; tocar no arquivo instala por cima).
+**Publicação:** a mesma tag que publica o Windows (`git tag v1.8.0` + push) gera também o APK e o anexa à Release, desde que o repositório tenha os segredos `ANDROID_KEYSTORE_BASE64` (a chave em base64) e `ANDROID_KEYSTORE_SENHA`. Suba a versão do Android no projeto quando ele mudar. Ao abrir, o app do celular consulta a última Release e, se houver APK mais novo, mostra a faixa **Versão X disponível → Baixar** (o navegador baixa; tocar no arquivo instala por cima — se o Play Protect barrar, instale pelo cabo, como acima).
 
 **Prévia no Windows** (janela do tamanho de um celular, para desenvolver sem emulador). Com `CF_CAPTURA`, percorre as telas e salva PNGs — use sempre uma **cópia** do banco em `CF_PASTA_DADOS`:
 

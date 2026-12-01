@@ -263,6 +263,9 @@ public partial class TransacoesViewModel(
     [RelayCommand]
     private Task ExcluirEmEdicao() => Excluir(Lista.FirstOrDefault(t => t.Id == Editor?.Id));
 
+    /// <summary>Uma transação do editor foi gravada (o celular marca a notificação de banco que a originou).</summary>
+    public event Action<Transacao>? Salva;
+
     [RelayCommand]
     private async Task Salvar()
     {
@@ -270,6 +273,7 @@ public partial class TransacoesViewModel(
         var (transacao, parcelas) = Editor.Montar();
         if (await ExecutarAsync(() => transacoes.SalvarAsync(transacao, parcelas)))
         {
+            Salva?.Invoke(transacao);
             Notificacao.Sucesso(parcelas > 1 ? $"Compra lançada em {parcelas} parcelas." : "Transação salva.");
             Editor = null;
             await CarregarUltimoAsync(FiltrarInternoAsync);
