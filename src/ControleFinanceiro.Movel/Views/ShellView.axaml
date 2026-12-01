@@ -3,7 +3,7 @@
              xmlns:s="using:ControleFinanceiro.Movel.Servicos"
              x:Class="ControleFinanceiro.Movel.Views.ShellView"
              x:DataType="s:ShellViewModel"
-             Background="{StaticResource CorFundo}">
+             Background="{DynamicResource CorFundo}">
     <UserControl.Styles>
         <!-- Bloqueio: bolinhas do PIN e teclado -->
         <Style Selector="Border.ponto">
@@ -11,11 +11,11 @@
             <Setter Property="Height" Value="14" />
             <Setter Property="CornerRadius" Value="7" />
             <Setter Property="BorderThickness" Value="2" />
-            <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
             <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="Border.ponto.cheio">
-            <Setter Property="Background" Value="{StaticResource CorPrimaria}" />
+            <Setter Property="Background" Value="{DynamicResource CorPrimaria}" />
         </Style>
         <Style Selector="Button.tecla">
             <Setter Property="Width" Value="72" />
@@ -25,7 +25,7 @@
             <Setter Property="FontSize" Value="26" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="{StaticResource CorCartao}" />
+            <Setter Property="Background" Value="{DynamicResource CorCartao}" />
         </Style>
         <Style Selector="Button.tecla.acao">
             <Setter Property="Background" Value="Transparent" />
@@ -35,7 +35,7 @@
         <!-- Tela atual (com a faixa de versão nova em cima, quando houver) -->
         <DockPanel Grid.Row="0">
             <Border DockPanel.Dock="Top" Margin="12,8,12,0" CornerRadius="12" Padding="14,10"
-                    Background="{StaticResource CorPrimaria}"
+                    Background="{DynamicResource CorPrimaria}"
                     IsVisible="{Binding NovaVersao, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <Grid ColumnDefinitions="*,Auto,Auto">
                     <StackPanel VerticalAlignment="Center">
@@ -43,7 +43,7 @@
                         <TextBlock Text="Baixe e toque no arquivo para atualizar" Foreground="#DBEAFE" FontSize="12" />
                     </StackPanel>
                     <Button Grid.Column="1" Content="Baixar" Margin="8,0,0,0" VerticalAlignment="Center" Command="{Binding BaixarVersaoCommand}"
-                            Background="White" Foreground="{StaticResource CorPrimaria}" FontWeight="SemiBold" CornerRadius="8" />
+                            Background="White" Foreground="{DynamicResource CorPrimaria}" FontWeight="SemiBold" CornerRadius="8" />
                     <Button Grid.Column="2" Classes="icone" VerticalAlignment="Center" Command="{Binding FecharVersaoCommand}">
                         <PathIcon Data="{StaticResource IconeFechar}" Width="14" Height="14" Foreground="White" />
                     </Button>
@@ -51,21 +51,21 @@
             </Border>
             <!-- Movimentações lidas das notificações dos bancos, esperando conferência -->
             <Button DockPanel.Dock="Top" Margin="12,8,12,0" Padding="14,10" CornerRadius="12" HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Stretch" Background="{StaticResource CorAvisoSuave}"
+                    HorizontalContentAlignment="Stretch" Background="{DynamicResource CorAvisoSuave}"
                     Command="{Binding AbrirNotificacoesCommand}" IsVisible="{Binding MostrarFaixaNotificacoes}">
                 <Grid ColumnDefinitions="Auto,*,Auto">
-                    <PathIcon Data="{StaticResource IconeSino}" Width="18" Height="18" Foreground="{StaticResource CorAviso}" Margin="0,0,10,0" />
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{StaticResource CorAviso}" FontWeight="SemiBold"
+                    <PathIcon Data="{StaticResource IconeSino}" Width="18" Height="18" Foreground="{DynamicResource CorAviso}" Margin="0,0,10,0" />
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{DynamicResource CorAviso}" FontWeight="SemiBold"
                                TextTrimming="CharacterEllipsis" Margin="0,0,8,0"
                                Text="{Binding NotificacoesPendentes, StringFormat='Bancos: {0} para lançar'}" />
-                    <TextBlock Grid.Column="2" Text="Ver" VerticalAlignment="Center" Foreground="{StaticResource CorAviso}" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="2" Text="Ver" VerticalAlignment="Center" Foreground="{DynamicResource CorAviso}" FontWeight="SemiBold" />
                 </Grid>
             </Button>
             <ContentControl Content="{Binding PaginaAtual}" />
         </DockPanel>
 
         <!-- Barra inferior -->
-        <Border Grid.Row="1" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,1,0,0">
+        <Border Grid.Row="1" Background="{DynamicResource CorCartao}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,1,0,0">
             <ItemsControl ItemsSource="{Binding Abas}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
@@ -101,7 +101,7 @@
         </Border>
 
         <!-- Abrindo os dados -->
-        <Border Grid.RowSpan="2" Background="{StaticResource CorFundo}" IsVisible="{Binding Iniciando}">
+        <Border Grid.RowSpan="2" Background="{DynamicResource CorFundo}" IsVisible="{Binding Iniciando}">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14">
                 <Image Source="avares://ControleFinanceiro.Movel/Recursos/icone.png" Width="72" Height="72" />
                 <TextBlock Text="Controle Financeiro" Classes="titulo" HorizontalAlignment="Center" />
@@ -110,9 +110,9 @@
         </Border>
 
         <!-- Erro ao abrir os dados -->
-        <Border Grid.RowSpan="2" Background="{StaticResource CorFundo}" Padding="24"
+        <Border Grid.RowSpan="2" Background="{DynamicResource CorFundo}" Padding="24"
                 IsVisible="{Binding ErroAoIniciar, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Text="{Binding ErroAoIniciar}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{StaticResource CorDespesa}" />
+            <TextBlock Text="{Binding ErroAoIniciar}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource CorDespesa}" />
         </Border>
 
         <!-- Pergunta (confirmação) -->
@@ -133,7 +133,7 @@
         </Border>
 
         <!-- Bloqueio: digital ou PIN (sobre tudo) -->
-        <Border Grid.RowSpan="2" Background="{StaticResource CorFundo}" IsVisible="{Binding Bloqueio.Bloqueado}">
+        <Border Grid.RowSpan="2" Background="{DynamicResource CorFundo}" IsVisible="{Binding Bloqueio.Bloqueado}">
             <StackPanel DataContext="{Binding Bloqueio}" x:DataType="s:BloqueioViewModel" VerticalAlignment="Center" HorizontalAlignment="Center"
                         Spacing="14" Margin="24">
                 <Image Source="avares://ControleFinanceiro.Movel/Recursos/icone.png" Width="64" Height="64" HorizontalAlignment="Center" />
@@ -163,7 +163,7 @@
                     <Button Grid.Row="2" Grid.Column="1" Classes="tecla" Content="8" Command="{Binding DigitoCommand}" CommandParameter="8" />
                     <Button Grid.Row="2" Grid.Column="2" Classes="tecla" Content="9" Command="{Binding DigitoCommand}" CommandParameter="9" />
                     <Button Grid.Row="3" Grid.Column="0" Classes="tecla acao" Command="{Binding UsarDigitalCommand}" IsVisible="{Binding PodeUsarDigital}">
-                        <PathIcon Data="{StaticResource IconeDigital}" Width="28" Height="28" Foreground="{StaticResource CorPrimaria}" />
+                        <PathIcon Data="{StaticResource IconeDigital}" Width="28" Height="28" Foreground="{DynamicResource CorPrimaria}" />
                     </Button>
                     <Button Grid.Row="3" Grid.Column="1" Classes="tecla" Content="0" Command="{Binding DigitoCommand}" CommandParameter="0" />
                     <Button Grid.Row="3" Grid.Column="2" Classes="tecla acao" Command="{Binding ApagarCommand}">
@@ -171,7 +171,7 @@
                     </Button>
                 </Grid>
 
-                <Button Content="Esqueci o PIN" HorizontalAlignment="Center" Background="Transparent" BorderThickness="0" Foreground="{StaticResource CorPrimaria}"
+                <Button Content="Esqueci o PIN" HorizontalAlignment="Center" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource CorPrimaria}"
                         Command="{Binding AjudaCommand}" />
                 <TextBlock IsVisible="{Binding MostrarAjuda}" Classes="rotulo" FontSize="12" TextWrapping="Wrap" MaxWidth="300" TextAlignment="Center"
                            Text="Sem o PIN, só limpando os dados do app: Configurações › Apps › Controle Financeiro › Armazenamento › Limpar dados. Depois, em Mais › Sincronizar, entre de novo na pasta do Drive para trazer os dados do computador. O que ainda não tinha sido sincronizado se perde." />

@@ -12,12 +12,16 @@ public sealed class ValorParaCorConverter : IValueConverter
     public static readonly IBrush Despesa = new SolidColorBrush(Color.Parse("#DC2626"));
     public static readonly IBrush Neutro = new SolidColorBrush(Color.Parse("#0F172A"));
 
+    // Verde e vermelho do tema atual (claro ou escuro); zero fica com a cor normal do texto.
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
-        decimal d when d > 0 => Receita,
-        decimal d when d < 0 => Despesa,
-        _ => Neutro,
+        decimal d when d > 0 => DoTema("CorReceita") ?? Receita,
+        decimal d when d < 0 => DoTema("CorDespesa") ?? Despesa,
+        _ => Avalonia.AvaloniaProperty.UnsetValue,
     };
+
+    internal static IBrush? DoTema(string chave) =>
+        Avalonia.Application.Current is { } app && app.TryGetResource(chave, app.ActualThemeVariant, out var recurso) ? recurso as IBrush : null;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => BindingOperations.DoNothing;
 }
@@ -80,7 +84,7 @@ public sealed class NivelParaCorConverter : IValueConverter
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
     {
-        ControleFinanceiro.Core.Enums.NivelOrcamento.Estourado => ValorParaCorConverter.Despesa,
+        ControleFinanceiro.Core.Enums.NivelOrcamento.Estourado => ValorParaCorConverter.DoTema("CorDespesa") ?? ValorParaCorConverter.Despesa,
         ControleFinanceiro.Core.Enums.NivelOrcamento.Atencao => Atencao,
         _ => Ok,
     };

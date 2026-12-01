@@ -7,8 +7,8 @@
     <UserControl.Styles>
         <!-- Atalhos de período, no jeito das pílulas de filtro -->
         <Style Selector="Button.periodo">
-            <Setter Property="Background" Value="{StaticResource CorCartao}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CorBorda}" />
+            <Setter Property="Background" Value="{DynamicResource CorCartao}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="16" />
             <Setter Property="Padding" Value="14,6" />
@@ -43,11 +43,11 @@
                     <Grid ColumnDefinitions="*,*,*">
                         <StackPanel>
                             <TextBlock Text="Receitas" Classes="rotulo" FontSize="12" />
-                            <TextBlock Text="{Binding TotalReceitas, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{StaticResource CorReceita}" />
+                            <TextBlock Text="{Binding TotalReceitas, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{DynamicResource CorReceita}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="Despesas" Classes="rotulo" FontSize="12" />
-                            <TextBlock Text="{Binding TotalDespesas, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{StaticResource CorDespesa}" />
+                            <TextBlock Text="{Binding TotalDespesas, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{DynamicResource CorDespesa}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Resultado" Classes="rotulo" FontSize="12" />
@@ -71,9 +71,9 @@
                             <DataTemplate x:DataType="ap:BarraMensal">
                                 <StackPanel HorizontalAlignment="Center">
                                     <StackPanel Orientation="Horizontal" Height="130" Spacing="2" HorizontalAlignment="Center">
-                                        <Border Width="9" VerticalAlignment="Bottom" CornerRadius="3,3,0,0" Background="{StaticResource CorReceita}"
+                                        <Border Width="9" VerticalAlignment="Bottom" CornerRadius="3,3,0,0" Background="{DynamicResource CorReceita}"
                                                 Height="{Binding FracaoReceitas, Converter={StaticResource FracaoParaTamanho}, ConverterParameter=130}" />
-                                        <Border Width="9" VerticalAlignment="Bottom" CornerRadius="3,3,0,0" Background="{StaticResource CorDespesa}"
+                                        <Border Width="9" VerticalAlignment="Bottom" CornerRadius="3,3,0,0" Background="{DynamicResource CorDespesa}"
                                                 Height="{Binding FracaoDespesas, Converter={StaticResource FracaoParaTamanho}, ConverterParameter=130}" />
                                     </StackPanel>
                                     <TextBlock Text="{Binding Rotulo}" Classes="rotulo" FontSize="11" HorizontalAlignment="Center" Margin="0,4,0,0" />
@@ -83,11 +83,11 @@
                     </ItemsControl>
                     <StackPanel Orientation="Horizontal" Spacing="14" HorizontalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Border Width="10" Height="10" CornerRadius="2" Background="{StaticResource CorReceita}" VerticalAlignment="Center" />
+                            <Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource CorReceita}" VerticalAlignment="Center" />
                             <TextBlock Text="Receitas" Classes="rotulo" FontSize="12" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Border Width="10" Height="10" CornerRadius="2" Background="{StaticResource CorDespesa}" VerticalAlignment="Center" />
+                            <Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource CorDespesa}" VerticalAlignment="Center" />
                             <TextBlock Text="Despesas" Classes="rotulo" FontSize="12" />
                         </StackPanel>
                     </StackPanel>
@@ -108,10 +108,10 @@
                                                 Background="{Binding Categoria.Cor, Converter={StaticResource HexParaBrush}}" />
                                         <TextBlock Grid.Column="1" Text="{Binding Categoria.Categoria}" TextTrimming="CharacterEllipsis" FontSize="13" />
                                         <TextBlock Grid.Column="2" FontSize="13" Margin="8,0,0,0">
-                                            <Run Text="{Binding Categoria.Total, StringFormat={}{0:C}}" FontWeight="SemiBold" /><Run Text="{Binding Participacao, StringFormat=' · {0:P0}'}" Foreground="{StaticResource CorTextoSuave}" />
+                                            <Run Text="{Binding Categoria.Total, StringFormat={}{0:C}}" FontWeight="SemiBold" /><Run Text="{Binding Participacao, StringFormat=' · {0:P0}'}" Foreground="{DynamicResource CorTextoSuave}" />
                                         </TextBlock>
                                     </Grid>
-                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Largura}" Height="6" MinHeight="6" CornerRadius="3" Background="{StaticResource CorFundo}"
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Largura}" Height="6" MinHeight="6" CornerRadius="3" Background="{DynamicResource CorFundo}"
                                                  Foreground="{Binding Categoria.Cor, Converter={StaticResource HexParaBrush}}" />
                                 </StackPanel>
                             </DataTemplate>
@@ -133,10 +133,10 @@
                                                 Background="{Binding Categoria.Cor, Converter={StaticResource HexParaBrush}}" />
                                         <TextBlock Grid.Column="1" Text="{Binding Categoria.Categoria}" TextTrimming="CharacterEllipsis" FontSize="13" />
                                         <TextBlock Grid.Column="2" FontSize="13" Margin="8,0,0,0">
-                                            <Run Text="{Binding Categoria.Total, StringFormat={}{0:C}}" FontWeight="SemiBold" /><Run Text="{Binding Participacao, StringFormat=' · {0:P0}'}" Foreground="{StaticResource CorTextoSuave}" />
+                                            <Run Text="{Binding Categoria.Total, StringFormat={}{0:C}}" FontWeight="SemiBold" /><Run Text="{Binding Participacao, StringFormat=' · {0:P0}'}" Foreground="{DynamicResource CorTextoSuave}" />
                                         </TextBlock>
                                     </Grid>
-                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Largura}" Height="6" MinHeight="6" CornerRadius="3" Background="{StaticResource CorFundo}"
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Largura}" Height="6" MinHeight="6" CornerRadius="3" Background="{DynamicResource CorFundo}"
                                                  Foreground="{Binding Categoria.Cor, Converter={StaticResource HexParaBrush}}" />
                                 </StackPanel>
                             </DataTemplate>

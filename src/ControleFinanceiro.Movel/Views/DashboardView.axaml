@@ -20,7 +20,7 @@
             </Grid>
 
             <!-- Saldo -->
-            <Border Classes="cartao" Background="{StaticResource CorPrimaria}" BorderThickness="0">
+            <Border Classes="cartao" Background="{DynamicResource CorPrimaria}" BorderThickness="0">
                 <StackPanel>
                     <TextBlock Text="Saldo em contas" Foreground="#DBEAFE" FontSize="13" />
                     <TextBlock Text="{Binding Resumo.SaldoContas, StringFormat={}{0:C}}" Foreground="White" FontSize="30" FontWeight="SemiBold" />
@@ -32,13 +32,13 @@
                 <Border Classes="cartao">
                     <StackPanel>
                         <TextBlock Text="Receitas do mês" Classes="rotulo" />
-                        <TextBlock Text="{Binding Resumo.Receitas, StringFormat={}{0:C}}" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource CorReceita}" />
+                        <TextBlock Text="{Binding Resumo.Receitas, StringFormat={}{0:C}}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource CorReceita}" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Classes="cartao">
                     <StackPanel>
                         <TextBlock Text="Despesas do mês" Classes="rotulo" />
-                        <TextBlock Text="{Binding Resumo.Despesas, StringFormat={}{0:C}}" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource CorDespesa}" />
+                        <TextBlock Text="{Binding Resumo.Despesas, StringFormat={}{0:C}}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource CorDespesa}" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -54,9 +54,9 @@
             </Border>
 
             <!-- Aviso da previsão -->
-            <Border Classes="cartao" Background="{StaticResource CorAvisoSuave}" BorderThickness="0"
+            <Border Classes="cartao" Background="{DynamicResource CorAvisoSuave}" BorderThickness="0"
                     IsVisible="{Binding AvisoPrevisao, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <TextBlock Text="{Binding AvisoPrevisao}" TextWrapping="Wrap" Foreground="{StaticResource CorAviso}" />
+                <TextBlock Text="{Binding AvisoPrevisao}" TextWrapping="Wrap" Foreground="{DynamicResource CorAviso}" />
             </Border>
 
             <!-- Contas a vencer -->
@@ -65,7 +65,7 @@
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="Contas a vencer (7 dias)" Classes="secao" />
                         <TextBlock Grid.Column="1" Text="{Binding TotalAPagar, StringFormat={}{0:C}}" FontWeight="SemiBold"
-                                   Foreground="{StaticResource CorDespesa}" IsVisible="{Binding !!ContasAVencer.Count}" />
+                                   Foreground="{DynamicResource CorDespesa}" IsVisible="{Binding !!ContasAVencer.Count}" />
                     </Grid>
                     <TextBlock Text="Nada vencendo nos próximos 7 dias." Classes="rotulo"
                                IsVisible="{Binding !ContasAVencer.Count}" />
@@ -147,7 +147,7 @@
                 <StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="Últimas transações" Classes="secao" />
-                        <Button Grid.Column="1" Content="Ver todas" Classes="icone" Foreground="{StaticResource CorPrimaria}"
+                        <Button Grid.Column="1" Content="Ver todas" Classes="icone" Foreground="{DynamicResource CorPrimaria}"
                                 Command="{Binding IrParaTransacoesCommand}" Margin="0,-8,0,0" />
                     </Grid>
                     <ItemsControl ItemsSource="{Binding Ultimas}">

@@ -64,6 +64,18 @@ public partial class App : Application
             LembretePendente = chave;
     }
 
+    /// <summary>Atalho tocado antes de o app terminar de abrir ("Despesa", "Receita" ou "Transferir").</summary>
+    public static string? AtalhoPendente { get; set; }
+
+    /// <summary>Tocou num atalho do ícone: abre Transações direto no lançamento.</summary>
+    public static void AbrirAtalho(string acao)
+    {
+        if (Servicos?.GetService<ShellViewModel>() is { PaginaAtual: not null } shell)
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = shell.AbrirAtalhoAsync(acao));
+        else
+            AtalhoPendente = acao;
+    }
+
     /// <summary>A tela principal (para abrir o navegador, por exemplo).</summary>
     public static Control? Raiz { get; private set; }
 
@@ -86,6 +98,7 @@ public partial class App : Application
     {
         Directory.CreateDirectory(PastaDados);
         RegistroErros.Destino = RegistrarErro;
+        Aparencia.Aplicar(Aparencia.Ler(PastaDados));
         Servicos = Composicao.Criar(PastaDados);
         var shell = Servicos.GetRequiredService<ShellViewModel>();
 

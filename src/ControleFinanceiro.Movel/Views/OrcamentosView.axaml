@@ -43,7 +43,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="Gasto" Classes="rotulo" FontSize="12" />
-                            <TextBlock Text="{Binding TotalGasto, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{StaticResource CorDespesa}" />
+                            <TextBlock Text="{Binding TotalGasto, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{DynamicResource CorDespesa}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Disponível" Classes="rotulo" FontSize="12" />
@@ -63,7 +63,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="ap:LinhaOrcamento">
                                 <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,12" Margin="0,0,0,6"
-                                        CornerRadius="12" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1"
+                                        CornerRadius="12" Background="{DynamicResource CorCartao}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
                                         Command="{Binding #Raiz.((ap:OrcamentosViewModel)DataContext).EditarCommand}" CommandParameter="{Binding}">
                                     <StackPanel Spacing="6" Classes.sub="{Binding EhSubcategoria}">
                                         <Grid ColumnDefinitions="*,Auto">
@@ -71,7 +71,7 @@
                                             <TextBlock Grid.Column="1" Text="{Binding Percentual}" FontWeight="SemiBold" Margin="8,0,0,0"
                                                        Foreground="{Binding Nivel, Converter={StaticResource NivelParaCor}}" />
                                         </Grid>
-                                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Barra}" Height="8" CornerRadius="4" Background="{StaticResource CorFundo}"
+                                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Barra}" Height="8" CornerRadius="4" Background="{DynamicResource CorFundo}"
                                                      Foreground="{Binding Nivel, Converter={StaticResource NivelParaCor}}" />
                                         <Grid ColumnDefinitions="*,Auto">
                                             <TextBlock Classes="rotulo" FontSize="12">
@@ -92,7 +92,7 @@
         </DockPanel>
 
         <!-- Cadastro do orçamento (tela cheia) -->
-        <Border Background="{StaticResource CorFundo}" IsVisible="{Binding Editando}">
+        <Border Background="{DynamicResource CorFundo}" IsVisible="{Binding Editando}">
             <DockPanel DataContext="{Binding Editor}" x:DataType="ap:OrcamentoEditorViewModel">
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="8,8,16,8">
                     <Button Classes="icone" Command="{Binding #Raiz.((ap:OrcamentosViewModel)DataContext).CancelarCommand}">
@@ -130,7 +130,7 @@
                         <NumericUpDown Value="{Binding ValorMensal}" Minimum="0" Increment="10" FormatString="N2" ShowButtonSpinner="False" />
 
                         <!-- Referência: média de gastos dos últimos meses -->
-                        <Border CornerRadius="10" Padding="12,10" Margin="0,10,0,0" Background="{StaticResource CorPrimariaSuave}" IsVisible="{Binding TemMedia}">
+                        <Border CornerRadius="10" Padding="12,10" Margin="0,10,0,0" Background="{DynamicResource CorPrimariaSuave}" IsVisible="{Binding TemMedia}">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" FontSize="13"
                                            Text="{Binding Media, StringFormat='Média dos últimos meses: {0:C}'}" />

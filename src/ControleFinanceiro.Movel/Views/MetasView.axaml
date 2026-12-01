@@ -22,7 +22,7 @@
                     <StackPanel>
                         <TextBlock Text="Guardado nas metas" Classes="rotulo" FontSize="12" />
                         <TextBlock FontWeight="SemiBold">
-                            <Run Text="{Binding TotalGuardado, StringFormat={}{0:C}}" FontSize="20" Foreground="{StaticResource CorReceita}" /><Run Text="{Binding TotalAlvo, StringFormat=' de {0:C}'}" Foreground="{StaticResource CorTextoSuave}" />
+                            <Run Text="{Binding TotalGuardado, StringFormat={}{0:C}}" FontSize="20" Foreground="{DynamicResource CorReceita}" /><Run Text="{Binding TotalAlvo, StringFormat=' de {0:C}'}" Foreground="{DynamicResource CorTextoSuave}" />
                         </TextBlock>
                     </StackPanel>
                 </Border>
@@ -36,7 +36,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="ap:CartaoMeta">
                                 <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,12" Margin="0,0,0,8"
-                                        CornerRadius="12" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1"
+                                        CornerRadius="12" Background="{DynamicResource CorCartao}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
                                         Command="{Binding #Raiz.((ap:MetasViewModel)DataContext).EditarMetaCommand}" CommandParameter="{Binding}">
                                     <StackPanel Spacing="6">
                                         <Grid ColumnDefinitions="Auto,*,Auto">
@@ -46,7 +46,7 @@
                                             <TextBlock Grid.Column="2" Text="{Binding Situacao.Percentual, StringFormat={}{0:P0}}" FontWeight="SemiBold" Margin="8,0,0,0" />
                                         </Grid>
                                         <ProgressBar Minimum="0" Maximum="1" Value="{Binding Situacao.Percentual}" Height="8" CornerRadius="4"
-                                                     Background="{StaticResource CorFundo}"
+                                                     Background="{DynamicResource CorFundo}"
                                                      Foreground="{Binding Meta.Cor, Converter={StaticResource HexParaBrush}}" />
                                         <TextBlock Text="{Binding Progresso}" FontSize="13" />
                                         <TextBlock Text="{Binding Andamento}" Classes="rotulo" FontSize="12" TextWrapping="Wrap" />
@@ -61,7 +61,7 @@
         </DockPanel>
 
         <!-- Cadastro (tela cheia) -->
-        <Border Background="{StaticResource CorFundo}" IsVisible="{Binding Editando}">
+        <Border Background="{DynamicResource CorFundo}" IsVisible="{Binding Editando}">
             <DockPanel>
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="8,8,16,8">
                     <Button Classes="icone" Command="{Binding CancelarCommand}">

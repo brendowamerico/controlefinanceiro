@@ -17,10 +17,10 @@
                        Text="Ao abrir o aplicativo (e ao voltar depois do tempo escolhido), ele pede a digital ou o PIN. O PIN fica guardado só como código embaralhado, no próprio celular." />
 
             <!-- Situação -->
-            <Border Classes="cartao" Background="{StaticResource CorReceitaSuave}" BorderThickness="0" IsVisible="{Binding Ativo}">
+            <Border Classes="cartao" Background="{DynamicResource CorReceitaSuave}" BorderThickness="0" IsVisible="{Binding Ativo}">
                 <StackPanel Orientation="Horizontal" Spacing="10">
-                    <PathIcon Data="{StaticResource IconeCadeado}" Width="20" Height="20" Foreground="{StaticResource CorReceita}" />
-                    <TextBlock Text="Bloqueio ativado" Foreground="{StaticResource CorReceita}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <PathIcon Data="{StaticResource IconeCadeado}" Width="20" Height="20" Foreground="{DynamicResource CorReceita}" />
+                    <TextBlock Text="Bloqueio ativado" Foreground="{DynamicResource CorReceita}" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
 

@@ -14,7 +14,7 @@
                 <Border Classes="cartao">
                     <StackPanel Spacing="4">
                         <TextBlock Text="{Binding Sincronizador.Situacao}" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding Sincronizador.UltimoErro}" TextWrapping="Wrap" Foreground="{StaticResource CorDespesa}"
+                        <TextBlock Text="{Binding Sincronizador.UltimoErro}" TextWrapping="Wrap" Foreground="{DynamicResource CorDespesa}"
                                    IsVisible="{Binding Sincronizador.TemErro}" />
                         <TextBlock Classes="rotulo" TextWrapping="Wrap" Text="{Binding Sincronizador.Local, StringFormat='Onde: {0}'}" Margin="0,4,0,0" />
                         <TextBlock Classes="rotulo" TextWrapping="Wrap" Text="{Binding Sincronizador.NomeAparelho, StringFormat='Este celular: {0}'}" />
@@ -33,9 +33,9 @@
                         <DataTemplate x:DataType="s:AparelhoMovel">
                             <Border Classes="cartao" Padding="14,12" Margin="0,0,0,8">
                                 <Grid ColumnDefinitions="Auto,*">
-                                    <PathIcon Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource CorPrimaria}"
+                                    <PathIcon Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource CorPrimaria}"
                                               Data="{StaticResource IconeComputador}" IsVisible="{Binding !EhCelular}" />
-                                    <PathIcon Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource CorPrimaria}"
+                                    <PathIcon Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{DynamicResource CorPrimaria}"
                                               Data="{StaticResource IconeCelular}" IsVisible="{Binding EhCelular}" />
                                     <StackPanel Grid.Column="1">
                                         <TextBlock Text="{Binding Aparelho.Nome}" FontWeight="SemiBold" />
@@ -94,7 +94,7 @@
                         </Grid>
                     </Border>
 
-                    <Border Classes="cartao" Background="{StaticResource CorPrimariaSuave}" BorderThickness="0">
+                    <Border Classes="cartao" Background="{DynamicResource CorPrimariaSuave}" BorderThickness="0">
                         <TextBlock Text="{Binding Explicacao}" TextWrapping="Wrap" />
                     </Border>
 

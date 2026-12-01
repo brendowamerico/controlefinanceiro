@@ -1,0 +1,187 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ap="using:ControleFinanceiro.Apresentacao.ViewModels"
+             xmlns:e="using:ControleFinanceiro.Core.Entities"
+             x:Class="ControleFinanceiro.Movel.Views.EmprestimosView"
+             x:DataType="ap:EmprestimosViewModel"
+             x:Name="Raiz">
+    <Grid>
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="16,12,16,0">
+                <TextBlock Text="Empréstimos e dívidas" Classes="titulo" />
+
+                <Border Classes="cartao" Margin="0,10,0,8" Padding="14,10">
+                    <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="*,*">
+                            <StackPanel>
+                                <TextBlock Text="Você deve" Classes="rotulo" FontSize="12" />
+                                <TextBlock Text="{Binding TotalDevo, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{DynamicResource CorDespesa}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Te devem" Classes="rotulo" FontSize="12" />
+                                <TextBlock Text="{Binding TotalAReceber, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{DynamicResource CorReceita}" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Classes="rotulo" FontSize="12" Text="{Binding ProximoVencimento, StringFormat='Próximo vencimento: {0}'}"
+                                   IsVisible="{Binding ProximoVencimento, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <RadioButton Classes="pilula" GroupName="filtroDivida" Content="Em aberto"
+                                 IsChecked="{Binding Filtro, Converter={StaticResource IgualAoParametro}, ConverterParameter='Em aberto'}" />
+                    <RadioButton Classes="pilula" GroupName="filtroDivida" Content="Quitados"
+                                 IsChecked="{Binding Filtro, Converter={StaticResource IgualAoParametro}, ConverterParameter=Quitados}" />
+                    <RadioButton Classes="pilula" GroupName="filtroDivida" Content="Todos"
+                                 IsChecked="{Binding Filtro, Converter={StaticResource IgualAoParametro}, ConverterParameter=Todos}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Novos -->
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,10,*" Margin="16,6,16,12">
+                <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8,10"
+                        Command="{Binding NovoCommand}" CommandParameter="EuDevo" Background="{DynamicResource CorDespesa}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconeMais}" Width="16" Height="16" Foreground="White" />
+                        <TextBlock Text="Peguei emprestado" Foreground="White" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8,10"
+                        Command="{Binding NovoCommand}" CommandParameter="MeDevem" Background="{DynamicResource CorReceita}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconeMais}" Width="16" Height="16" Foreground="White" />
+                        <TextBlock Text="Emprestei" Foreground="White" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <Grid>
+                <TextBlock Classes="rotulo" TextWrapping="Wrap" TextAlignment="Center" Margin="32,30,32,0" IsVisible="{Binding Vazia}"
+                           Text="Nenhum empréstimo aqui. Cadastre o que você pegou emprestado (financiamento, empréstimo do banco) ou o que emprestou a alguém: as parcelas viram lançamentos na conta." />
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Lista}" Margin="16,0,16,8">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ap:LinhaDivida">
+                                <Border Classes="cartao" Padding="14,12" Margin="0,0,0,8">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <Border Grid.Column="1" CornerRadius="10" Padding="8,2" Margin="8,0,0,0" Background="{DynamicResource CorDespesaSuave}"
+                                                    IsVisible="{Binding EuDevo}">
+                                                <TextBlock Text="Eu devo" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource CorDespesa}" />
+                                            </Border>
+                                            <Border Grid.Column="1" CornerRadius="10" Padding="8,2" Margin="8,0,0,0" Background="{DynamicResource CorReceitaSuave}"
+                                                    IsVisible="{Binding !EuDevo}">
+                                                <TextBlock Text="Me devem" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource CorReceita}" />
+                                            </Border>
+                                        </Grid>
+                                        <ProgressBar Minimum="0" Maximum="{Binding Divida.Parcelas}" Value="{Binding Situacao.ParcelasPagas}" Height="6"
+                                                     CornerRadius="3" Background="{DynamicResource CorFundo}" />
+                                        <TextBlock Text="{Binding Andamento}" Classes="rotulo" FontSize="12" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Proxima}" FontSize="12" TextWrapping="Wrap"
+                                                   Classes.atrasada="{Binding ProximaAtrasada}"
+                                                   IsVisible="{Binding Proxima, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        <TextBlock Text="{Binding Taxa}" Classes="rotulo" FontSize="11"
+                                                   IsVisible="{Binding Taxa, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        <Grid ColumnDefinitions="*,8,*" Margin="0,4,0,0">
+                                            <Button Content="Editar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                                    Command="{Binding #Raiz.((ap:EmprestimosViewModel)DataContext).EditarCommand}" CommandParameter="{Binding}" />
+                                            <Button Grid.Column="2" Classes="primario" Content="{Binding TextoBotao}"
+                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                                    IsVisible="{Binding Proxima, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                    Command="{Binding #Raiz.((ap:EmprestimosViewModel)DataContext).PagarProximaCommand}" CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </DockPanel>
+
+        <!-- Cadastro (tela cheia) -->
+        <Border Background="{DynamicResource CorFundo}" IsVisible="{Binding Editando}">
+            <DockPanel DataContext="{Binding Editor}" x:DataType="ap:EditorDividaViewModel">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="8,8,16,8">
+                    <Button Classes="icone" Command="{Binding #Raiz.((ap:EmprestimosViewModel)DataContext).CancelarCommand}">
+                        <PathIcon Data="{StaticResource IconeFechar}" Width="18" Height="18" />
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="{Binding Titulo}" Classes="titulo" FontSize="20" VerticalAlignment="Center" Margin="6,0,0,0" />
+                </Grid>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,16" Spacing="8">
+                    <Border CornerRadius="10" Padding="12,10" Background="{DynamicResource CorPrimariaSuave}">
+                        <TextBlock Text="{Binding Resumo}" TextWrapping="Wrap" FontSize="13" />
+                    </Border>
+                    <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Salvar"
+                            Command="{Binding #Raiz.((ap:EmprestimosViewModel)DataContext).SalvarCommand}" />
+                    <Button Classes="perigo" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Excluir empréstimo"
+                            Command="{Binding #Raiz.((ap:EmprestimosViewModel)DataContext).ExcluirCommand}" IsVisible="{Binding !Novo}" />
+                </StackPanel>
+
+                <ScrollViewer>
+                    <StackPanel Margin="16,0,16,0" Spacing="4">
+                        <WrapPanel Margin="0,0,0,6">
+                            <RadioButton Classes="pilula" GroupName="sentidoDivida" Content="Peguei emprestado" IsChecked="{Binding EuDevo}" Margin="0,0,0,6" />
+                            <RadioButton Classes="pilula" GroupName="sentidoDivida" Content="Emprestei" IsChecked="{Binding EhMeDevem}" Margin="0,0,0,6" />
+                        </WrapPanel>
+
+                        <TextBlock Text="Descrição" Classes="rotulo" />
+                        <TextBox Text="{Binding Descricao}" PlaceholderText="Ex.: Empréstimo pessoal, Financiamento do carro" />
+
+                        <TextBlock Text="{Binding RotuloPessoa}" Classes="rotulo" Margin="0,8,0,0" />
+                        <TextBox Text="{Binding Pessoa}" />
+
+                        <TextBlock Text="Conta das parcelas" Classes="rotulo" Margin="0,8,0,0" />
+                        <ComboBox ItemsSource="{Binding Contas}" SelectedItem="{Binding Conta}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="e:Conta"><TextBlock Text="{Binding Nome}" /></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <Grid ColumnDefinitions="*,12,*" Margin="0,8,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Valor emprestado (R$)" Classes="rotulo" />
+                                <NumericUpDown Value="{Binding ValorEmprestado}" Minimum="0" Increment="100" FormatString="N2" ShowButtonSpinner="False" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Data" Classes="rotulo" />
+                                <CalendarDatePicker SelectedDate="{Binding Data}" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,12,*" Margin="0,8,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Parcelas" Classes="rotulo" />
+                                <NumericUpDown Value="{Binding Parcelas}" Minimum="1" Maximum="480" Increment="1" FormatString="0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Valor da parcela (R$)" Classes="rotulo" />
+                                <NumericUpDown Value="{Binding ValorParcela}" Minimum="0" Increment="10" FormatString="N2" ShowButtonSpinner="False" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,12,*" Margin="0,8,0,0">
+                            <StackPanel>
+                                <TextBlock Text="1º vencimento" Classes="rotulo" />
+                                <CalendarDatePicker SelectedDate="{Binding PrimeiroVencimento}" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Já pagas antes" Classes="rotulo" />
+                                <NumericUpDown Value="{Binding ParcelasPagasAntes}" Minimum="0" Maximum="480" Increment="1" FormatString="0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <CheckBox IsChecked="{Binding RegistrarMovimentoInicial}" Margin="0,8,0,0">
+                            <TextBlock Text="{Binding TextoMovimentoInicial}" TextWrapping="Wrap" />
+                        </CheckBox>
+
+                        <TextBlock Text="Observação" Classes="rotulo" Margin="0,8,0,0" />
+                        <TextBox Text="{Binding Observacao}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" Margin="0,0,0,12" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

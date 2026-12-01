@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="using:ControleFinanceiro.Movel.Servicos"
+             x:Class="ControleFinanceiro.Movel.Views.AparenciaView"
+             x:DataType="s:AparenciaViewModel">
+    <StackPanel Margin="16,12,16,16" Spacing="4">
+        <TextBlock Text="Aparência" Classes="titulo" Margin="0,0,0,12" />
+        <Border Classes="cartao">
+            <StackPanel Spacing="10">
+                <TextBlock Text="Tema" FontWeight="SemiBold" />
+                <WrapPanel>
+                    <RadioButton Classes="pilula" GroupName="tema" Content="Seguir o celular" Margin="0,0,0,6"
+                                 IsChecked="{Binding Tema, Converter={StaticResource IgualAoParametro}, ConverterParameter=Sistema}" />
+                    <RadioButton Classes="pilula" GroupName="tema" Content="Claro" Margin="0,0,0,6"
+                                 IsChecked="{Binding Tema, Converter={StaticResource IgualAoParametro}, ConverterParameter=Claro}" />
+                    <RadioButton Classes="pilula" GroupName="tema" Content="Escuro" Margin="0,0,0,6"
+                                 IsChecked="{Binding Tema, Converter={StaticResource IgualAoParametro}, ConverterParameter=Escuro}" />
+                </WrapPanel>
+                <TextBlock Classes="rotulo" FontSize="12" TextWrapping="Wrap"
+                           Text="&quot;Seguir o celular&quot; usa o modo escuro quando ele está ligado nas configurações do Android." />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

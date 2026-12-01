@@ -22,22 +22,33 @@ public class MainActivity : AvaloniaMainActivity
     {
         base.OnCreate(savedInstanceState);
         Atual = this;
-        AbrirLembrete(Intent);
+        Atalhos.Registrar(this);
+        Tratar(Intent);
     }
 
-    /// <summary>Tocou na notificação com o app já aberto.</summary>
+    /// <summary>Tocou na notificação ou num atalho com o app já aberto.</summary>
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
-        AbrirLembrete(intent);
+        Tratar(intent);
     }
 
-    private static void AbrirLembrete(Intent? intencao)
+    /// <summary>Aberto por uma notificação de lembrete ou por um atalho do ícone.</summary>
+    private static void Tratar(Intent? intencao)
     {
-        if (intencao?.HasExtra(LembretesAndroid.ExtraChave) != true) return;
-        var chave = intencao.GetStringExtra(LembretesAndroid.ExtraChave) ?? string.Empty;
-        intencao.RemoveExtra(LembretesAndroid.ExtraChave);
-        App.AbrirLembrete(chave);
+        if (intencao is null) return;
+        if (intencao.HasExtra(LembretesAndroid.ExtraChave))
+        {
+            var chave = intencao.GetStringExtra(LembretesAndroid.ExtraChave) ?? string.Empty;
+            intencao.RemoveExtra(LembretesAndroid.ExtraChave);
+            App.AbrirLembrete(chave);
+        }
+
+        if (intencao.GetStringExtra(Atalhos.Extra) is { Length: > 0 } acao)
+        {
+            intencao.RemoveExtra(Atalhos.Extra);
+            App.AbrirAtalho(acao);
+        }
     }
 
     protected override void OnDestroy()

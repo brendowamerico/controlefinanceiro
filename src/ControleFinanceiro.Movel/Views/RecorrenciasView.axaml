@@ -21,11 +21,11 @@
                     <Grid ColumnDefinitions="*,*,*">
                         <StackPanel>
                             <TextBlock Text="Entra / mês" Classes="rotulo" FontSize="12" />
-                            <TextBlock Text="{Binding ReceitasMensais, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{StaticResource CorReceita}" />
+                            <TextBlock Text="{Binding ReceitasMensais, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{DynamicResource CorReceita}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="Sai / mês" Classes="rotulo" FontSize="12" />
-                            <TextBlock Text="{Binding DespesasMensais, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{StaticResource CorDespesa}" />
+                            <TextBlock Text="{Binding DespesasMensais, StringFormat={}{0:C}}" FontWeight="SemiBold" Foreground="{DynamicResource CorDespesa}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Resultado" Classes="rotulo" FontSize="12" />
@@ -47,14 +47,14 @@
             <!-- Novas -->
             <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,10,*" Margin="16,6,16,12">
                 <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                        Command="{Binding NovaCommand}" CommandParameter="Despesa" Background="{StaticResource CorDespesa}">
+                        Command="{Binding NovaCommand}" CommandParameter="Despesa" Background="{DynamicResource CorDespesa}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <PathIcon Data="{StaticResource IconeMais}" Width="16" Height="16" Foreground="White" />
                         <TextBlock Text="Despesa fixa" Foreground="White" />
                     </StackPanel>
                 </Button>
                 <Button Grid.Column="2" Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                        Command="{Binding NovaCommand}" CommandParameter="Receita" Background="{StaticResource CorReceita}">
+                        Command="{Binding NovaCommand}" CommandParameter="Receita" Background="{DynamicResource CorReceita}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <PathIcon Data="{StaticResource IconeMais}" Width="16" Height="16" Foreground="White" />
                         <TextBlock Text="Receita fixa" Foreground="White" />
@@ -103,7 +103,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="ap:LinhaRecorrencia">
                                 <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="14,10" Margin="0,0,0,6"
-                                        CornerRadius="12" Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1"
+                                        CornerRadius="12" Background="{DynamicResource CorCartao}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
                                         Classes.parada="{Binding !EmAndamento}"
                                         Command="{Binding #Raiz.((ap:RecorrenciasViewModel)DataContext).EditarCommand}" CommandParameter="{Binding}">
                                     <Grid ColumnDefinitions="*,Auto">
@@ -131,7 +131,7 @@
         </DockPanel>
 
         <!-- Cadastro (tela cheia) -->
-        <Border Background="{StaticResource CorFundo}" IsVisible="{Binding Editando}">
+        <Border Background="{DynamicResource CorFundo}" IsVisible="{Binding Editando}">
             <DockPanel DataContext="{Binding Editor}" x:DataType="ap:RecorrenciaEditorViewModel">
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="8,8,16,8">
                     <Button Classes="icone" Command="{Binding #Raiz.((ap:RecorrenciasViewModel)DataContext).CancelarCommand}">
@@ -187,7 +187,7 @@
                         </Grid>
 
                         <!-- Próximas datas, para conferir antes de salvar -->
-                        <Border CornerRadius="10" Padding="12,8" Margin="0,6,0,0" Background="{StaticResource CorPrimariaSuave}">
+                        <Border CornerRadius="10" Padding="12,8" Margin="0,6,0,0" Background="{DynamicResource CorPrimariaSuave}">
                             <StackPanel>
                                 <TextBlock Text="Próximos lançamentos" Classes="rotulo" FontSize="12" />
                                 <TextBlock Text="{Binding Previa}" TextWrapping="Wrap" FontSize="13" />

@@ -370,6 +370,45 @@ internal static class Program
             await Capturar("n07-desfeita");
         }
 
+        // Empréstimos e Categorias
+        shell.NavegarPara<EmprestimosViewModel>();
+        await Capturar("e01-emprestimos");
+        App.Servicos.GetRequiredService<EmprestimosViewModel>().NovoCommand.Execute("EuDevo");
+        await Capturar("e02-novo-emprestimo");
+        App.Servicos.GetRequiredService<EmprestimosViewModel>().CancelarCommand.Execute(null);
+        var categorias = App.Servicos.GetRequiredService<CategoriasViewModel>();
+        shell.NavegarPara<CategoriasViewModel>();
+        await Capturar("e03-categorias");
+        if ((categorias.Despesas.FirstOrDefault(c => c.Subcategorias.Count > 0) ?? categorias.Despesas.FirstOrDefault()) is { } categoria)
+        {
+            categorias.EditarCommand.Execute(categoria);
+            await Capturar("e04-editar-categoria");
+            categorias.CancelarCommand.Execute(null);
+        }
+
+        // Atalho "Nova despesa" (como se tocado no ícone)
+        await shell.AbrirAtalhoAsync("Despesa");
+        await Capturar("a01-atalho-nova-despesa");
+        App.Servicos.GetRequiredService<TransacoesViewModel>().CancelarCommand.Execute(null);
+
+        // Tema escuro (aparencia.json na pasta da CÓPIA)
+        var aparencia = App.Servicos.GetRequiredService<AparenciaViewModel>();
+        shell.NavegarPara<AparenciaViewModel>();
+        await Task.Delay(300);
+        aparencia.Tema = "Escuro";
+        await Capturar("d01-aparencia-escuro");
+        shell.NavegarPara<DashboardViewModel>();
+        await Capturar("d02-inicio-escuro");
+        shell.NavegarPara<TransacoesViewModel>();
+        await Capturar("d03-transacoes-escuro");
+        shell.NavegarPara<CartoesViewModel>();
+        await Capturar("d04-cartoes-escuro");
+        shell.NavegarPara<GraficosViewModel>();
+        await Capturar("d05-graficos-escuro");
+        shell.NavegarPara<MaisViewModel>();
+        await Capturar("d06-mais-escuro");
+        aparencia.Tema = "Sistema";
+
         janela.Close();
     }
 }

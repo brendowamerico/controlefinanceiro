@@ -81,12 +81,12 @@
                                         <StackPanel>
                                             <TextBlock Text="Usado" Classes="rotulo" FontSize="12" />
                                             <TextBlock Text="{Binding Selecionado.LimiteUtilizado, StringFormat={}{0:C}}" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource CorDespesa}" />
+                                                       Foreground="{DynamicResource CorDespesa}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1">
                                             <TextBlock Text="Disponível" Classes="rotulo" FontSize="12" />
                                             <TextBlock Text="{Binding Selecionado.LimiteDisponivel, StringFormat={}{0:C}}" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource CorReceita}" />
+                                                       Foreground="{DynamicResource CorReceita}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Limite" Classes="rotulo" FontSize="12" />
@@ -123,12 +123,12 @@
                                                 <TextBlock Text="{Binding FaturaSelecionada.Vencimento, StringFormat='Vence em {0:dd/MM/yyyy}'}" Classes="rotulo" FontSize="12" />
                                             </StackPanel>
                                             <Border Grid.Column="1" VerticalAlignment="Center" CornerRadius="10" Padding="10,4"
-                                                    Background="{StaticResource CorReceitaSuave}" IsVisible="{Binding FaturaSelecionada.Paga}">
+                                                    Background="{DynamicResource CorReceitaSuave}" IsVisible="{Binding FaturaSelecionada.Paga}">
                                                 <TextBlock Text="Paga" Classes="receita" FontWeight="SemiBold" FontSize="12" />
                                             </Border>
                                             <Border Grid.Column="1" VerticalAlignment="Center" CornerRadius="10" Padding="10,4"
-                                                    Background="{StaticResource CorAvisoSuave}" IsVisible="{Binding !FaturaSelecionada.Paga}">
-                                                <TextBlock Text="Em aberto" Foreground="{StaticResource CorAviso}" FontWeight="SemiBold" FontSize="12" />
+                                                    Background="{DynamicResource CorAvisoSuave}" IsVisible="{Binding !FaturaSelecionada.Paga}">
+                                                <TextBlock Text="Em aberto" Foreground="{DynamicResource CorAviso}" FontWeight="SemiBold" FontSize="12" />
                                             </Border>
                                         </Grid>
                                         <TextBlock Classes="rotulo" FontSize="12" IsVisible="{Binding FaturaSelecionada.TemCreditos}">
@@ -206,7 +206,7 @@
         </Border>
 
         <!-- Cadastro do cartão (tela cheia) -->
-        <Border Background="{StaticResource CorFundo}" IsVisible="{Binding Editando}">
+        <Border Background="{DynamicResource CorFundo}" IsVisible="{Binding Editando}">
             <DockPanel>
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="8,8,16,8">
                     <Button Classes="icone" Command="{Binding CancelarCommand}">

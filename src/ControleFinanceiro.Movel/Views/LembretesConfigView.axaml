@@ -15,9 +15,9 @@
                     <ToggleSwitch IsChecked="{Binding Ativos}" OnContent="Lembretes ligados" OffContent="Lembretes desligados" />
 
                     <!-- Permissão negada no Android -->
-                    <Border CornerRadius="10" Padding="12,10" Background="{StaticResource CorAvisoSuave}" IsVisible="{Binding PermissaoNegada}">
+                    <Border CornerRadius="10" Padding="12,10" Background="{DynamicResource CorAvisoSuave}" IsVisible="{Binding PermissaoNegada}">
                         <StackPanel Spacing="6">
-                            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource CorAviso}" FontSize="13"
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource CorAviso}" FontSize="13"
                                        Text="O Android não está deixando o app mostrar notificações. Libere nas configurações de notificação do Controle Financeiro." />
                             <Button Content="Abrir configurações" Command="{Binding AbrirConfiguracoesCommand}" />
                         </StackPanel>

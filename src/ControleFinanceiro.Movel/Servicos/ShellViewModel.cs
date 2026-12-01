@@ -139,6 +139,12 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
             AbrirLembrete(chave);
         }
 
+        if (App.AtalhoPendente is { } atalho)
+        {
+            App.AtalhoPendente = null;
+            await AbrirAtalhoAsync(atalho);
+        }
+
         AcompanharNotificacoes();
 
         // Sincronização: começa depois do banco pronto; quando chegam dados de outro aparelho, a tela recarrega.
@@ -198,6 +204,24 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         if (Abas.FirstOrDefault(a => a.TipoPagina == typeof(T)) is { } aba) Abrir(aba);
         else if (MaisViewModel.Telas.Contains(typeof(T))) AbrirPagina(typeof(T));
         else Aviso("Esta tela ainda não está no celular. Por enquanto, use o computador.", "Em breve");
+    }
+
+    /// <summary>Troca de tema: recria a tela atual para refazer as cores calculadas.</summary>
+    public void RedesenharTela()
+    {
+        var atual = PaginaAtual;
+        PaginaAtual = null;
+        PaginaAtual = atual;
+    }
+
+    /// <summary>Atalho do ícone: abre Transações já na nova despesa, nova receita ou transferência.</summary>
+    public async Task AbrirAtalhoAsync(string acao)
+    {
+        var transacoes = servicos.GetRequiredService<TransacoesViewModel>();
+        Abrir(Abas[1]);
+        if (_carregamento is { } carregando) await carregando;
+        if (acao == "Transferir") transacoes.NovaTransferenciaCommand.Execute(null);
+        else transacoes.NovaCommand.Execute(acao == "Receita" ? "Receita" : "Despesa");
     }
 
     /// <summary>Tocou numa notificação de lembrete: fatura → Cartões (no cartão e na fatura); orçamento → Orçamentos; o resto → Início.</summary>
@@ -266,6 +290,12 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
                 return true;
             case MetasViewModel { Editando: true } metas:
                 metas.CancelarCommand.Execute(null);
+                return true;
+            case EmprestimosViewModel { Editando: true } emprestimos:
+                emprestimos.CancelarCommand.Execute(null);
+                return true;
+            case CategoriasViewModel { Editando: true } categorias:
+                categorias.CancelarCommand.Execute(null);
                 return true;
         }
 

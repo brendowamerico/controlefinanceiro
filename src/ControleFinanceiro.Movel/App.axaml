@@ -4,7 +4,7 @@
              xmlns:ap="using:ControleFinanceiro.Apresentacao.ViewModels"
              xmlns:v="using:ControleFinanceiro.Movel.Views"
              x:Class="ControleFinanceiro.Movel.App"
-             RequestedThemeVariant="Light">
+             RequestedThemeVariant="Default">
 
     <!-- Cada tela compartilhada é exibida pela sua View do celular -->
     <Application.DataTemplates>
@@ -16,28 +16,51 @@
         <DataTemplate DataType="ap:GraficosViewModel"><v:GraficosView /></DataTemplate>
         <DataTemplate DataType="ap:RecorrenciasViewModel"><v:RecorrenciasView /></DataTemplate>
         <DataTemplate DataType="ap:MetasViewModel"><v:MetasView /></DataTemplate>
+        <DataTemplate DataType="ap:EmprestimosViewModel"><v:EmprestimosView /></DataTemplate>
+        <DataTemplate DataType="ap:CategoriasViewModel"><v:CategoriasView /></DataTemplate>
         <DataTemplate DataType="s:MaisViewModel"><v:MaisView /></DataTemplate>
         <DataTemplate DataType="s:BloqueioConfigViewModel"><v:BloqueioConfigView /></DataTemplate>
         <DataTemplate DataType="s:LembretesConfigViewModel"><v:LembretesConfigView /></DataTemplate>
+        <DataTemplate DataType="s:AparenciaViewModel"><v:AparenciaView /></DataTemplate>
         <DataTemplate DataType="s:SincronizacaoMovelViewModel"><v:SincronizacaoView /></DataTemplate>
         <DataTemplate DataType="s:NotificacoesBancosViewModel"><v:NotificacoesBancosView /></DataTemplate>
     </Application.DataTemplates>
 
     <Application.Resources>
-        <!-- Mesmas cores do aplicativo do Windows -->
-        <SolidColorBrush x:Key="CorPrimaria" Color="#2563EB" />
-        <SolidColorBrush x:Key="CorPrimariaSuave" Color="#1A2563EB" />
-        <SolidColorBrush x:Key="CorReceita" Color="#15803D" />
-        <SolidColorBrush x:Key="CorReceitaSuave" Color="#1A16A34A" />
-        <SolidColorBrush x:Key="CorDespesa" Color="#DC2626" />
-        <SolidColorBrush x:Key="CorDespesaSuave" Color="#1ADC2626" />
-        <SolidColorBrush x:Key="CorAviso" Color="#B45309" />
-        <SolidColorBrush x:Key="CorAvisoSuave" Color="#1AF59E0B" />
-        <SolidColorBrush x:Key="CorFundo" Color="#F1F5F9" />
-        <SolidColorBrush x:Key="CorCartao" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="CorTexto" Color="#0F172A" />
-        <SolidColorBrush x:Key="CorTextoSuave" Color="#64748B" />
-        <SolidColorBrush x:Key="CorBorda" Color="#E2E8F0" />
+      <ResourceDictionary>
+        <!-- Cores por tema: claro (as mesmas do aplicativo do Windows) e escuro. As telas usam DynamicResource. -->
+        <ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary x:Key="Light">
+                <SolidColorBrush x:Key="CorPrimaria" Color="#2563EB" />
+                <SolidColorBrush x:Key="CorPrimariaSuave" Color="#1A2563EB" />
+                <SolidColorBrush x:Key="CorReceita" Color="#15803D" />
+                <SolidColorBrush x:Key="CorReceitaSuave" Color="#1A16A34A" />
+                <SolidColorBrush x:Key="CorDespesa" Color="#DC2626" />
+                <SolidColorBrush x:Key="CorDespesaSuave" Color="#1ADC2626" />
+                <SolidColorBrush x:Key="CorAviso" Color="#B45309" />
+                <SolidColorBrush x:Key="CorAvisoSuave" Color="#1AF59E0B" />
+                <SolidColorBrush x:Key="CorFundo" Color="#F1F5F9" />
+                <SolidColorBrush x:Key="CorCartao" Color="#FFFFFF" />
+                <SolidColorBrush x:Key="CorTexto" Color="#0F172A" />
+                <SolidColorBrush x:Key="CorTextoSuave" Color="#64748B" />
+                <SolidColorBrush x:Key="CorBorda" Color="#E2E8F0" />
+            </ResourceDictionary>
+            <ResourceDictionary x:Key="Dark">
+                <SolidColorBrush x:Key="CorPrimaria" Color="#3B82F6" />
+                <SolidColorBrush x:Key="CorPrimariaSuave" Color="#333B82F6" />
+                <SolidColorBrush x:Key="CorReceita" Color="#4ADE80" />
+                <SolidColorBrush x:Key="CorReceitaSuave" Color="#2622C55E" />
+                <SolidColorBrush x:Key="CorDespesa" Color="#F87171" />
+                <SolidColorBrush x:Key="CorDespesaSuave" Color="#26F87171" />
+                <SolidColorBrush x:Key="CorAviso" Color="#FBBF24" />
+                <SolidColorBrush x:Key="CorAvisoSuave" Color="#26FBBF24" />
+                <SolidColorBrush x:Key="CorFundo" Color="#0B1220" />
+                <SolidColorBrush x:Key="CorCartao" Color="#162032" />
+                <SolidColorBrush x:Key="CorTexto" Color="#E2E8F0" />
+                <SolidColorBrush x:Key="CorTextoSuave" Color="#94A3B8" />
+                <SolidColorBrush x:Key="CorBorda" Color="#263247" />
+            </ResourceDictionary>
+        </ResourceDictionary.ThemeDictionaries>
 
         <s:ValorParaCorConverter x:Key="ValorParaCor" />
         <s:HexParaBrushConverter x:Key="HexParaBrush" />
@@ -58,6 +81,9 @@
         <StreamGeometry x:Key="IconeOrcamento">M21,18V19A2,2 0 0,1 19,21H5C3.89,21 3,20.1 3,19V5A2,2 0 0,1 5,3H19A2,2 0 0,1 21,5V6H12C10.89,6 10,6.9 10,8V16A2,2 0 0,0 12,18M12,16H22V8H12M16,13.5A1.5,1.5 0 0,1 14.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,12A1.5,1.5 0 0,1 16,13.5Z</StreamGeometry>
         <StreamGeometry x:Key="IconeRecorrente">M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z</StreamGeometry>
         <StreamGeometry x:Key="IconeMeta">M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,10.84 21.79,9.73 21.42,8.7L19.82,10.3C19.94,10.85 20,11.42 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4C12.58,4 13.15,4.06 13.7,4.18L15.31,2.57C14.27,2.21 13.16,2 12,2M19,2L15,6V7.5L12.45,10.05C12.3,10 12.15,10 12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12C14,11.85 14,11.7 13.95,11.55L16.5,9H18L22,5H19V2M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12H16A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8V6Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeEmprestimo">M3,6H21V18H3V6M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9M7,8A2,2 0 0,1 5,10V14A2,2 0 0,1 7,16H17A2,2 0 0,1 19,14V10A2,2 0 0,1 17,8H7Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeCategoria">M5.5,7A1.5,1.5 0 0,1 4,5.5A1.5,1.5 0 0,1 5.5,4A1.5,1.5 0 0,1 7,5.5A1.5,1.5 0 0,1 5.5,7M21.41,11.58L12.41,2.58C12.05,2.22 11.55,2 11,2H4C2.89,2 2,2.89 2,4V11C2,11.55 2.22,12.05 2.59,12.41L11.58,21.41C11.95,21.77 12.45,22 13,22C13.55,22 14.05,21.77 14.41,21.41L21.41,14.41C21.78,14.05 22,13.55 22,13C22,12.44 21.77,11.94 21.41,11.58Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeTema">M12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22M12,20V4A8,8 0 0,0 4,12A8,8 0 0,0 12,20Z</StreamGeometry>
         <StreamGeometry x:Key="IconeAlarme">M12,20A7,7 0 0,1 5,13A7,7 0 0,1 12,6A7,7 0 0,1 19,13A7,7 0 0,1 12,20M12,4A9,9 0 0,0 3,13A9,9 0 0,0 12,22A9,9 0 0,0 21,13A9,9 0 0,0 12,4M12.5,8H11V14L15.75,16.85L16.5,15.62L12.5,13.25V8M7.88,3.39L6.6,1.86L2,5.71L3.29,7.24L7.88,3.39M22,5.72L17.4,1.86L16.11,3.39L20.71,7.25L22,5.72Z</StreamGeometry>
         <StreamGeometry x:Key="IconeCadeado">M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z</StreamGeometry>
         <StreamGeometry x:Key="IconeDigital">M17.81,4.47C17.73,4.47 17.65,4.45 17.58,4.41C15.66,3.42 14,3 12,3C10.03,3 8.15,3.47 6.44,4.41C6.2,4.54 5.9,4.45 5.76,4.21C5.63,3.97 5.72,3.67 5.96,3.54C7.82,2.5 9.86,2 12,2C14.14,2 16,2.47 18.04,3.5C18.29,3.65 18.38,3.95 18.25,4.19C18.16,4.37 18,4.47 17.81,4.47M3.5,9.72C3.4,9.72 3.3,9.69 3.21,9.63C3,9.47 2.93,9.16 3.09,8.93C4.08,7.53 5.34,6.43 6.84,5.66C10,4.04 14,4.03 17.15,5.65C18.65,6.42 19.91,7.5 20.9,8.9C21.06,9.12 21,9.44 20.78,9.6C20.55,9.76 20.24,9.71 20.08,9.5C19.18,8.22 18.04,7.23 16.69,6.54C13.82,5.07 10.15,5.07 7.29,6.55C5.93,7.25 4.79,8.25 3.89,9.5C3.81,9.65 3.66,9.72 3.5,9.72M9.75,21.79C9.62,21.79 9.5,21.74 9.4,21.64C8.53,20.77 8.06,20.21 7.39,19C6.7,17.77 6.34,16.27 6.34,14.66C6.34,11.69 8.88,9.27 12,9.27C15.12,9.27 17.66,11.69 17.66,14.66A0.5,0.5 0 0,1 17.16,15.16A0.5,0.5 0 0,1 16.66,14.66C16.66,12.24 14.57,10.27 12,10.27C9.43,10.27 7.34,12.24 7.34,14.66C7.34,16.1 7.66,17.43 8.27,18.5C8.91,19.66 9.35,20.15 10.12,20.93C10.31,21.13 10.31,21.44 10.12,21.64C10,21.74 9.88,21.79 9.75,21.79M16.92,19.94C15.73,19.94 14.68,19.64 13.82,19.05C12.33,18.04 11.44,16.4 11.44,14.66A0.5,0.5 0 0,1 11.94,14.16A0.5,0.5 0 0,1 12.44,14.66C12.44,16.07 13.16,17.4 14.38,18.22C15.09,18.7 15.92,18.93 16.92,18.93C17.16,18.93 17.56,18.9 17.96,18.83C18.24,18.78 18.5,18.96 18.54,19.24C18.59,19.5 18.41,19.77 18.13,19.82C17.56,19.93 17.06,19.94 16.92,19.94M14.91,22C14.87,22 14.82,22 14.78,22C13.19,21.54 12.15,20.95 11.06,19.88C9.66,18.5 8.89,16.64 8.89,14.66C8.89,13.04 10.27,11.72 11.97,11.72C13.67,11.72 15.05,13.04 15.05,14.66C15.05,15.73 16,16.6 17.13,16.6C18.28,16.6 19.21,15.73 19.21,14.66C19.21,10.89 15.96,7.83 11.96,7.83C9.12,7.83 6.5,9.41 5.35,11.86C4.96,12.67 4.76,13.62 4.76,14.66C4.76,15.44 4.83,16.67 5.43,18.27C5.53,18.53 5.4,18.82 5.14,18.91C4.88,19 4.59,18.87 4.5,18.62C4,17.31 3.77,16 3.77,14.66C3.77,13.46 4,12.37 4.45,11.42C5.78,8.63 8.73,6.82 11.96,6.82C16.5,6.82 20.21,10.33 20.21,14.65C20.21,16.27 18.83,17.59 17.13,17.59C15.43,17.59 14.05,16.27 14.05,14.65C14.05,13.58 13.12,12.71 11.97,12.71C10.83,12.71 9.9,13.58 9.9,14.65C9.9,16.36 10.56,17.96 11.77,19.16C12.72,20.1 13.63,20.62 15.04,21C15.31,21.08 15.46,21.36 15.39,21.62C15.33,21.85 15.12,22 14.91,22Z</StreamGeometry>
@@ -72,6 +98,7 @@
         <StreamGeometry x:Key="IconeCelular">M17,19H7V5H17M17,1H7C5.89,1 5,1.89 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3C19,1.89 18.1,1 17,1Z</StreamGeometry>
         <StreamGeometry x:Key="IconeSino">M10,21H14A2,2 0 0,1 12,23A2,2 0 0,1 10,21M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M17,11A5,5 0 0,0 12,6A5,5 0 0,0 7,11V18H17V11Z</StreamGeometry>
         <StreamGeometry x:Key="IconeBusca">M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z</StreamGeometry>
+      </ResourceDictionary>
     </Application.Resources>
 
     <Application.Styles>
@@ -80,34 +107,34 @@
         <Style Selector="TextBlock.titulo">
             <Setter Property="FontSize" Value="22" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource CorTexto}" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
         </Style>
         <Style Selector="TextBlock.secao">
             <Setter Property="FontSize" Value="16" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{StaticResource CorTexto}" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
             <Setter Property="Margin" Value="0,0,0,10" />
         </Style>
         <Style Selector="TextBlock.rotulo">
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
         </Style>
         <Style Selector="TextBlock.atrasada">
-            <Setter Property="Foreground" Value="{StaticResource CorDespesa}" />
+            <Setter Property="Foreground" Value="{DynamicResource CorDespesa}" />
         </Style>
         <Style Selector="TextBlock.receita">
-            <Setter Property="Foreground" Value="{StaticResource CorReceita}" />
+            <Setter Property="Foreground" Value="{DynamicResource CorReceita}" />
         </Style>
         <Style Selector="TextBlock.destaque">
             <Setter Property="FontSize" Value="26" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Border.cartao">
-            <Setter Property="Background" Value="{StaticResource CorCartao}" />
+            <Setter Property="Background" Value="{DynamicResource CorCartao}" />
             <Setter Property="CornerRadius" Value="14" />
             <Setter Property="Padding" Value="16" />
             <Setter Property="Margin" Value="0,0,0,12" />
-            <Setter Property="BorderBrush" Value="{StaticResource CorBorda}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
 
@@ -118,20 +145,20 @@
             <Setter Property="CornerRadius" Value="20" />
         </Style>
         <Style Selector="Button.primario">
-            <Setter Property="Background" Value="{StaticResource CorPrimaria}" />
+            <Setter Property="Background" Value="{DynamicResource CorPrimaria}" />
             <Setter Property="Foreground" Value="White" />
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="16,10" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="Button.perigo">
-            <Setter Property="Foreground" Value="{StaticResource CorDespesa}" />
+            <Setter Property="Foreground" Value="{DynamicResource CorDespesa}" />
             <Setter Property="CornerRadius" Value="10" />
             <Setter Property="Padding" Value="16,10" />
         </Style>
         <!-- Confirmação de algo destrutivo (excluir): vermelho com texto branco -->
         <Style Selector="Button.primario.perigo">
-            <Setter Property="Background" Value="{StaticResource CorDespesa}" />
+            <Setter Property="Background" Value="{DynamicResource CorDespesa}" />
             <Setter Property="Foreground" Value="White" />
         </Style>
 
@@ -140,11 +167,11 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
             <Setter Property="Padding" Value="0,8" />
         </Style>
         <Style Selector="Button.aba.ativa">
-            <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+            <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
         </Style>
 
         <!-- Filtros em "pílulas" -->
@@ -153,15 +180,15 @@
             <Setter Property="Template">
                 <ControlTemplate>
                     <Border Name="fundo" CornerRadius="16" Padding="14,6" Margin="0,0,8,0"
-                            Background="{StaticResource CorCartao}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1">
+                            Background="{DynamicResource CorCartao}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1">
                         <ContentPresenter Content="{TemplateBinding Content}" />
                     </Border>
                 </ControlTemplate>
             </Setter>
         </Style>
         <Style Selector="RadioButton.pilula:checked /template/ Border#fundo">
-            <Setter Property="Background" Value="{StaticResource CorPrimaria}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+            <Setter Property="Background" Value="{DynamicResource CorPrimaria}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
         </Style>
         <Style Selector="RadioButton.pilula:checked">
             <Setter Property="Foreground" Value="White" />
