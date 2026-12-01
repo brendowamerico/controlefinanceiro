@@ -159,7 +159,24 @@ internal static class Program
             cartoes.EditarCommand.Execute(cartao);
             await Capturar("c07-editar-cartao");
             cartoes.CancelarCommand.Execute(null);
+
+            // Transferências: o atalho do cartão abre Transações com "para o cartão" preenchido.
+            cartoes.TransferirParaCartaoCommand.Execute(null);
+            await Capturar("t01-transferir-para-cartao");
+            if (transacoes.EditorTransferencia is { } paraCartao)
+            {
+                paraCartao.AumentarLimite = true;
+                await Capturar("t02-aumentar-limite");
+            }
+            transacoes.CancelarTransferenciaCommand.Execute(null);
         }
+
+        shell.NavegarPara<TransacoesViewModel>();
+        await Capturar("t03-transacoes-botoes");
+        transacoes.NovaTransferenciaCommand.Execute(null);
+        if (transacoes.EditorTransferencia is { } entreContas) entreContas.Valor = 100m;
+        await Capturar("t04-entre-contas");
+        transacoes.CancelarTransferenciaCommand.Execute(null);
 
         // Sincronização: antes de conectar, aguardando o navegador e com a conta conectada (simulada).
         var sincronizacao = App.Servicos.GetRequiredService<SincronizacaoMovelViewModel>();

@@ -138,6 +138,14 @@
                                         <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,4,0,0"
                                                 Content="Pagar fatura" Command="{Binding IniciarPagamentoCommand}" IsVisible="{Binding PodePagar}" />
                                     </StackPanel>
+                                    <!-- Abater a fatura antes do vencimento ou aumentar o limite (abre a transferência em Transações) -->
+                                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="10" Padding="16,10"
+                                            Command="{Binding TransferirParaCartaoCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <PathIcon Data="{StaticResource IconeTransferir}" Width="16" Height="16" />
+                                            <TextBlock Text="Adiantar fatura ou aumentar limite" />
+                                        </StackPanel>
+                                    </Button>
                                 </StackPanel>
                             </Border>
 

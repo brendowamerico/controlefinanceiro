@@ -4,6 +4,7 @@
              xmlns:e="using:ControleFinanceiro.Core.Entities"
              xmlns:s="using:ControleFinanceiro.Movel.Servicos"
              xmlns:v="using:ControleFinanceiro.Movel.Views"
+             xmlns:sys="using:System"
              x:Class="ControleFinanceiro.Movel.Views.TransacoesView"
              x:DataType="ap:TransacoesViewModel"
              x:Name="Raiz">
@@ -70,19 +71,26 @@
             </StackPanel>
 
             <!-- Novas -->
-            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,10,*" Margin="16,6,16,12">
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,8,*,8,*" Margin="16,6,16,12">
                 <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                        Command="{Binding NovaCommand}" CommandParameter="Despesa" Background="{StaticResource CorDespesa}">
+                        Command="{Binding NovaCommand}" CommandParameter="Despesa" Background="{StaticResource CorDespesa}" Padding="8,10">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <PathIcon Data="{StaticResource IconeMais}" Width="16" Height="16" Foreground="White" />
                         <TextBlock Text="Despesa" Foreground="White" />
                     </StackPanel>
                 </Button>
                 <Button Grid.Column="2" Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                        Command="{Binding NovaCommand}" CommandParameter="Receita" Background="{StaticResource CorReceita}">
+                        Command="{Binding NovaCommand}" CommandParameter="Receita" Background="{StaticResource CorReceita}" Padding="8,10">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <PathIcon Data="{StaticResource IconeMais}" Width="16" Height="16" Foreground="White" />
                         <TextBlock Text="Receita" Foreground="White" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="4" Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8,10"
+                        Command="{Binding NovaTransferenciaCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource IconeTransferir}" Width="16" Height="16" Foreground="White" />
+                        <TextBlock Text="Transferir" Foreground="White" />
                     </StackPanel>
                 </Button>
             </Grid>
@@ -193,16 +201,105 @@
             </DockPanel>
         </Border>
 
-        <!-- Transferências: por enquanto, só no computador -->
-        <Border Background="#80000000" IsVisible="{Binding EditorTransferencia, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <Border Classes="cartao" VerticalAlignment="Center" Margin="24" Padding="20">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="Transferência" Classes="secao" Margin="0" />
-                    <TextBlock TextWrapping="Wrap"
-                               Text="Este lançamento faz parte de uma transferência entre contas ou com o cartão. Por enquanto, transferências são criadas e editadas no computador." />
-                    <Button Classes="primario" HorizontalAlignment="Right" Content="Entendi" Command="{Binding CancelarTransferenciaCommand}" />
+        <!-- Editor da transferência (tela cheia): entre contas, para o cartão ou do cartão -->
+        <Border Background="{StaticResource CorFundo}" IsVisible="{Binding EditorTransferencia, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <DockPanel DataContext="{Binding EditorTransferencia}" x:DataType="ap:TransferenciaEditorViewModel">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="8,8,16,8">
+                    <Button Classes="icone" Command="{Binding #Raiz.((ap:TransacoesViewModel)DataContext).CancelarTransferenciaCommand}">
+                        <PathIcon Data="{StaticResource IconeFechar}" Width="18" Height="18" />
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="{Binding Titulo}" Classes="titulo" FontSize="20" VerticalAlignment="Center" Margin="6,0,0,0" />
+                </Grid>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,16" Spacing="8">
+                    <!-- O que vai acontecer, para conferir antes de salvar -->
+                    <Border CornerRadius="10" Padding="12,10" Background="{StaticResource CorPrimariaSuave}">
+                        <TextBlock Text="{Binding Efeito}" TextWrapping="Wrap" FontSize="13" />
+                    </Border>
+                    <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Salvar"
+                            Command="{Binding #Raiz.((ap:TransacoesViewModel)DataContext).SalvarTransferenciaCommand}" />
+                    <Button Classes="perigo" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Excluir transferência"
+                            Command="{Binding #Raiz.((ap:TransacoesViewModel)DataContext).ExcluirTransferenciaCommand}" IsVisible="{Binding !Novo}" />
                 </StackPanel>
-            </Border>
+
+                <ScrollViewer>
+                    <StackPanel Margin="16,0,16,0" Spacing="4">
+                        <WrapPanel Margin="0,0,0,6">
+                            <RadioButton Classes="pilula" GroupName="modoTransferencia" Content="Entre contas" IsChecked="{Binding EhEntreContas}" Margin="0,0,0,6" />
+                            <RadioButton Classes="pilula" GroupName="modoTransferencia" Content="Para o cartão" IsChecked="{Binding EhParaCartao}"
+                                         IsEnabled="{Binding TemCartoes}" Margin="0,0,0,6" />
+                            <RadioButton Classes="pilula" GroupName="modoTransferencia" Content="Do cartão" IsChecked="{Binding EhDoCartao}"
+                                         IsEnabled="{Binding TemCartoes}" Margin="0,0,0,6" />
+                        </WrapPanel>
+
+                        <StackPanel IsVisible="{Binding MostraOrigemConta}">
+                            <TextBlock Text="De (conta)" Classes="rotulo" />
+                            <ComboBox ItemsSource="{Binding Contas}" SelectedItem="{Binding ContaOrigem}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="e:Conta"><TextBlock Text="{Binding Nome}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding MostraCartao}" Margin="0,8,0,0">
+                            <TextBlock Text="Para (cartão)" Classes="rotulo" IsVisible="{Binding EhParaCartao}" />
+                            <TextBlock Text="De (cartão)" Classes="rotulo" IsVisible="{Binding EhDoCartao}" />
+                            <ComboBox ItemsSource="{Binding Cartoes}" SelectedItem="{Binding Cartao}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="e:CartaoCredito"><TextBlock Text="{Binding Nome}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding MostraDestinoConta}" Margin="0,8,0,0">
+                            <TextBlock Text="Para (conta)" Classes="rotulo" />
+                            <ComboBox ItemsSource="{Binding Contas}" SelectedItem="{Binding ContaDestino}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="e:Conta"><TextBlock Text="{Binding Nome}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <!-- Para o cartão: abater a fatura ou aumentar o limite -->
+                        <StackPanel IsVisible="{Binding EhParaCartao}" Margin="0,10,0,0" Spacing="6">
+                            <RadioButton GroupName="usoNoCartao" IsChecked="{Binding !AumentarLimite, Mode=OneWay}">
+                                <TextBlock TextWrapping="Wrap"><Run Text="Abater a fatura" FontWeight="SemiBold" /><Run Text=" (pagamento antecipado: diminui o valor a pagar e libera limite)" /></TextBlock>
+                            </RadioButton>
+                            <RadioButton GroupName="usoNoCartao" IsChecked="{Binding AumentarLimite}">
+                                <TextBlock TextWrapping="Wrap"><Run Text="Aumentar o limite" FontWeight="SemiBold" /><Run Text=" (o dinheiro fica como garantia e o limite total sobe)" /></TextBlock>
+                            </RadioButton>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding MostraFatura}" Margin="0,8,0,0">
+                            <TextBlock Text="Fatura" Classes="rotulo" />
+                            <ComboBox ItemsSource="{Binding Faturas}" SelectedItem="{Binding MesFatura}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="sys:DateOnly"><TextBlock Text="{Binding StringFormat={}{0:MMMM/yyyy}}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,12,*" Margin="0,8,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Valor (R$)" Classes="rotulo" />
+                                <NumericUpDown Value="{Binding Valor}" Minimum="0" Increment="1" FormatString="N2" ShowButtonSpinner="False" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Data" Classes="rotulo" />
+                                <CalendarDatePicker SelectedDate="{Binding Data}" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Descrição" Classes="rotulo" Margin="0,8,0,0" />
+                        <TextBox Text="{Binding Descricao}" PlaceholderText="Opcional (ex.: Reserva)" />
+
+                        <CheckBox IsChecked="{Binding Pendente}" Content="Agendada (pendente)" Margin="0,10,0,0" IsVisible="{Binding PermitePendente}" />
+
+                        <TextBlock Text="Observação" Classes="rotulo" Margin="0,8,0,0" />
+                        <TextBox Text="{Binding Observacao}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" Margin="0,0,0,12" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>
