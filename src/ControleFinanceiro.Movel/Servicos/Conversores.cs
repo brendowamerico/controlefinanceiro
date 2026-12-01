@@ -58,3 +58,32 @@ public sealed class MesmoItemConverter : IMultiValueConverter
     public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
         values.Count == 2 && values[0] is not null && Equals(values[0], values[1]);
 }
+
+/// <summary>Fração (0–1) × tamanho máximo do parâmetro (ex.: altura da barra do gráfico; "120" → até 120 px). Mínimo de 2 px quando há valor.</summary>
+public sealed class FracaoParaTamanhoConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var maximo = double.TryParse(parameter?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var m) ? m : 100;
+        var fracao = value is double d ? Math.Clamp(d, 0, 1) : 0;
+        return fracao <= 0 ? 0d : Math.Max(2, fracao * maximo);
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => BindingOperations.DoNothing;
+}
+
+/// <summary>Situação do orçamento → cor da barra: verde dentro, âmbar em atenção, vermelho estourado.</summary>
+public sealed class NivelParaCorConverter : IValueConverter
+{
+    private static readonly IBrush Ok = new SolidColorBrush(Color.Parse("#16A34A"));
+    private static readonly IBrush Atencao = new SolidColorBrush(Color.Parse("#F59E0B"));
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    {
+        ControleFinanceiro.Core.Enums.NivelOrcamento.Estourado => ValorParaCorConverter.Despesa,
+        ControleFinanceiro.Core.Enums.NivelOrcamento.Atencao => Atencao,
+        _ => Ok,
+    };
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => BindingOperations.DoNothing;
+}

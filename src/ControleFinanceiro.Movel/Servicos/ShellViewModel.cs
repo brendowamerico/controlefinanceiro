@@ -65,8 +65,10 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         new("Transações", "IconeLista", typeof(TransacoesViewModel)),
         new("Contas", "IconeConta", typeof(ContasViewModel)),
         new("Cartões", "IconeCartao", typeof(CartoesViewModel)),
-        new("Sincronizar", "IconeSincronizar", typeof(SincronizacaoMovelViewModel)),
+        new("Mais", "IconeMaisOpcoes", typeof(MaisViewModel)),
     ];
+
+    private AbaMovel AbaMais => Abas[^1];
 
     [ObservableProperty] private PaginaViewModel? _paginaAtual;
     [ObservableProperty] private bool _iniciando = true;
@@ -173,7 +175,17 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
     public void NavegarPara<T>() where T : PaginaViewModel
     {
         if (Abas.FirstOrDefault(a => a.TipoPagina == typeof(T)) is { } aba) Abrir(aba);
+        else if (MaisViewModel.Telas.Contains(typeof(T))) AbrirPagina(typeof(T));
         else Aviso("Esta tela ainda não está no celular. Por enquanto, use o computador.", "Em breve");
+    }
+
+    /// <summary>Abre uma tela da aba "Mais" (Orçamentos, Gráficos...), com a aba marcada na barra inferior.</summary>
+    public void AbrirPagina(Type tipo)
+    {
+        foreach (var a in Abas) a.Ativa = ReferenceEquals(a, AbaMais);
+        var pagina = (PaginaViewModel)servicos.GetRequiredService(tipo);
+        PaginaAtual = pagina;
+        _carregamento = pagina.CarregarAsync();
     }
 
     /// <summary>Botão "voltar" do Android: fecha o que estiver aberto antes de sair do aplicativo.</summary>
@@ -203,11 +215,21 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
             case CartoesViewModel { Pagando: true } cartoes:
                 cartoes.CancelarPagamentoCommand.Execute(null);
                 return true;
+            case OrcamentosViewModel { Editando: true } orcamentos:
+                orcamentos.CancelarCommand.Execute(null);
+                return true;
         }
 
-        if (PaginaAtual is NotificacoesBancosViewModel)
+        if (PaginaAtual is NotificacoesBancosViewModel && !AbaMais.Ativa)
         {
             Abrir(Abas[1]);
+            return true;
+        }
+
+        // Telas do "Mais" voltam para a lista do "Mais".
+        if (PaginaAtual is not null && MaisViewModel.Telas.Contains(PaginaAtual.GetType()))
+        {
+            Abrir(AbaMais);
             return true;
         }
 

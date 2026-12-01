@@ -178,6 +178,45 @@ internal static class Program
         await Capturar("t04-entre-contas");
         transacoes.CancelarTransferenciaCommand.Execute(null);
 
+        // Aba "Mais": Orçamentos e Gráficos
+        shell.NavegarPara<MaisViewModel>();
+        await Capturar("g01-mais");
+        var orcamentos = App.Servicos.GetRequiredService<OrcamentosViewModel>();
+        shell.NavegarPara<OrcamentosViewModel>();
+        await Capturar("g02-orcamentos");
+        if (orcamentos.Lista.FirstOrDefault() is { } linha) orcamentos.EditarCommand.Execute(linha);
+        else orcamentos.NovoCommand.Execute(null);
+        await Capturar("g03-editar-orcamento");
+        if (orcamentos.Lista.Count == 0 && orcamentos.Editor is { } novoOrcamento)
+        {
+            // Só na CÓPIA do banco: dois orçamentos para ver a lista (um dentro, um estourado).
+            novoOrcamento.Categoria = novoOrcamento.Categorias.FirstOrDefault();
+            novoOrcamento.ValorMensal = 2000m;
+            await orcamentos.SalvarCommand.ExecuteAsync(null);
+            orcamentos.NovoCommand.Execute(null);
+            if (orcamentos.Editor is { } segundo)
+            {
+                segundo.Categoria = segundo.Categorias.Skip(1).FirstOrDefault();
+                segundo.ValorMensal = 10m;
+                await orcamentos.SalvarCommand.ExecuteAsync(null);
+            }
+            orcamentos.MesAnteriorCommand.Execute(null);
+            await Capturar("g03b-orcamentos-com-dados");
+        }
+        orcamentos.CancelarCommand.Execute(null);
+
+        var graficos = App.Servicos.GetRequiredService<GraficosViewModel>();
+        shell.NavegarPara<GraficosViewModel>();
+        await Capturar("g04-graficos");
+        if (janela.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(s => s.Extent.Height > s.Viewport.Height) is { } rolagemGraficos)
+        {
+            rolagemGraficos.Offset = new Vector(0, 99999);
+            await Capturar("g05-graficos-fim");
+            rolagemGraficos.Offset = new Vector(0, 0);
+        }
+        graficos.UltimosMesesCommand.Execute("12");
+        await Capturar("g06-graficos-12-meses");
+
         // Sincronização: antes de conectar, aguardando o navegador e com a conta conectada (simulada).
         var sincronizacao = App.Servicos.GetRequiredService<SincronizacaoMovelViewModel>();
         shell.NavegarPara<SincronizacaoMovelViewModel>();

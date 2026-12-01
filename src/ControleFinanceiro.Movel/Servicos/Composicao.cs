@@ -25,6 +25,7 @@ public static class Composicao
         services.AddSingleton<Sincronizador>();
         services.AddSingleton<SincronizacaoMovelViewModel>();
         services.AddSingleton<NotificacoesBancosViewModel>();
+        services.AddSingleton<MaisViewModel>();
         return services.BuildServiceProvider();
     }
 }

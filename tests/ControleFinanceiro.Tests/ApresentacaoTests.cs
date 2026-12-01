@@ -111,6 +111,26 @@ public sealed class ApresentacaoTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task GraficosEscolheOsUltimosMesesEMontaAsBarras()
+    {
+        var graficos = S<GraficosViewModel>();
+        graficos.UltimosMesesCommand.Execute("3");
+        await graficos.CarregarAsync();
+
+        var mesAtual = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1);
+        Assert.Equal(3, graficos.Meses);
+        Assert.Equal(mesAtual, graficos.MesFinal);
+        Assert.Equal(3, graficos.BarrasMensais.Count);
+        Assert.DoesNotContain(".", graficos.PeriodoTexto);
+
+        // O mês com a despesa do Mercado (120) é o maior: barra cheia.
+        var atual = graficos.BarrasMensais.Single(b => b.Mes == mesAtual);
+        Assert.Equal(120m, atual.Despesas);
+        Assert.Equal(1d, atual.FracaoDespesas);
+        Assert.Empty(_notificacao.Erros);
+    }
+
+    [Fact]
     public async Task ConferenciaDeExtratoFiltraOsItensPelaSituacao()
     {
         var arquivo = Path.Combine(Path.GetTempPath(), $"cf-extrato-{Guid.NewGuid():N}.ofx");

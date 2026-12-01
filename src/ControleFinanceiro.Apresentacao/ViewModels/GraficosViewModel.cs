@@ -21,11 +21,11 @@ public partial class GraficosViewModel(INotificacao notificacao, IDialogos dialo
     private bool _ajustandoPeriodo;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Meses), nameof(PeriodoDescricao))]
+    [NotifyPropertyChangedFor(nameof(Meses), nameof(PeriodoDescricao), nameof(PeriodoTexto))]
     private DateOnly _mesInicial = MesAtual.AddMonths(-5);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Meses), nameof(PeriodoDescricao))]
+    [NotifyPropertyChangedFor(nameof(Meses), nameof(PeriodoDescricao), nameof(PeriodoTexto))]
     private DateOnly _mesFinal = MesAtual;
 
     /// <summary>Quantidade de meses do período, contando o inicial e o final.</summary>
@@ -48,6 +48,23 @@ public partial class GraficosViewModel(INotificacao notificacao, IDialogos dialo
 
     public decimal Resultado => TotalReceitas - TotalDespesas;
     public string PeriodoDescricao => Meses == 1 ? "1 mês" : $"{Meses} meses";
+
+    /// <summary>"jul/2026 a dez/2026" (ou só o mês, quando o período tem um mês).</summary>
+    public string PeriodoTexto => Meses == 1 ? MesAno(MesFinal) : $"{MesAno(MesInicial)} a {MesAno(MesFinal)}";
+
+    /// <summary>"jul/2026" (sem o ponto da abreviação).</summary>
+    private static string MesAno(DateOnly mes) => $"{mes.ToString("MMM").TrimEnd('.')}/{mes:yyyy}";
+
+    /// <summary>Receitas e despesas de cada mês com a altura relativa (0–1) ao maior valor, para barras desenhadas sem biblioteca de gráficos.</summary>
+    [ObservableProperty] private IReadOnlyList<BarraMensal> _barrasMensais = [];
+
+    /// <summary>Período terminando no mês atual com a quantidade de meses pedida ("3", "6", "12").</summary>
+    [RelayCommand]
+    private void UltimosMeses(string? meses)
+    {
+        if (!int.TryParse(meses, out var n) || n < 1) return;
+        DefinirPeriodo(MesAtual.AddMonths(1 - n), MesAtual);
+    }
 
     // Se o usuário escolher um início depois do fim (ou o contrário), o outro extremo acompanha.
     partial void OnMesInicialChanged(DateOnly value)
@@ -98,6 +115,9 @@ public partial class GraficosViewModel(INotificacao notificacao, IDialogos dialo
         ct.ThrowIfCancellationRequested();
 
         SeriesMensal = Graficos.ReceitasDespesas(evolucao);
+        var maiorNoMes = evolucao.Select(e => Math.Max(e.Receitas, e.Despesas)).DefaultIfEmpty(0).Max();
+        BarrasMensais = evolucao.Select(e => new BarraMensal(e.Mes, e.Receitas, e.Despesas,
+            maiorNoMes == 0 ? 0 : (double)(e.Receitas / maiorNoMes), maiorNoMes == 0 ? 0 : (double)(e.Despesas / maiorNoMes))).ToList();
         EixoMeses = Graficos.EixoMeses(evolucao.Select(e => e.Mes));
         SeriesSaldo = Graficos.SaldoEPatrimonio(saldos, patrimonio);
         PatrimonioAtual = patrimonio.LastOrDefault();
@@ -185,6 +205,13 @@ public partial class GraficosViewModel(INotificacao notificacao, IDialogos dialo
         if (inicio < MesesDisponiveis[0] || fim > MesesDisponiveis[^1]) return;
         DefinirPeriodo(inicio, fim);
     }
+}
+
+/// <summary>Um mês do gráfico de receitas e despesas, com a altura relativa (0–1) de cada barra.</summary>
+public sealed record BarraMensal(DateOnly Mes, decimal Receitas, decimal Despesas, double FracaoReceitas, double FracaoDespesas)
+{
+    public string Rotulo => Mes.ToString("MMM").TrimEnd('.');
+    public decimal Resultado => Receitas - Despesas;
 }
 
 /// <summary>Linha do ranking de categorias: largura relativa da barra (0–100) e participação no total.</summary>

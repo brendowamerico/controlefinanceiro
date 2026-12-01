@@ -12,6 +12,9 @@
         <DataTemplate DataType="ap:TransacoesViewModel"><v:TransacoesView /></DataTemplate>
         <DataTemplate DataType="ap:ContasViewModel"><v:ContasView /></DataTemplate>
         <DataTemplate DataType="ap:CartoesViewModel"><v:CartoesView /></DataTemplate>
+        <DataTemplate DataType="ap:OrcamentosViewModel"><v:OrcamentosView /></DataTemplate>
+        <DataTemplate DataType="ap:GraficosViewModel"><v:GraficosView /></DataTemplate>
+        <DataTemplate DataType="s:MaisViewModel"><v:MaisView /></DataTemplate>
         <DataTemplate DataType="s:SincronizacaoMovelViewModel"><v:SincronizacaoView /></DataTemplate>
         <DataTemplate DataType="s:NotificacoesBancosViewModel"><v:NotificacoesBancosView /></DataTemplate>
     </Application.DataTemplates>
@@ -37,6 +40,8 @@
         <s:IgualAoParametroConverter x:Key="IgualAoParametro" />
         <s:DescricaoEnumConverter x:Key="DescricaoEnum" />
         <s:MesmoItemConverter x:Key="MesmoItem" />
+        <s:FracaoParaTamanhoConverter x:Key="FracaoParaTamanho" />
+        <s:NivelParaCorConverter x:Key="NivelParaCor" />
 
         <!-- Ícones (Material Icons, Apache 2.0) -->
         <StreamGeometry x:Key="IconeInicio">M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z</StreamGeometry>
@@ -44,6 +49,9 @@
         <StreamGeometry x:Key="IconeConta">M11.5,1L2,6V8H21V6M16,10V17H19V10M2,22H21V19H2M10,10V17H13V10M4,10V17H7V10H4Z</StreamGeometry>
         <StreamGeometry x:Key="IconeCartao">M20,8H4V6H20M20,18H4V12H20M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4Z</StreamGeometry>
         <StreamGeometry x:Key="IconeEditar">M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeMaisOpcoes">M16,12A2,2 0 0,1 18,10A2,2 0 0,1 20,12A2,2 0 0,1 18,14A2,2 0 0,1 16,12M10,12A2,2 0 0,1 12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12M4,12A2,2 0 0,1 6,10A2,2 0 0,1 8,12A2,2 0 0,1 6,14A2,2 0 0,1 4,12Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeGrafico">M22,21H2V3H4V19H6V10H10V19H12V6H16V19H18V14H22V21Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeOrcamento">M21,18V19A2,2 0 0,1 19,21H5C3.89,21 3,20.1 3,19V5A2,2 0 0,1 5,3H19A2,2 0 0,1 21,5V6H12C10.89,6 10,6.9 10,8V16A2,2 0 0,0 12,18M12,16H22V8H12M16,13.5A1.5,1.5 0 0,1 14.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,12A1.5,1.5 0 0,1 16,13.5Z</StreamGeometry>
         <StreamGeometry x:Key="IconeTransferir">M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z</StreamGeometry>
         <StreamGeometry x:Key="IconeMais">M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z</StreamGeometry>
         <StreamGeometry x:Key="IconeAnterior">M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z</StreamGeometry>
