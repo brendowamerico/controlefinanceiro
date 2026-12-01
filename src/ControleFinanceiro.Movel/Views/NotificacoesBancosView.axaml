@@ -68,6 +68,56 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- Lançadas sozinhas (bancos confiáveis) -->
+            <StackPanel IsVisible="{Binding TemAutomaticas}" Margin="0,12,0,0">
+                <TextBlock Text="Lançadas sozinhas" Classes="secao" />
+                <ItemsControl ItemsSource="{Binding Automaticas}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="s:ItemNotificacao">
+                            <Border Classes="cartao" Padding="14,10" Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel>
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Text="{Binding ValorTexto}" FontWeight="SemiBold" Margin="8,0,0,0"
+                                                       Foreground="{Binding ValorComSinal, Converter={StaticResource ValorParaCor}}" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding Detalhe}" Classes="rotulo" FontSize="12" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="Desfazer" Padding="10,6" Margin="10,0,0,0" VerticalAlignment="Center"
+                                            Command="{Binding #Raiz.((s:NotificacoesBancosViewModel)DataContext).DesfazerCommand}" CommandParameter="{Binding}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- Bancos que lançam sozinho -->
+            <Border Classes="cartao" IsVisible="{Binding TemApps}" Margin="0,12,0,0">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Lançar sozinho" Classes="secao" Margin="0" />
+                    <TextBlock Classes="rotulo" FontSize="12" TextWrapping="Wrap"
+                               Text="Ligue nos bancos em que confia: as próximas movimentações deles viram transação na hora (no cartão pelo final, ou na conta usada da última vez com esse banco, com a categoria sugerida). Elas aparecem em &quot;Lançadas sozinhas&quot;, onde dá para desfazer." />
+                    <ItemsControl ItemsSource="{Binding Apps}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="s:AppBanco">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding App}" FontWeight="SemiBold" />
+                                        <TextBlock Classes="rotulo" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding !TemOrigem}"
+                                                   Text="Lance uma movimentação dele à mão para o app aprender a conta." />
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding Confiavel, Mode=OneWay}"
+                                                  Command="{Binding #Raiz.((s:NotificacoesBancosViewModel)DataContext).AlternarConfiavelCommand}"
+                                                  CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

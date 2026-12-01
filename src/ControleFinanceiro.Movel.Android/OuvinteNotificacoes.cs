@@ -4,7 +4,11 @@ using Android.App;
 using Android.Content;
 using Android.OS;
 using Android.Service.Notification;
+using ControleFinanceiro.Infrastructure;
+using ControleFinanceiro.Infrastructure.Dados;
 using ControleFinanceiro.Movel.Servicos;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ControleFinanceiro.Movel.Android;
 
@@ -31,7 +35,10 @@ public sealed class OuvinteNotificacoes : NotificationListenerService
             if (string.IsNullOrWhiteSpace(texto) && string.IsNullOrWhiteSpace(titulo)) return;
 
             var quando = DateTimeOffset.FromUnixTimeMilliseconds(sbn.PostTime).LocalDateTime;
-            CaixaNotificacoes.Registrar(FilesDir!.AbsolutePath, pacote, NomeDoApp(pacote), titulo, texto, quando);
+            var pasta = FilesDir!.AbsolutePath;
+            if (CaixaNotificacoes.Registrar(pasta, pacote, NomeDoApp(pacote), titulo, texto, quando) is { } nova &&
+                CaixaNotificacoes.Confiavel(pasta, pacote))
+                _ = LancarAsync(pasta, nova);
         }
         catch (Exception ex)
         {
@@ -39,6 +46,39 @@ public sealed class OuvinteNotificacoes : NotificationListenerService
             global::Android.Util.Log.Warn("ControleFinanceiro", $"Notificação ignorada: {ex.Message}");
         }
     }
+
+    // Banco de dados do serviço (o app pode estar fechado): aberto uma vez, na primeira movimentação a lançar.
+    private static ServiceProvider? _servicos;
+    private static readonly SemaphoreSlim AbrindoBanco = new(1, 1);
+
+    /// <summary>Banco confiável: lança sozinho (fora da thread do Android, que não pode esperar).</summary>
+    private static Task LancarAsync(string pasta, NotificacaoBancaria nova) => Task.Run(async () =>
+    {
+        try
+        {
+            await AbrindoBanco.WaitAsync();
+            try
+            {
+                if (_servicos is null)
+                {
+                    var servicos = new ServiceCollection().AddInfraestrutura(Path.Combine(pasta, "financas.db")).BuildServiceProvider();
+                    await InicializadorBanco.InicializarAsync(servicos.GetRequiredService<IDbContextFactory<AppDbContext>>());
+                    _servicos = servicos;
+                }
+            }
+            finally
+            {
+                AbrindoBanco.Release();
+            }
+
+            await LancadorNotificacoes.TentarAsync(_servicos, pasta, nova);
+        }
+        catch (Exception ex)
+        {
+            // Não lançou: a movimentação continua na lista para conferir.
+            global::Android.Util.Log.Warn("ControleFinanceiro", $"Lançamento automático: {ex.Message}");
+        }
+    });
 
     private string NomeDoApp(string pacote)
     {

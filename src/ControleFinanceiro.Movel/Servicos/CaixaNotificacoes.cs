@@ -21,7 +21,16 @@ public sealed class NotificacaoBancaria
     public string Descricao { get; set; } = string.Empty;
     public string? FinalCartao { get; set; }
     public SituacaoNotificacao Situacao { get; set; }
+
+    /// <summary>Lançada sozinha (banco confiável), sem passar pela conferência.</summary>
+    public bool Automatica { get; set; }
+
+    /// <summary>A transação criada no lançamento automático (para desfazer).</summary>
+    public int? TransacaoId { get; set; }
 }
+
+/// <summary>Um app de banco já visto, com a opção de lançar sozinho.</summary>
+public sealed record AppBanco(string Pacote, string App, bool Confiavel, bool TemOrigem);
 
 /// <summary>Conta ou cartão usado da última vez para um app de banco (sugerido nas próximas).</summary>
 public sealed record OrigemLembrada(int? ContaId, int? CartaoId);
@@ -41,6 +50,12 @@ public static class CaixaNotificacoes
     {
         public List<NotificacaoBancaria> Itens { get; set; } = [];
         public Dictionary<string, OrigemLembrada> Origens { get; set; } = [];
+
+        /// <summary>Apps de banco marcados para lançar sozinho.</summary>
+        public List<string> Confiaveis { get; set; } = [];
+
+        /// <summary>Nome de cada app já visto (para a lista de bancos, mesmo depois que as notificações antigas saem).</summary>
+        public Dictionary<string, string> NomesApps { get; set; } = [];
     }
 
     /// <summary>Chegou (ou foi conferida) uma notificação. Disparado na thread de quem gravou.</summary>
@@ -50,30 +65,118 @@ public static class CaixaNotificacoes
 
     /// <summary>
     /// Chamado pelo serviço do Android a cada notificação: se for movimentação, guarda (sem repetir a mesma
-    /// notificação, que os apps às vezes atualizam). Retorna se guardou.
+    /// notificação, que os apps às vezes atualizam). Devolve a movimentação guardada, ou nulo.
     /// </summary>
-    public static bool Registrar(string pasta, string pacote, string app, string? titulo, string? texto, DateTime quando)
+    public static NotificacaoBancaria? Registrar(string pasta, string pacote, string app, string? titulo, string? texto, DateTime quando)
     {
-        if (LeitorNotificacaoBancaria.Ler(titulo, texto) is not { } lida) return false;
+        if (LeitorNotificacaoBancaria.Ler(titulo, texto) is not { } lida) return null;
 
         var conteudo = $"{titulo?.Trim()} — {texto?.Trim()}".Trim(' ', '—');
         var chave = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{pacote}|{conteudo}")))[..24];
+        NotificacaoBancaria nova;
         lock (Trava)
         {
             var arquivo = Ler(pasta);
             // A mesma notificação de novo (atualizada pelo app) em até 10 minutos: é a mesma movimentação.
-            if (arquivo.Itens.Any(i => i.Chave == chave && Math.Abs((i.RecebidaEm - quando).TotalMinutes) < 10)) return false;
+            if (arquivo.Itens.Any(i => i.Chave == chave && Math.Abs((i.RecebidaEm - quando).TotalMinutes) < 10)) return null;
 
-            arquivo.Itens.Add(new NotificacaoBancaria
+            nova = new NotificacaoBancaria
             {
                 Chave = chave, Pacote = pacote, App = app, Texto = conteudo, RecebidaEm = quando,
                 Valor = lida.Valor, Tipo = lida.Tipo, Descricao = lida.Descricao, FinalCartao = lida.FinalCartao,
-            });
+            };
+            arquivo.Itens.Add(nova);
+            arquivo.NomesApps[pacote] = app;
             Gravar(pasta, arquivo);
         }
 
         Mudou?.Invoke();
-        return true;
+        return nova;
+    }
+
+    // ---------- Bancos confiáveis (lançar sozinho) ----------
+
+    public static bool Confiavel(string pasta, string pacote)
+    {
+        lock (Trava)
+        {
+            return Ler(pasta).Confiaveis.Contains(pacote);
+        }
+    }
+
+    public static void DefinirConfiavel(string pasta, string pacote, bool confiavel)
+    {
+        lock (Trava)
+        {
+            var arquivo = Ler(pasta);
+            arquivo.Confiaveis.Remove(pacote);
+            if (confiavel) arquivo.Confiaveis.Add(pacote);
+            Gravar(pasta, arquivo);
+        }
+
+        Mudou?.Invoke();
+    }
+
+    /// <summary>Os apps de banco que já avisaram alguma movimentação.</summary>
+    public static IReadOnlyList<AppBanco> Apps(string pasta)
+    {
+        lock (Trava)
+        {
+            var arquivo = Ler(pasta);
+            var nomes = new Dictionary<string, string>(arquivo.NomesApps);
+            foreach (var item in arquivo.Itens) nomes.TryAdd(item.Pacote, item.App);
+            return nomes
+                .Select(n => new AppBanco(n.Key, n.Value, arquivo.Confiaveis.Contains(n.Key), arquivo.Origens.ContainsKey(n.Key)))
+                .OrderBy(a => a.App, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+        }
+    }
+
+    /// <summary>Lançadas sozinhas nos últimos 30 dias (para revisar ou desfazer).</summary>
+    public static IReadOnlyList<NotificacaoBancaria> LancadasAutomaticamente(string pasta)
+    {
+        lock (Trava)
+        {
+            return Ler(pasta).Itens.Where(i => i is { Situacao: SituacaoNotificacao.Lancada, Automatica: true })
+                .OrderByDescending(i => i.RecebidaEm).ToList();
+        }
+    }
+
+    public static void MarcarAutomatica(string pasta, string chave, int transacaoId)
+    {
+        lock (Trava)
+        {
+            var arquivo = Ler(pasta);
+            foreach (var item in arquivo.Itens.Where(i => i.Chave == chave))
+            {
+                item.Situacao = SituacaoNotificacao.Lancada;
+                item.Automatica = true;
+                item.TransacaoId = transacaoId;
+            }
+
+            Gravar(pasta, arquivo);
+        }
+
+        Mudou?.Invoke();
+    }
+
+    /// <summary>Desfez o lançamento automático: a movimentação volta para a lista de conferir.</summary>
+    public static void Desfazer(string pasta, string chave)
+    {
+        lock (Trava)
+        {
+            var arquivo = Ler(pasta);
+            foreach (var item in arquivo.Itens.Where(i => i.Chave == chave))
+            {
+                item.Situacao = SituacaoNotificacao.Nova;
+                item.Automatica = false;
+                item.TransacaoId = null;
+            }
+
+            Gravar(pasta, arquivo);
+        }
+
+        Mudou?.Invoke();
     }
 
     public static IReadOnlyList<NotificacaoBancaria> Pendentes(string pasta)

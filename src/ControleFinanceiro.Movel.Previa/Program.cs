@@ -342,6 +342,34 @@ internal static class Program
             $"Depois de salvar: {CaixaNotificacoes.Pendentes(App.PastaDados).Count} pendente(s)\n");
         await Capturar("n04-depois-de-lancar");
 
+        // Banco confiável: a próxima compra é lançada sozinha (como faria o serviço do Android) e depois desfeita.
+        CaixaNotificacoes.DefinirConfiavel(App.PastaDados, "com.exemplo.banco", true);
+        var automatica = CaixaNotificacoes.Registrar(App.PastaDados, "com.exemplo.banco", "Banco Exemplo", "Compra aprovada",
+            "Compra de R$ 42,00 aprovada em MERCADO BOM PRECO.", DateTime.Now);
+        var lancou = automatica is not null && await LancadorNotificacoes.TentarAsync(App.Servicos, App.PastaDados, automatica);
+        var lancada = CaixaNotificacoes.LancadasAutomaticamente(App.PastaDados).FirstOrDefault();
+        await File.AppendAllTextAsync(Path.Combine(pasta, "notificacoes.txt"),
+            $"Automática: lançou={lancou} | transação={lancada?.TransacaoId} | pendentes={CaixaNotificacoes.Pendentes(App.PastaDados).Count}\n");
+        shell.AbrirNotificacoesCommand.Execute(null);
+        await Capturar("n05-lancada-sozinha");
+        if (janela.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(s => s.Extent.Height > s.Viewport.Height) is { } rolagemNotificacoes)
+        {
+            rolagemNotificacoes.Offset = new Vector(0, 99999);
+            await Capturar("n06-bancos-confiaveis");
+        }
+
+        var telaNotificacoes = App.Servicos.GetRequiredService<NotificacoesBancosViewModel>();
+        if (telaNotificacoes.Automaticas.FirstOrDefault() is { } paraDesfazer)
+        {
+            var desfazendo = telaNotificacoes.DesfazerCommand.ExecuteAsync(paraDesfazer);
+            await Task.Delay(500);
+            shell.ResponderCommand.Execute("1");
+            await desfazendo;
+            await File.AppendAllTextAsync(Path.Combine(pasta, "notificacoes.txt"),
+                $"Depois de desfazer: automáticas={CaixaNotificacoes.LancadasAutomaticamente(App.PastaDados).Count} | pendentes={CaixaNotificacoes.Pendentes(App.PastaDados).Count}\n");
+            await Capturar("n07-desfeita");
+        }
+
         janela.Close();
     }
 }
