@@ -77,7 +77,8 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
     [ObservableProperty] private PerguntaMovel? _pergunta;
 
     /// <summary>Versão nova do app publicada no GitHub (mostra a faixa "Atualizar").</summary>
-    [ObservableProperty] private Core.Util.ReleaseGitHub? _novaVersao;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(MostrarFaixaVersao))]
+    private Core.Util.ReleaseGitHub? _novaVersao;
 
     /// <summary>Movimentações lidas das notificações dos bancos, esperando conferência.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(MostrarFaixaNotificacoes))]
@@ -86,10 +87,43 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
     /// <summary>Este APK lê as notificações dos bancos? (Só no Android, e não no APK gerado sem LerNotificacoes.)</summary>
     public bool NotificacoesDisponiveis => App.AcessoNotificacoes is not null;
 
-    public bool MostrarFaixaNotificacoes =>
-        NotificacoesPendentes > 0 && PaginaAtual is not NotificacoesBancosViewModel && PaginaAtual is not TransacoesViewModel { Editando: true };
+    /// <summary>A tela aberta está num cadastro (ou pagamento)? As faixas somem: tocar nelas sairia e perderia o digitado.</summary>
+    public bool EmEdicao => PaginaAtual switch
+    {
+        TransacoesViewModel t => t.Editando,
+        ContasViewModel c => c.Editando,
+        CartoesViewModel c => c.Editando || c.Pagando,
+        OrcamentosViewModel o => o.Editando,
+        RecorrenciasViewModel r => r.Editando,
+        MetasViewModel m => m.Editando,
+        EmprestimosViewModel e => e.Editando,
+        CategoriasViewModel c => c.Editando,
+        _ => false,
+    };
 
-    partial void OnPaginaAtualChanged(PaginaViewModel? value) => OnPropertyChanged(nameof(MostrarFaixaNotificacoes));
+    public bool MostrarFaixaNotificacoes => NotificacoesPendentes > 0 && PaginaAtual is not NotificacoesBancosViewModel && !EmEdicao;
+
+    public bool MostrarFaixaVersao => NovaVersao is not null && !EmEdicao;
+
+    // Acompanha a tela aberta: entrar ou sair de um cadastro mostra/esconde as faixas.
+    partial void OnPaginaAtualChanged(PaginaViewModel? oldValue, PaginaViewModel? newValue)
+    {
+        if (oldValue is not null) oldValue.PropertyChanged -= TelaMudou;
+        if (newValue is not null) newValue.PropertyChanged += TelaMudou;
+        AtualizarFaixas();
+    }
+
+    private void TelaMudou(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is "Editando" or "Pagando" or "Editor" or "EmEdicao" or "EditorTransferencia") AtualizarFaixas();
+    }
+
+    private void AtualizarFaixas()
+    {
+        OnPropertyChanged(nameof(EmEdicao));
+        OnPropertyChanged(nameof(MostrarFaixaNotificacoes));
+        OnPropertyChanged(nameof(MostrarFaixaVersao));
+    }
 
     private Task? _carregamento;
     private string? _notificacaoEmLancamento;
@@ -123,10 +157,11 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         Abrir(Abas[0]);
         _ = Bloqueio.TentarDigitalAsync();
 
-        // Lembretes: refaz o alarme a cada abertura; abre o lembrete tocado com o app fechado.
+        // Lembretes: cria o alarme se faltar (sem remarcar), confere agora e abre o lembrete tocado com o app fechado.
         try
         {
-            App.AgendarLembretes?.Invoke();
+            App.AgendarLembretes?.Invoke(false);
+            App.VerificarLembretes?.Invoke();
         }
         catch (Exception ex)
         {
@@ -342,7 +377,7 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         transacoes.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(TransacoesViewModel.Editor) && transacoes.Editor is null) _notificacaoEmLancamento = null;
-            if (e.PropertyName is nameof(TransacoesViewModel.Editor) or nameof(TransacoesViewModel.Editando)) OnPropertyChanged(nameof(MostrarFaixaNotificacoes));
+            if (e.PropertyName is nameof(TransacoesViewModel.Editor) or nameof(TransacoesViewModel.Editando)) AtualizarFaixas();
         };
     }
 
@@ -381,14 +416,15 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         editor.Observacao = $"Lançado pela notificação do {notificacao.App}";
 
         await using var db = await servicos.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync();
-        OrigemLancamento? origem = null;
-        if (notificacao.FinalCartao is { } final &&
-            await db.Cartoes.AsNoTracking().FirstOrDefaultAsync(c => c.Final == final) is { } cartao)
-            origem = editor.Origens.FirstOrDefault(o => o.CartaoId == cartao.Id);
-        if (origem is null && CaixaNotificacoes.Origem(App.PastaDados, notificacao.Pacote) is { } lembrada)
-            origem = editor.Origens.FirstOrDefault(o => (lembrada.CartaoId is not null && o.CartaoId == lembrada.CartaoId) ||
-                                                        (lembrada.ContaId is not null && o.ContaId == lembrada.ContaId));
-        if (origem is not null) editor.Origem = origem;
+        // Mesmo critério do lançamento automático: Pix/débito na conta, compra no cartão (pelo final ou o último usado).
+        var lembrada = CaixaNotificacoes.Origem(App.PastaDados, notificacao.Pacote);
+        var dados = new Core.Notificacoes.DadosNotificacao(notificacao.Valor, notificacao.Tipo, notificacao.Descricao, notificacao.App,
+            notificacao.RecebidaEm, notificacao.FinalCartao, notificacao.Texto);
+        if (Core.Notificacoes.MontadorLancamento.EscolherOrigem(dados, await db.Cartoes.AsNoTracking().ToListAsync(),
+                await db.Contas.AsNoTracking().ToListAsync(), lembrada?.ContaId, lembrada?.CartaoId) is { } escolhida &&
+            editor.Origens.FirstOrDefault(o => (escolhida.CartaoId is { } cartao && o.CartaoId == cartao) ||
+                                               (escolhida.ContaId is { } conta && o.ContaId == conta)) is { } origem)
+            editor.Origem = origem;
 
         var categorias = await db.Categorias.AsNoTracking().Include(c => c.Subcategorias).ToListAsync();
         if (new Core.Servicos.Categorizador(categorias).Sugerir(editor.Descricao, notificacao.Tipo) is { } sugestao)

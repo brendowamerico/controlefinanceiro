@@ -44,6 +44,11 @@
                     </WrapPanel>
                     <TextBlock Classes="rotulo" FontSize="12" TextWrapping="Wrap"
                                Text="Conta o tempo com o app fora da tela (trocou de app, bloqueou o celular)." />
+                    <CheckBox IsChecked="{Binding EsconderNosRecentes}" Margin="0,6,0,0">
+                        <TextBlock TextWrapping="Wrap" Text="Esconder o conteúdo na tela de apps recentes (com o bloqueio ligado)" />
+                    </CheckBox>
+                    <TextBlock Classes="rotulo" FontSize="12" TextWrapping="Wrap"
+                               Text="Enquanto essa opção estiver ligada, o Android também não deixa tirar print do app. Desligue se precisar de um print." />
                 </StackPanel>
             </Border>
 

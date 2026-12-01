@@ -22,9 +22,21 @@ public class MainActivity : AvaloniaMainActivity
     {
         base.OnCreate(savedInstanceState);
         Atual = this;
+        var bloqueio = Core.Seguranca.ConfiguracaoBloqueio.Ler(FilesDir!.AbsolutePath);
+        ProtegerTela(bloqueio.Ativo && bloqueio.EsconderNosRecentes);
         Atalhos.Registrar(this);
         Tratar(Intent);
     }
+
+    /// <summary>
+    /// Bloqueio ligado: esconde o conteúdo do app na tela de apps recentes (FLAG_SECURE). O Android também impede
+    /// prints do app enquanto estiver ligado; a opção fica em Mais › Bloqueio do app.
+    /// </summary>
+    public void ProtegerTela(bool proteger) => RunOnUiThread(() =>
+    {
+        if (proteger) Window?.AddFlags(global::Android.Views.WindowManagerFlags.Secure);
+        else Window?.ClearFlags(global::Android.Views.WindowManagerFlags.Secure);
+    });
 
     /// <summary>Tocou na notificação ou num atalho com o app já aberto.</summary>
     protected override void OnNewIntent(Intent? intent)

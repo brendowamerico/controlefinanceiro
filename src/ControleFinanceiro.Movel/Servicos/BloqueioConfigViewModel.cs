@@ -13,6 +13,7 @@ public sealed partial class BloqueioConfigViewModel(INotificacao notificacao, Bl
 
     [ObservableProperty] private bool _usarDigital;
     [ObservableProperty] private string _minutos = "1";
+    [ObservableProperty] private bool _esconderNosRecentes = true;
 
     [ObservableProperty] private string _pinAtual = string.Empty;
     [ObservableProperty] private string _novoPin = string.Empty;
@@ -30,6 +31,7 @@ public sealed partial class BloqueioConfigViewModel(INotificacao notificacao, Bl
         var config = ConfiguracaoBloqueio.Ler(App.PastaDados);
         Ativo = config.Ativo;
         UsarDigital = config.UsarDigital;
+        EsconderNosRecentes = config.EsconderNosRecentes;
         Minutos = config.MinutosParaBloquear.ToString();
         LimparCampos();
         OnPropertyChanged(nameof(DigitalDisponivel));
@@ -45,6 +47,7 @@ public sealed partial class BloqueioConfigViewModel(INotificacao notificacao, Bl
 
     // Digital e tempo: valem na hora (o PIN continua o mesmo).
     partial void OnUsarDigitalChanged(bool value) => GravarPreferencias();
+    partial void OnEsconderNosRecentesChanged(bool value) => GravarPreferencias();
     partial void OnMinutosChanged(string value) => GravarPreferencias();
 
     private void GravarPreferencias()
@@ -52,6 +55,7 @@ public sealed partial class BloqueioConfigViewModel(INotificacao notificacao, Bl
         if (_carregando || !Ativo) return;
         var config = ConfiguracaoBloqueio.Ler(App.PastaDados);
         config.UsarDigital = UsarDigital;
+        config.EsconderNosRecentes = EsconderNosRecentes;
         config.MinutosParaBloquear = int.TryParse(Minutos, out var m) ? m : 1;
         Gravar(config);
     }
@@ -81,6 +85,7 @@ public sealed partial class BloqueioConfigViewModel(INotificacao notificacao, Bl
         var config = ConfiguracaoBloqueio.Ler(App.PastaDados);
         config.DefinirPin(NovoPin);
         config.UsarDigital = UsarDigital;
+        config.EsconderNosRecentes = EsconderNosRecentes;
         config.MinutosParaBloquear = int.TryParse(Minutos, out var m) ? m : 1;
         Gravar(config);
         Ativo = true;

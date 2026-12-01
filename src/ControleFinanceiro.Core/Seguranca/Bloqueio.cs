@@ -23,6 +23,14 @@ public sealed class ConfiguracaoBloqueio
     /// <summary>Minutos em segundo plano até bloquear de novo (0 = na hora).</summary>
     public int MinutosParaBloquear { get; set; } = 1;
 
+    /// <summary>Esconde o conteúdo do app na tela de apps recentes (o Android também bloqueia prints).</summary>
+    public bool EsconderNosRecentes { get; set; } = true;
+
+    /// <summary>PINs errados seguidos e até quando esperar: gravados, para fechar o app não zerar a contagem.</summary>
+    public int Erros { get; set; }
+
+    public DateTime? EsperarAte { get; set; }
+
     public static ConfiguracaoBloqueio Ler(string pasta)
     {
         var caminho = Path.Combine(pasta, NomeArquivo);
@@ -53,6 +61,8 @@ public sealed class ConfiguracaoBloqueio
         (Hash, Sal) = Pin.Criar(pin);
         Tamanho = pin.Length;
         Ativo = true;
+        Erros = 0;
+        EsperarAte = null;
     }
 
     public bool Conferir(string pin) => Ativo && Hash is not null && Sal is not null && Pin.Conferir(pin, Hash, Sal);
@@ -63,6 +73,8 @@ public sealed class ConfiguracaoBloqueio
         Hash = null;
         Sal = null;
         Tamanho = 0;
+        Erros = 0;
+        EsperarAte = null;
     }
 
     /// <summary>Voltando do segundo plano: passou tempo suficiente para pedir o PIN de novo?</summary>
@@ -111,12 +123,12 @@ public static class Pin
 }
 
 /// <summary>Tentativas erradas: depois de 5 seguidas, espera 30 s; cada nova rodada de 5 dobra a espera (até 15 min).</summary>
-public sealed class TentativasPin
+public sealed class TentativasPin(int erros = 0, DateTime? esperarAte = null)
 {
     public const int PorRodada = 5;
 
-    public int Erros { get; private set; }
-    public DateTime? EsperarAte { get; private set; }
+    public int Erros { get; private set; } = erros;
+    public DateTime? EsperarAte { get; private set; } = esperarAte;
 
     public bool Aguardando(DateTime agora) => EsperarAte is { } ate && agora < ate;
 

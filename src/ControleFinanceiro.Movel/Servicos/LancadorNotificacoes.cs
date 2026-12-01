@@ -30,7 +30,7 @@ public static class LancadorNotificacoes
             var lembrada = CaixaNotificacoes.Origem(pasta, notificacao.Pacote);
 
             var dados = new DadosNotificacao(notificacao.Valor, notificacao.Tipo, notificacao.Descricao, notificacao.App,
-                notificacao.RecebidaEm, notificacao.FinalCartao);
+                notificacao.RecebidaEm, notificacao.FinalCartao, notificacao.Texto);
             if (MontadorLancamento.Montar(dados, cartoes, contas, lembrada?.ContaId, lembrada?.CartaoId, categorias) is not { } transacao)
                 return false;
 

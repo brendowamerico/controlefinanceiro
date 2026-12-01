@@ -10,7 +10,7 @@ namespace ControleFinanceiro.Movel.Servicos;
 /// </summary>
 public sealed partial class BloqueioViewModel : ObservableObject
 {
-    private readonly TentativasPin _tentativas = new();
+    private TentativasPin _tentativas = new();
     private DateTime? _saiuEm;
     private bool _pedindoDigital;
     private CancellationTokenSource? _contagem;
@@ -35,9 +35,41 @@ public sealed partial class BloqueioViewModel : ObservableObject
     public void Recarregar()
     {
         Configuracao = ConfiguracaoBloqueio.Ler(App.PastaDados);
+        _tentativas = new TentativasPin(Configuracao.Erros, Configuracao.EsperarAte);
         OnPropertyChanged(nameof(Pontos));
         OnPropertyChanged(nameof(PodeUsarDigital));
+        AplicarProtecaoDaTela();
         if (!Configuracao.Ativo) Desbloquear();
+    }
+
+    /// <summary>Com o bloqueio ligado (e a opção marcada), o Android esconde o conteúdo nos apps recentes.</summary>
+    private void AplicarProtecaoDaTela()
+    {
+        try
+        {
+            App.ProtegerTela?.Invoke(Configuracao.Ativo && Configuracao.EsconderNosRecentes);
+        }
+        catch (Exception ex)
+        {
+            RegistroErros.Registrar(ex);
+        }
+    }
+
+    /// <summary>Grava os erros e a espera no arquivo do bloqueio (fechar o app não zera a contagem).</summary>
+    private void GravarTentativas()
+    {
+        try
+        {
+            var config = ConfiguracaoBloqueio.Ler(App.PastaDados);
+            if (!config.Ativo) return;
+            config.Erros = Configuracao.Erros = _tentativas.Erros;
+            config.EsperarAte = Configuracao.EsperarAte = _tentativas.EsperarAte;
+            config.Gravar(App.PastaDados);
+        }
+        catch (IOException ex)
+        {
+            RegistroErros.Registrar(ex);
+        }
     }
 
     /// <summary>Ao abrir o app.</summary>
@@ -54,11 +86,15 @@ public sealed partial class BloqueioViewModel : ObservableObject
         MostrarAjuda = false;
         OnPropertyChanged(nameof(PodeUsarDigital));
         Bloqueado = true;
+        // Reabriu durante a espera de muitas tentativas: continua contando.
+        if (_tentativas.Aguardando(DateTime.Now)) _ = ContarEsperaAsync();
     }
 
     private void Desbloquear()
     {
+        var tinhaErros = _tentativas.Erros > 0 || _tentativas.EsperarAte is not null;
         _tentativas.Acertou();
+        if (tinhaErros) GravarTentativas();
         _contagem?.Cancel();
         Digitado = string.Empty;
         Mensagem = null;
@@ -124,6 +160,7 @@ public sealed partial class BloqueioViewModel : ObservableObject
 
         Digitado = string.Empty;
         _tentativas.Errou(DateTime.Now);
+        GravarTentativas();
         if (_tentativas.Aguardando(DateTime.Now)) _ = ContarEsperaAsync();
         else Mensagem = $"PIN errado. Tentativa {_tentativas.Erros % TentativasPin.PorRodada} de {TentativasPin.PorRodada}.";
     }

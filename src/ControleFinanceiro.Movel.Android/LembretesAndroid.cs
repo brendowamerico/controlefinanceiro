@@ -22,18 +22,30 @@ internal static class LembretesAndroid
     private const int IdNotificacao = 1001;
     private const int CodigoPermissao = 77;
 
-    /// <summary>Liga (ou desliga) o alarme conforme a configuração. Chamado ao abrir o app, ao mudar a opção e ao ligar o celular.</summary>
-    public static void Agendar(Context contexto)
+    /// <summary>
+    /// Liga (ou desliga) o alarme conforme a configuração. Ao abrir o app e ao ligar o celular, só cria se não existir
+    /// (remarcar empurraria a conferência da manhã para a noite); <paramref name="refazer"/> remarca (mudou a opção).
+    /// </summary>
+    public static void Agendar(Context contexto, bool refazer = false)
     {
         if (contexto.GetSystemService(Context.AlarmService) is not AlarmManager alarmes) return;
-        var verificar = PendingIntent.GetBroadcast(contexto, 0, new Intent(contexto, typeof(ReceptorLembretes)),
-            PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
+        var intencao = new Intent(contexto, typeof(ReceptorLembretes));
 
         if (!ConfiguracaoLembretesCelular.Ler(contexto.FilesDir!.AbsolutePath).Ativos)
         {
-            alarmes.Cancel(verificar);
+            if (PendingIntent.GetBroadcast(contexto, 0, intencao, PendingIntentFlags.Immutable | PendingIntentFlags.NoCreate) is { } existente)
+            {
+                alarmes.Cancel(existente);
+                existente.Cancel();
+            }
+
             return;
         }
+
+        if (!refazer && PendingIntent.GetBroadcast(contexto, 0, intencao, PendingIntentFlags.Immutable | PendingIntentFlags.NoCreate) is not null)
+            return;
+
+        var verificar = PendingIntent.GetBroadcast(contexto, 0, intencao, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
 
         var agora = DateTime.Now;
         var proxima = agora.Date.AddHours(agora.Hour < 9 ? 9 : agora.Hour < 21 ? 21 : 33);

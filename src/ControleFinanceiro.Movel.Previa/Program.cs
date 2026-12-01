@@ -269,9 +269,11 @@ internal static class Program
         await Capturar("b03-tela-bloqueio");
         foreach (var d in "1111") shell.Bloqueio.DigitoCommand.Execute(d.ToString());
         await Capturar("b04-pin-errado");
+        var errosGravados = Core.Seguranca.ConfiguracaoBloqueio.Ler(App.PastaDados).Erros;
         foreach (var d in "2580") shell.Bloqueio.DigitoCommand.Execute(d.ToString());
         await File.WriteAllTextAsync(Path.Combine(pasta, "bloqueio.txt"),
-            $"Desbloqueou com o PIN certo: {!shell.Bloqueio.Bloqueado}\n");
+            $"Erros gravados depois do PIN errado: {errosGravados}\nDesbloqueou com o PIN certo: {!shell.Bloqueio.Bloqueado}\n" +
+            $"Erros gravados depois de acertar: {Core.Seguranca.ConfiguracaoBloqueio.Ler(App.PastaDados).Erros}\n");
         configBloqueio.PinAtual = "2580";
         configBloqueio.DesativarCommand.Execute(null);
 

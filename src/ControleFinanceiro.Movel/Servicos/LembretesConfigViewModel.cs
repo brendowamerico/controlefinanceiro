@@ -90,7 +90,7 @@ public sealed partial class LembretesConfigViewModel(INotificacao notificacao, I
         try
         {
             Montar().Gravar(App.PastaDados);
-            App.AgendarLembretes?.Invoke();
+            App.AgendarLembretes?.Invoke(true);
         }
         catch (Exception ex)
         {

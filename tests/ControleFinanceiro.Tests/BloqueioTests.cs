@@ -84,6 +84,31 @@ public sealed class BloqueioTests : IDisposable
     }
 
     [Fact]
+    public void ErrosEEsperaContinuamDepoisDeFecharOApp()
+    {
+        var agora = new DateTime(2026, 12, 1, 10, 0, 0);
+        var config = new ConfiguracaoBloqueio();
+        config.DefinirPin("2580");
+        var tentativas = new TentativasPin();
+        for (var i = 0; i < 5; i++) tentativas.Errou(agora);
+        config.Erros = tentativas.Erros;
+        config.EsperarAte = tentativas.EsperarAte;
+        config.Gravar(_pasta);
+
+        // "Reabriu o app": a espera continua.
+        var lida = ConfiguracaoBloqueio.Ler(_pasta);
+        var restaurada = new TentativasPin(lida.Erros, lida.EsperarAte);
+        Assert.True(restaurada.Aguardando(agora.AddSeconds(10)));
+        Assert.Equal(5, restaurada.Erros);
+        Assert.True(lida.EsconderNosRecentes);
+
+        // Trocar o PIN zera a contagem.
+        lida.DefinirPin("3691");
+        Assert.Equal(0, lida.Erros);
+        Assert.Null(lida.EsperarAte);
+    }
+
+    [Fact]
     public void EsperaDepoisDeCincoErrosEDobraACadaRodada()
     {
         var tentativas = new TentativasPin();

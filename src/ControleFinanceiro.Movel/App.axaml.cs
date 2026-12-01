@@ -37,8 +37,14 @@ public partial class App : Application
     /// <summary>Bloqueio: mostra o pedido de digital do Android; verdadeiro se reconheceu.</summary>
     public static Func<Task<bool>>? PedirDigital { get; set; }
 
-    /// <summary>Lembretes (Android): liga ou desliga o alarme das 9h/21h conforme a configuração.</summary>
-    public static Action? AgendarLembretes { get; set; }
+    /// <summary>Bloqueio (Android): esconde (true) ou mostra o conteúdo do app na tela de apps recentes.</summary>
+    public static Action<bool>? ProtegerTela { get; set; }
+
+    /// <summary>Lembretes (Android): liga ou desliga o alarme das 9h/21h conforme a configuração (true = remarcar).</summary>
+    public static Action<bool>? AgendarLembretes { get; set; }
+
+    /// <summary>Lembretes (Android): confere agora, em segundo plano, e notifica os que ainda não foram avisados.</summary>
+    public static Action? VerificarLembretes { get; set; }
 
     /// <summary>Lembretes: o Android deixa este app notificar?</summary>
     public static Func<bool>? NotificacoesPermitidas { get; set; }

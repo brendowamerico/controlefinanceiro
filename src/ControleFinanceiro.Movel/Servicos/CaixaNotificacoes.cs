@@ -195,7 +195,12 @@ public static class CaixaNotificacoes
             foreach (var item in arquivo.Itens.Where(i => i.Chave == chave))
             {
                 item.Situacao = situacao;
-                if (origem is not null) arquivo.Origens[item.Pacote] = origem;
+                // Lembra a última conta E o último cartão do banco: um Pix não apaga o cartão (nem uma compra, a conta).
+                if (origem is not null)
+                {
+                    var anterior = arquivo.Origens.GetValueOrDefault(item.Pacote);
+                    arquivo.Origens[item.Pacote] = new OrigemLembrada(origem.ContaId ?? anterior?.ContaId, origem.CartaoId ?? anterior?.CartaoId);
+                }
             }
 
             Gravar(pasta, arquivo);

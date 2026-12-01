@@ -25,7 +25,19 @@ public class Aplicacao : AvaloniaAndroidApplication<App>
 #endif
         App.DigitalDisponivel = () => Digital.Disponivel(this);
         App.PedirDigital = () => MainActivity.Atual is { } atividade ? Digital.PedirAsync(atividade) : Task.FromResult(false);
-        App.AgendarLembretes = () => LembretesAndroid.Agendar(this);
+        App.ProtegerTela = proteger => MainActivity.Atual?.ProtegerTela(proteger);
+        App.AgendarLembretes = refazer => LembretesAndroid.Agendar(this, refazer);
+        App.VerificarLembretes = () => _ = Task.Run(async () =>
+        {
+            try
+            {
+                await LembretesAndroid.VerificarAsync(this);
+            }
+            catch (Exception ex)
+            {
+                global::Android.Util.Log.Warn("ControleFinanceiro", $"Lembretes ao abrir: {ex.Message}");
+            }
+        });
         App.NotificacoesPermitidas = () => LembretesAndroid.PodeNotificar(this);
         App.PedirPermissaoNotificacoes = () =>
         {
