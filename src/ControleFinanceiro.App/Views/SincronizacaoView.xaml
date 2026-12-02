@@ -30,7 +30,7 @@
                 <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,10"
                            Text="Os arquivos vão criptografados (AES-256) com a sua senha: mesmo com acesso ao seu Google Drive, ninguém consegue lê-los. A senha não é guardada em lugar nenhum — anote-a." />
                 <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap"
-                           Text="Sincroniza ao abrir, a cada 5 minutos, ao fechar a janela e ao sair." />
+                           Text="Sincroniza sozinho: ao abrir, a cada minuto, ao voltar para a janela, ao fechar a janela e ao sair." />
             </StackPanel>
         </Border>
 

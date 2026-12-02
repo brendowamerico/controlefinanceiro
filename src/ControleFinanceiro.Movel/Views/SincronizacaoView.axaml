@@ -110,7 +110,7 @@
                                     Content="{Binding TextoBotao}" Command="{Binding AtivarCommand}" IsEnabled="{Binding !Ocupado}" />
                             <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" Margin="0,6,0,0" />
                             <TextBlock Classes="rotulo" TextWrapping="Wrap" FontSize="12" IsVisible="{Binding Ocupado}"
-                                       Text="Baixando os dados pela pasta do Drive. Pode levar alguns segundos." />
+                                       Text="Falando com o Google Drive. Pode levar alguns segundos." />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -123,7 +123,7 @@
                         <TextBlock Classes="rotulo" TextWrapping="Wrap"
                                    Text="Os arquivos vão criptografados com a sua senha: mesmo com acesso ao seu Drive, ninguém consegue lê-los. A senha não fica guardada em lugar nenhum." />
                         <TextBlock Classes="rotulo" TextWrapping="Wrap"
-                                   Text="Sincroniza ao abrir o aplicativo, a cada 5 minutos com ele aberto e ao sair dele." />
+                                   Text="Sincroniza sozinho: ao abrir o aplicativo, a cada 30 segundos com ele aberto, ao trocar de aba e ao sair dele. O botão Sincronizar agora busca na hora." />
                     </StackPanel>
                 </Border>
             </StackPanel>

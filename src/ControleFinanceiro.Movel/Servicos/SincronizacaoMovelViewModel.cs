@@ -69,7 +69,8 @@ public sealed partial class SincronizacaoMovelViewModel : PaginaViewModel
         ? "Encontramos a sincronização do computador. Ao entrar, os dados deste celular são substituídos pelos da " +
           "sincronização (os do computador e dos outros aparelhos). Digite a mesma senha usada no computador."
         : UsaConta
-            ? "Esta conta ainda não tem uma sincronização. Crie uma nova aqui, com os dados deste celular, e use a mesma conta nos outros aparelhos."
+            ? "Esta conta ainda não tem uma sincronização. Se o computador está movendo a dele para esta conta agora, espere terminar " +
+              "e toque em Trocar › Conectar conta do Google de novo. Senão, crie uma nova aqui, com os dados deste celular."
             : "Esta pasta não tem uma sincronização. Confira se escolheu a ControleFinanceiro-Sync (dentro de Meu Drive) — " +
               "ou crie uma nova aqui, com os dados deste celular.";
 
@@ -201,6 +202,21 @@ public sealed partial class SincronizacaoMovelViewModel : PaginaViewModel
                     ? Sincronizador.EntrarNoGoogleAsync(ContaConectada!, Senha, nome)
                     : Sincronizador.EntrarNaPastaAsync(PastaEscolhida!, Senha, nome, DescricaoPasta)))
                 Concluir("Pronto! Este celular agora está sincronizado.");
+            return;
+        }
+
+        // A sincronização pode ter aparecido depois da conferência (o computador ainda estava copiando para a conta):
+        // confere de novo antes de criar outra.
+        var apareceu = false;
+        if (!await ExecutarAsync(async () => apareceu = UsaConta
+                ? await Sincronizador.ExisteNoGoogleAsync(ContaConectada!)
+                : await Sincronizador.ExisteNaPastaAsync(PastaEscolhida!)))
+            return;
+        if (apareceu)
+        {
+            if (UsaConta) ContaTemSincronizacao = true;
+            else PastaTemSincronizacao = true;
+            Notificacao.Aviso("Encontramos a sincronização do computador. Confira a senha e toque em \"Entrar na sincronização\".");
             return;
         }
 

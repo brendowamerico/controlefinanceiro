@@ -148,8 +148,8 @@ public partial class App : Application
     /// </summary>
     private void AcompanharCicloDeVida(Sincronizador sincronizador, BloqueioViewModel bloqueio)
     {
-        // Com o app aberto no celular, busca as alterações do computador a cada minuto (no fundo, não busca).
-        sincronizador.Intervalo = TimeSpan.FromMinutes(1);
+        // Com o app aberto no celular, busca as alterações do computador a cada 30 segundos (no fundo, não busca).
+        sincronizador.Intervalo = TimeSpan.FromSeconds(30);
         if (this.TryGetFeature<IActivatableLifetime>() is not { } ciclo) return;
         ciclo.Deactivated += (_, e) =>
         {

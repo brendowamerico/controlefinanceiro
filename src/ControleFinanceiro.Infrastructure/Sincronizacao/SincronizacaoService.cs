@@ -360,14 +360,20 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
         foreach (var outro in conteudo.Aparelhos.Where(a => a != aparelho))
         {
             var lido = int.TryParse(c.LerEstado($"Lido:{outro}"), out var n) ? n : 0;
-            foreach (var (numero, caminho) in conteudo.ArquivosDoAparelho(outro).Where(a => a.Numero > lido))
+            var pendentes = conteudo.ArquivosDoAparelho(outro).Where(a => a.Numero > lido).ToList();
+            // Baixa vários ao mesmo tempo (na conta do Google, cada arquivo é um pedido pela internet: um por vez, entrar
+            // num aparelho novo levava minutos); a aplicação continua na ordem.
+            var baixando = BaixarEmParalelo(armazenamento, pendentes.Select(p => p.Caminho));
+            foreach (var (numero, caminho) in pendentes)
             {
                 // Os arquivos de cada aparelho são numerados em sequência. Se falta um na listagem (a nuvem ainda não
                 // mostrou), para aqui: o resto espera a próxima vez, senão o que falta seria pulado para sempre.
                 if (numero != (lidos.TryGetValue(outro, out var anterior) ? anterior : lido) + 1) break;
                 try
                 {
-                    var bytes = await armazenamento.LerAsync(caminho) ?? throw new ArquivoIlegivelException("Arquivo sumiu.");
+                    var baixado = await baixando[caminho];
+                    if (baixado.Erro is { } erro) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(erro);
+                    var bytes = baixado.Bytes ?? throw new ArquivoIlegivelException("Arquivo sumiu.");
                     var arquivo = CriptografiaSync.DecifrarJson<ArquivoAlteracoes>(chave, bytes);
                     if (arquivo.Versao > VersaoFormato)
                         throw new RegraNegocioException("Outro aparelho usa uma versão mais nova do aplicativo. Atualize este aparelho para sincronizar.");
@@ -394,6 +400,31 @@ public sealed class SincronizacaoService(IDbContextFactory<AppDbContext> fabrica
         return resultado;
     }
 
+
+    private const int DownloadsSimultaneos = 6;
+
+    /// <summary>Começa a baixar os arquivos, até <see cref="DownloadsSimultaneos"/> por vez; o erro de cada um fica no resultado.</summary>
+    private static Dictionary<string, Task<(byte[]? Bytes, Exception? Erro)>> BaixarEmParalelo(
+        IArmazenamentoSync armazenamento, IEnumerable<string> caminhos)
+    {
+        var vagas = new SemaphoreSlim(DownloadsSimultaneos);
+        return caminhos.Distinct().ToDictionary(caminho => caminho, async caminho =>
+        {
+            await vagas.WaitAsync();
+            try
+            {
+                return ((byte[]?)await armazenamento.LerAsync(caminho), (Exception?)null);
+            }
+            catch (Exception ex)
+            {
+                return (null, ex);
+            }
+            finally
+            {
+                vagas.Release();
+            }
+        });
+    }
 
     /// <summary>Aplica um lote de alterações recebidas dentro da transação aberta.</summary>
     private sealed class Aplicacao(ConexaoSync c, MapaSincronizacao mapa, List<Alteracao> lote)

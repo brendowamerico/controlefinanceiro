@@ -161,6 +161,19 @@
             <Setter Property="Background" Value="{DynamicResource CorDespesa}" />
             <Setter Property="Foreground" Value="White" />
         </Style>
+        <!-- Tocado, apertado ou ocupado: o tema padrão troca o fundo/texto do botão (no toque, o texto chegava a sumir).
+             O principal continua com a sua cor e o texto branco; ocupado, só fica mais apagado. -->
+        <Style Selector="Button.primario:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.primario:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.primario:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CorPrimaria}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.primario.perigo:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.primario.perigo:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.primario.perigo:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CorDespesa}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button.primario:disabled">
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
 
         <!-- Abas da barra inferior -->
         <Style Selector="Button.aba">

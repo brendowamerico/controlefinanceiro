@@ -243,6 +243,8 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         var pagina = (PaginaViewModel)servicos.GetRequiredService(aba.TipoPagina);
         PaginaAtual = pagina;
         _carregamento = pagina.CarregarAsync();
+        // Trocar de aba também busca o que veio do computador (se a última busca tem mais de alguns segundos).
+        _ = servicos.GetRequiredService<Sincronizador>().VoltouAsync();
     }
 
     public void NavegarPara<T>() where T : PaginaViewModel

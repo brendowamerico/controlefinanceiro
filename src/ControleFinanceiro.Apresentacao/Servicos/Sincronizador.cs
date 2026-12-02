@@ -46,7 +46,7 @@ public sealed partial class Sincronizador(ISincronizacaoService servico, IArmaze
     /// De quanto em quanto tempo busca as alterações dos outros aparelhos, com o aplicativo aberto. No celular é menor
     /// (a pessoa olha o app por pouco tempo); em segundo plano o ciclo para e volta a buscar ao reabrir.
     /// </summary>
-    public TimeSpan Intervalo { get; set; } = TimeSpan.FromMinutes(2);
+    public TimeSpan Intervalo { get; set; } = TimeSpan.FromMinutes(1);
 
     /// <summary>Ao voltar ao aplicativo, só busca de novo se a última sincronização foi há mais que isto.</summary>
     private static readonly TimeSpan MinimoAoVoltar = TimeSpan.FromSeconds(15);
