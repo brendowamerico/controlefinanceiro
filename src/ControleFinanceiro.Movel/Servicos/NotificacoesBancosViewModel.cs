@@ -29,8 +29,12 @@ public sealed partial class NotificacoesBancosViewModel(
     INotificacao notificacao,
     IDialogos dialogos,
     ShellViewModel shell,
-    Core.Abstracoes.ITransacaoService transacoes) : PaginaViewModel(notificacao)
+    Core.Abstracoes.ITransacaoService transacoes,
+    Core.Abstracoes.ICategoriaService categorias) : PaginaViewModel(notificacao)
 {
+    private readonly Core.Abstracoes.ITransacaoService _transacoes = transacoes;
+    private readonly Core.Abstracoes.ICategoriaService _categorias = categorias;
+
     public ObservableCollection<ItemNotificacao> Itens { get; } = [];
 
     /// <summary>Lançadas sozinhas (bancos confiáveis) nos últimos 30 dias.</summary>
@@ -120,7 +124,7 @@ public sealed partial class NotificacoesBancosViewModel(
 
     public bool PedirAcesso => Disponivel && !AcessoLiberado;
 
-    public override Task CarregarAsync()
+    public override async Task CarregarAsync()
     {
         AcessoLiberado = App.AcessoNotificacoes?.Invoke() == true;
         UltimaLida = DescreverUltimaLida();
@@ -129,6 +133,8 @@ public sealed partial class NotificacoesBancosViewModel(
         foreach (var item in CaixaNotificacoes.Pendentes(App.PastaDados)) Itens.Add(new ItemNotificacao(item));
         Vazia = Itens.Count == 0;
 
+        await CarregarRevisaoAsync();
+
         Automaticas.Clear();
         foreach (var item in CaixaNotificacoes.LancadasAutomaticamente(App.PastaDados)) Automaticas.Add(new ItemNotificacao(item));
         TemAutomaticas = Automaticas.Count > 0;
@@ -136,7 +142,6 @@ public sealed partial class NotificacoesBancosViewModel(
         Apps.Clear();
         foreach (var app in CaixaNotificacoes.Apps(App.PastaDados)) Apps.Add(app);
         TemApps = Apps.Count > 0;
-        return Task.CompletedTask;
     }
 
     [RelayCommand]

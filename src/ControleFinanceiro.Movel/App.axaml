@@ -18,6 +18,8 @@
         <DataTemplate DataType="ap:MetasViewModel"><v:MetasView /></DataTemplate>
         <DataTemplate DataType="ap:EmprestimosViewModel"><v:EmprestimosView /></DataTemplate>
         <DataTemplate DataType="ap:CategoriasViewModel"><v:CategoriasView /></DataTemplate>
+        <DataTemplate DataType="ap:ImportacoesViewModel"><v:ImportacoesView /></DataTemplate>
+        <DataTemplate DataType="s:RelatorioMesViewModel"><v:RelatorioMesView /></DataTemplate>
         <DataTemplate DataType="s:MaisViewModel"><v:MaisView /></DataTemplate>
         <DataTemplate DataType="s:BloqueioConfigViewModel"><v:BloqueioConfigView /></DataTemplate>
         <DataTemplate DataType="s:LembretesConfigViewModel"><v:LembretesConfigView /></DataTemplate>
@@ -90,6 +92,9 @@
         <StreamGeometry x:Key="IconeApagar">M22,3H7C6.31,3 5.77,3.35 5.41,3.88L0,12L5.41,20.11C5.77,20.64 6.31,21 7,21H22A2,2 0 0,0 24,19V5A2,2 0 0,0 22,3M19,15.59L17.59,17L14,13.41L10.41,17L9,15.59L12.59,12L9,8.41L10.41,7L14,10.59L17.59,7L19,8.41L15.41,12</StreamGeometry>
         <StreamGeometry x:Key="IconeTransferir">M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z</StreamGeometry>
         <StreamGeometry x:Key="IconeMais">M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z</StreamGeometry>
+        <!-- Material Design: file-import e file-chart -->
+        <StreamGeometry x:Key="IconeImportar">M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M13,9V3.5L18.5,9H13M12,19L8,15H11V12H13V15H16L12,19Z</StreamGeometry>
+        <StreamGeometry x:Key="IconeRelatorio">M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M13,9V3.5L18.5,9H13M7,20V14H9V20H7M11,20V11H13V20H11M15,20V16H17V20H15Z</StreamGeometry>
         <StreamGeometry x:Key="IconeAnterior">M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z</StreamGeometry>
         <StreamGeometry x:Key="IconeProximo">M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z</StreamGeometry>
         <StreamGeometry x:Key="IconeFechar">M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z</StreamGeometry>

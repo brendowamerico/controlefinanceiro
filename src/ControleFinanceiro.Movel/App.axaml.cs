@@ -37,6 +37,12 @@ public partial class App : Application
     /// <summary>O serviço de leitura está ligado? E uma frase sobre ele (para a tela Notificações dos bancos).</summary>
     public static Func<(bool Ligada, string Texto)>? EstadoLeituraNotificacoes { get; set; }
 
+    /// <summary>Relatório do mês (Android): gera o PDF e abre a janela de compartilhar (salvar, WhatsApp, e-mail...).</summary>
+    public static Func<Core.Resumos.RelatorioMes, Task>? CompartilharRelatorio { get; set; }
+
+    /// <summary>Widget da tela inicial (Android): redesenha com os dados atuais (sem esperar).</summary>
+    public static Action? AtualizarWidget { get; set; }
+
     /// <summary>Bloqueio: o celular tem digital (ou rosto) cadastrada? Nulo fora do Android.</summary>
     public static Func<bool>? DigitalDisponivel { get; set; }
 
@@ -156,6 +162,7 @@ public partial class App : Application
             if (e.Kind != ActivationKind.Background) return;
             bloqueio.Saiu();
             sincronizador.FoiParaSegundoPlano();
+            AtualizarWidget?.Invoke();
             _ = sincronizador.SincronizarAoSairAsync();
         };
         ciclo.Activated += (_, e) =>

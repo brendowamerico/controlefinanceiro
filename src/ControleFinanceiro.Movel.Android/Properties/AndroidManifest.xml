@@ -14,5 +14,11 @@
 			<category android:name="android.intent.category.LAUNCHER" />
 		</intent>
 	</queries>
-	<application android:label="Controle Financeiro" android:icon="@drawable/icon" android:allowBackup="false" />
+	<application android:label="Controle Financeiro" android:icon="@drawable/icon" android:allowBackup="false">
+		<!-- Relatório do mês: entrega o PDF para o app escolhido na janela de compartilhar -->
+		<provider android:name="androidx.core.content.FileProvider" android:authorities="br.com.controlefinanceiro.arquivos"
+			android:exported="false" android:grantUriPermissions="true">
+			<meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/arquivos_compartilhados" />
+		</provider>
+	</application>
 </manifest>

@@ -57,7 +57,7 @@
                     <PathIcon Data="{StaticResource IconeSino}" Width="18" Height="18" Foreground="{DynamicResource CorAviso}" Margin="0,0,10,0" />
                     <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{DynamicResource CorAviso}" FontWeight="SemiBold"
                                TextTrimming="CharacterEllipsis" Margin="0,0,8,0"
-                               Text="{Binding NotificacoesPendentes, StringFormat='Bancos: {0} para lançar'}" />
+                               Text="{Binding TextoFaixaNotificacoes}" />
                     <TextBlock Grid.Column="2" Text="Ver" VerticalAlignment="Center" Foreground="{DynamicResource CorAviso}" FontWeight="SemiBold" />
                 </Grid>
             </Button>
@@ -121,6 +121,7 @@
                 <StackPanel Spacing="12">
                     <TextBlock Text="{Binding Pergunta.Titulo}" Classes="secao" Margin="0" />
                     <TextBlock Text="{Binding Pergunta.Mensagem}" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding Pergunta.Texto}" PasswordChar="•" PlaceholderText="Senha" IsVisible="{Binding Pergunta.PedeSenha}" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
                         <Button Content="Cancelar" Command="{Binding ResponderCommand}" CommandParameter="0" />
                         <Button Content="{Binding Pergunta.Secundaria}" Command="{Binding ResponderCommand}" CommandParameter="2"

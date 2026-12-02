@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:s="using:ControleFinanceiro.Movel.Servicos"
+             xmlns:e="using:ControleFinanceiro.Core.Entities"
              x:Class="ControleFinanceiro.Movel.Views.NotificacoesBancosView"
              x:DataType="s:NotificacoesBancosViewModel"
              x:Name="Raiz">
@@ -81,6 +82,45 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- Para revisar: lançadas sozinhas ainda não conferidas -->
+            <StackPanel IsVisible="{Binding TemParaRevisar}" Margin="0,12,0,0">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                    <TextBlock Text="Para revisar" Classes="secao" Margin="0" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="Tudo certo" Padding="10,6" Command="{Binding RevisarTodasCommand}" />
+                </Grid>
+                <TextBlock Classes="rotulo" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Text="Lançadas sozinhas pelos bancos confiáveis. Confira a categoria; marcando &quot;Sempre usar&quot;, o app aprende e acerta da próxima vez." />
+                <ItemsControl ItemsSource="{Binding ParaRevisar}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="s:ItemRevisao">
+                            <Border Classes="cartao" Padding="14,12" Margin="0,0,0,8">
+                                <StackPanel Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Item.Titulo}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Item.Detalhe}" Classes="rotulo" FontSize="12" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding Item.ValorTexto}" FontWeight="SemiBold" Margin="8,0,0,0"
+                                                   Foreground="{Binding Item.ValorComSinal, Converter={StaticResource ValorParaCor}}" />
+                                    </Grid>
+                                    <ComboBox ItemsSource="{Binding Categorias}" SelectedItem="{Binding Categoria}" HorizontalAlignment="Stretch"
+                                              PlaceholderText="Sem categoria">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="e:Categoria"><TextBlock Text="{Binding Nome}" /></DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <CheckBox IsChecked="{Binding Aprender}" IsVisible="{Binding PodeAprender}">
+                                        <TextBlock Text="{Binding TextoAprender}" TextWrapping="Wrap" FontSize="13" />
+                                    </CheckBox>
+                                    <Button Classes="primario" Content="Confirmar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                            Command="{Binding #Raiz.((s:NotificacoesBancosViewModel)DataContext).ConfirmarRevisaoCommand}" CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
 
             <!-- Lançadas sozinhas (bancos confiáveis) -->
             <StackPanel IsVisible="{Binding TemAutomaticas}" Margin="0,12,0,0">

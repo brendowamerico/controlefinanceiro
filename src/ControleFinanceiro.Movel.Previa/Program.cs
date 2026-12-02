@@ -86,6 +86,14 @@ internal static class Program
             return;
         }
 
+        // CF_ROTEIRO=novidades: só as telas novas (relatório, importação, revisão das lançadas sozinhas).
+        if (Environment.GetEnvironmentVariable("CF_ROTEIRO") == "novidades")
+        {
+            await CapturarNovidadesAsync(janela, shell, Capturar);
+            janela.Close();
+            return;
+        }
+
         await Capturar("m01-inicio");
 
         // Rola o Dashboard até o fim para ver os outros cartões.
@@ -412,5 +420,62 @@ internal static class Program
         aparencia.Tema = "Sistema";
 
         janela.Close();
+    }
+
+    /// <summary>Telas novas. CF_EXTRATO (opcional): um OFX/PDF de teste para a prévia e a conferência da importação.</summary>
+    private static async Task CapturarNovidadesAsync(Window janela, ShellViewModel shell, Func<string, Task> capturar)
+    {
+        ScrollViewer? Rolagem() => janela.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault(s => s.IsEffectivelyVisible && s.Extent.Height > s.Viewport.Height);
+
+        shell.NavegarPara<MaisViewModel>();
+        await capturar("n01-mais");
+
+        var relatorio = App.Servicos.GetRequiredService<RelatorioMesViewModel>();
+        shell.NavegarPara<RelatorioMesViewModel>();
+        await capturar("n02-relatorio");
+        if (Rolagem() is { } r1)
+        {
+            r1.Offset = new Vector(0, 99999);
+            await capturar("n03-relatorio-fim");
+        }
+
+        await relatorio.MesAnteriorCommand.ExecuteAsync(null);
+        await capturar("n04-relatorio-mes-anterior");
+
+        var importacoes = App.Servicos.GetRequiredService<ImportacoesViewModel>();
+        shell.NavegarPara<ImportacoesViewModel>();
+        await capturar("n05-importar");
+        if (Environment.GetEnvironmentVariable("CF_EXTRATO") is { Length: > 0 } extrato)
+        {
+            await importacoes.AbrirArquivoAsync(extrato);
+            await capturar("n06-importar-previa");
+            await importacoes.IniciarConferenciaCommand.ExecuteAsync(null);
+            await capturar("n07-importar-conferencia");
+            if (Rolagem() is { } r2)
+            {
+                r2.Offset = new Vector(0, 400);
+                await capturar("n08-importar-conferencia-rolada");
+            }
+
+            importacoes.VoltarAoHistoricoCommand.Execute(null);
+            await capturar("n09-importar-historico");
+        }
+
+        // Revisão: a última transação vira uma "lançada sozinha" de mentira (na CÓPIA da pasta de dados).
+        var lista = await App.Servicos.GetRequiredService<ControleFinanceiro.Core.Abstracoes.ITransacaoService>().ListarRecentesAsync(1);
+        if (lista.FirstOrDefault() is { } transacao &&
+            CaixaNotificacoes.Registrar(App.PastaDados, "com.exemplo.banco", "Banco Exemplo", "Compra aprovada",
+                $"Compra de {transacao.Valor:C} aprovada em PADARIA EXEMPLO", DateTime.Now) is { } nova)
+        {
+            CaixaNotificacoes.MarcarAutomatica(App.PastaDados, nova.Chave, transacao.Id);
+            shell.NavegarPara<DashboardViewModel>();
+            await capturar("n10-faixa-revisar");
+            shell.NavegarPara<NotificacoesBancosViewModel>();
+            await Task.Delay(800);
+            var notificacoes = App.Servicos.GetRequiredService<NotificacoesBancosViewModel>();
+            if (notificacoes.ParaRevisar.FirstOrDefault() is { } item) item.Aprender = true;
+            if (Rolagem() is { } r3) r3.Offset = new Vector(0, 520);
+            await capturar("n11-revisar");
+        }
     }
 }

@@ -46,6 +46,11 @@ public sealed class PerguntaMovel(string titulo, string mensagem, string primari
     public string? Secundaria { get; } = secundaria;
     public bool TemSecundaria => Secundaria is not null;
     public bool Destrutivo { get; } = destrutivo;
+
+    /// <summary>Pede um texto escondido (senha de um PDF), digitado em <see cref="Texto"/>.</summary>
+    public bool PedeSenha { get; init; }
+
+    public string Texto { get; set; } = string.Empty;
     public Task<int> Resposta => _resposta.Task;
 
     public void Responder(int opcao) => _resposta.TrySetResult(opcao);
@@ -81,8 +86,19 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
     private Core.Util.ReleaseGitHub? _novaVersao;
 
     /// <summary>Movimentações lidas das notificações dos bancos, esperando conferência.</summary>
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(MostrarFaixaNotificacoes))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(MostrarFaixaNotificacoes), nameof(TextoFaixaNotificacoes))]
     private int _notificacoesPendentes;
+
+    /// <summary>Lançadas sozinhas (bancos confiáveis) que ainda não foram revisadas.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(MostrarFaixaNotificacoes), nameof(TextoFaixaNotificacoes))]
+    private int _notificacoesParaRevisar;
+
+    public string TextoFaixaNotificacoes => (NotificacoesPendentes, NotificacoesParaRevisar) switch
+    {
+        (> 0, > 0) => $"Bancos: {NotificacoesPendentes} para lançar · {NotificacoesParaRevisar} para revisar",
+        (> 0, _) => $"Bancos: {NotificacoesPendentes} para lançar",
+        _ => $"Bancos: {NotificacoesParaRevisar} para revisar",
+    };
 
     /// <summary>Este APK lê as notificações dos bancos? (Só no Android, e não no APK gerado sem LerNotificacoes.)</summary>
     public bool NotificacoesDisponiveis => App.AcessoNotificacoes is not null;
@@ -98,10 +114,11 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         MetasViewModel m => m.Editando,
         EmprestimosViewModel e => e.Editando,
         CategoriasViewModel c => c.Editando,
+        ImportacoesViewModel i => !i.EmHistorico,
         _ => false,
     };
 
-    public bool MostrarFaixaNotificacoes => NotificacoesPendentes > 0 && PaginaAtual is not NotificacoesBancosViewModel && !EmEdicao;
+    public bool MostrarFaixaNotificacoes => NotificacoesPendentes + NotificacoesParaRevisar > 0 && PaginaAtual is not NotificacoesBancosViewModel && !EmEdicao;
 
     public bool MostrarFaixaVersao => NovaVersao is not null && !EmEdicao;
 
@@ -115,7 +132,7 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
 
     private void TelaMudou(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is "Editando" or "Pagando" or "Editor" or "EmEdicao" or "EditorTransferencia") AtualizarFaixas();
+        if (e.PropertyName is "Editando" or "Pagando" or "Editor" or "EmEdicao" or "EditorTransferencia" or "Etapa") AtualizarFaixas();
     }
 
     private bool _recarregarAoTerminarEdicao;
@@ -198,6 +215,7 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
             // No meio de um cadastro, recarregar perderia o digitado: recarrega quando ele terminar.
             if (EmEdicao) _recarregarAoTerminarEdicao = true;
             else _ = PaginaAtual?.CarregarAsync();
+            App.AtualizarWidget?.Invoke();
         };
         try
         {
@@ -345,6 +363,12 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
             case CategoriasViewModel { Editando: true } categorias:
                 categorias.CancelarCommand.Execute(null);
                 return true;
+            case ImportacoesViewModel { EmPrevia: true } importacao:
+                importacao.CancelarPreviaCommand.Execute(null);
+                return true;
+            case ImportacoesViewModel { EmConferencia: true } importacao:
+                importacao.VoltarAoHistoricoCommand.Execute(null);
+                return true;
         }
 
         if (PaginaAtual is NotificacoesBancosViewModel && !AbaMais.Ativa)
@@ -397,6 +421,7 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
     private void AtualizarNotificacoes()
     {
         NotificacoesPendentes = CaixaNotificacoes.Pendentes(App.PastaDados).Count;
+        NotificacoesParaRevisar = CaixaNotificacoes.ParaRevisar(App.PastaDados).Count;
         if (PaginaAtual is NotificacoesBancosViewModel pagina) _ = pagina.CarregarAsync();
     }
 

@@ -29,6 +29,8 @@ public class Aplicacao : AvaloniaAndroidApplication<App>
         };
         App.EstadoLeituraNotificacoes = () => (OuvinteNotificacoes.Atual is not null, OuvinteNotificacoes.Estado(this));
 #endif
+        App.AtualizarWidget = () => WidgetResumo.Atualizar(this);
+        App.CompartilharRelatorio = relatorio => RelatorioPdf.CompartilharAsync(this, relatorio);
         App.DigitalDisponivel = () => Digital.Disponivel(this);
         App.PedirDigital = () => MainActivity.Atual is { } atividade ? Digital.PedirAsync(atividade) : Task.FromResult(false);
         App.ProtegerTela = proteger => MainActivity.Atual?.ProtegerTela(proteger);

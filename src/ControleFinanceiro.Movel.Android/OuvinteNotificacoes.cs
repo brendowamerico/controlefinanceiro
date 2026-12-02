@@ -216,6 +216,7 @@ public sealed class OuvinteNotificacoes : NotificationListenerService
             }
 
             await LancadorNotificacoes.TentarAsync(_servicos, pasta, nova);
+            App.AtualizarWidget?.Invoke();
         }
         catch (Exception ex)
         {

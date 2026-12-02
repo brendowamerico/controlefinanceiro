@@ -27,6 +27,9 @@ public sealed class NotificacaoBancaria
 
     /// <summary>A transação criada no lançamento automático (para desfazer).</summary>
     public int? TransacaoId { get; set; }
+
+    /// <summary>Lançada sozinha e já conferida (categoria confirmada ou trocada).</summary>
+    public bool Revisada { get; set; }
 }
 
 /// <summary>Um app de banco já visto, com a opção de lançar sozinho.</summary>
@@ -176,6 +179,28 @@ public static class CaixaNotificacoes
         }
     }
 
+    /// <summary>Lançadas sozinhas que ainda não foram conferidas (a faixa "para revisar").</summary>
+    public static IReadOnlyList<NotificacaoBancaria> ParaRevisar(string pasta)
+    {
+        lock (Trava)
+        {
+            return Ler(pasta).Itens.Where(i => i is { Situacao: SituacaoNotificacao.Lancada, Automatica: true, Revisada: false })
+                .OrderByDescending(i => i.RecebidaEm).ToList();
+        }
+    }
+
+    public static void MarcarRevisada(string pasta, string chave)
+    {
+        lock (Trava)
+        {
+            var arquivo = Ler(pasta);
+            foreach (var item in arquivo.Itens.Where(i => i.Chave == chave)) item.Revisada = true;
+            Gravar(pasta, arquivo);
+        }
+
+        Mudou?.Invoke();
+    }
+
     public static void MarcarAutomatica(string pasta, string chave, int transacaoId)
     {
         lock (Trava)
@@ -205,6 +230,7 @@ public static class CaixaNotificacoes
                 item.Situacao = SituacaoNotificacao.Nova;
                 item.Automatica = false;
                 item.TransacaoId = null;
+                item.Revisada = false;
             }
 
             Gravar(pasta, arquivo);

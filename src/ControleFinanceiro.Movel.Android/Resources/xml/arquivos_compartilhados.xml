@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O que o app pode entregar a outro app (compartilhar): só os relatórios em PDF, no cache -->
+<paths>
+    <cache-path name="relatorios" path="relatorios/" />
+</paths>

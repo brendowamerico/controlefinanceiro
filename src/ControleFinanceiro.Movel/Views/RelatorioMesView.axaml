@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:s="using:ControleFinanceiro.Movel.Servicos"
+             xmlns:r="using:ControleFinanceiro.Core.Resumos"
+             x:Class="ControleFinanceiro.Movel.Views.RelatorioMesView"
+             x:DataType="s:RelatorioMesViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="16,12,16,16" Spacing="10">
+            <TextBlock Text="Relatório do mês" Classes="titulo" />
+
+            <!-- Mês -->
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Classes="icone" Command="{Binding MesAnteriorCommand}">
+                    <PathIcon Data="{StaticResource IconeAnterior}" Width="18" Height="18" />
+                </Button>
+                <TextBlock Grid.Column="1" Text="{Binding Relatorio.Titulo, FallbackValue=''}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           FontWeight="SemiBold" FontSize="16" />
+                <Button Grid.Column="2" Classes="icone" Command="{Binding ProximoMesCommand}" IsEnabled="{Binding PodeAvancar}">
+                    <PathIcon Data="{StaticResource IconeProximo}" Width="18" Height="18" />
+                </Button>
+            </Grid>
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+
+            <!-- Resumo -->
+            <Border Classes="cartao" Padding="14,12">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,*">
+                        <StackPanel>
+                            <TextBlock Text="Entradas" Classes="rotulo" FontSize="12" />
+                            <TextBlock Text="{Binding Relatorio.Receitas, StringFormat={}{0:C}, FallbackValue=''}" FontWeight="SemiBold" FontSize="17"
+                                       Foreground="{DynamicResource CorReceita}" />
+                            <TextBlock Classes="rotulo" FontSize="11"
+                                       Text="{Binding Relatorio.ReceitasAnterior, StringFormat='antes: {0:C}', FallbackValue=''}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Saídas" Classes="rotulo" FontSize="12" />
+                            <TextBlock Text="{Binding Relatorio.Despesas, StringFormat={}{0:C}, FallbackValue=''}" FontWeight="SemiBold" FontSize="17"
+                                       Foreground="{DynamicResource CorDespesa}" />
+                            <TextBlock Classes="rotulo" FontSize="11"
+                                       Text="{Binding Relatorio.DespesasAnterior, StringFormat='antes: {0:C}', FallbackValue=''}" />
+                        </StackPanel>
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource CorBorda}" />
+                    <TextBlock Text="{Binding Relatorio.ResultadoTexto, FallbackValue=''}" FontWeight="SemiBold" FontSize="16"
+                               Foreground="{Binding Relatorio.Resultado, Converter={StaticResource ValorParaCor}, FallbackValue={x:Null}}" />
+                    <TextBlock Text="{Binding Relatorio.ComparacaoDespesas, FallbackValue=''}" TextWrapping="Wrap" FontSize="13" />
+                    <TextBlock Classes="rotulo" FontSize="12"
+                               Text="{Binding Relatorio.SaldoContas, StringFormat='Saldo das contas hoje: {0:C}', FallbackValue=''}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Categorias -->
+            <Border Classes="cartao" Padding="14,12">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Gastos por categoria" Classes="secao" Margin="0" />
+                    <TextBlock Text="Nenhuma despesa neste mês." Classes="rotulo" IsVisible="{Binding !TemCategorias}" />
+                    <ItemsControl ItemsSource="{Binding Relatorio.Categorias, FallbackValue={x:Null}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="r:CategoriaRelatorio">
+                                <StackPanel Spacing="4" Margin="0,0,0,10">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                        <Border Width="10" Height="10" CornerRadius="5" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                Background="{Binding Cor, Converter={StaticResource HexParaBrush}}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Categoria}" TextTrimming="CharacterEllipsis" FontSize="13" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Total, StringFormat={}{0:C}}" FontWeight="SemiBold" FontSize="13" Margin="8,0,0,0" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Variacao}" FontSize="12" Margin="8,0,0,0" MinWidth="40" TextAlignment="Right"
+                                                   Classes.atrasada="{Binding Subiu}" Classes="rotulo" />
+                                    </Grid>
+                                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fracao}" Height="6" MinHeight="6" CornerRadius="3"
+                                                 Background="{DynamicResource CorFundo}" Foreground="{Binding Cor, Converter={StaticResource HexParaBrush}}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="rotulo" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding TemCategorias}"
+                               Text="À direita, a diferença para o mês anterior (vermelho: gastou mais)." />
+                </StackPanel>
+            </Border>
+
+            <!-- Maiores gastos -->
+            <Border Classes="cartao" Padding="14,12" IsVisible="{Binding TemGastos}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Maiores gastos" Classes="secao" Margin="0" />
+                    <ItemsControl ItemsSource="{Binding Relatorio.MaioresGastos, FallbackValue={x:Null}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="r:GastoRelatorio">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Descricao}" TextTrimming="CharacterEllipsis" FontSize="13" />
+                                        <TextBlock Classes="rotulo" FontSize="11">
+                                            <Run Text="{Binding Data, StringFormat={}{0:dd/MM}}" /><Run Text=" · " /><Run Text="{Binding Categoria}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Valor, StringFormat={}{0:C}}" FontWeight="SemiBold" FontSize="13"
+                                               Foreground="{DynamicResource CorDespesa}" Margin="8,0,0,0" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding GerarPdfCommand}"
+                    IsVisible="{Binding PdfDisponivel}" IsEnabled="{Binding !Ocupado}" Content="Gerar PDF e compartilhar" />
+            <TextBlock Classes="rotulo" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding PdfDisponivel}"
+                       Text="O PDF abre a janela de compartilhar do Android: salvar nos arquivos, mandar pelo WhatsApp, e-mail..." />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

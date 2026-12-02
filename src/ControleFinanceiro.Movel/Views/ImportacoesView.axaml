@@ -1,0 +1,220 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ap="using:ControleFinanceiro.Apresentacao.ViewModels"
+             xmlns:e="using:ControleFinanceiro.Core.Entities"
+             xmlns:sys="using:System"
+             x:Class="ControleFinanceiro.Movel.Views.ImportacoesView"
+             x:DataType="ap:ImportacoesViewModel"
+             x:Name="Raiz">
+    <Grid>
+        <!-- ============ 1. Histórico: escolher o arquivo ============ -->
+        <ScrollViewer IsVisible="{Binding EmHistorico}">
+            <StackPanel Margin="16,12,16,16">
+                <TextBlock Text="Importar extrato" Classes="titulo" Margin="0,0,0,4" />
+                <TextBlock Classes="rotulo" TextWrapping="Wrap" Margin="0,0,0,12"
+                           Text="Escolha o extrato (OFX ou PDF) ou a fatura do cartão (PDF) baixado do app do banco. Os lançamentos aparecem para conferir; o que já existe no app é reconhecido e não fica duplicado." />
+                <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="EscolherArquivo">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource IconeMais}" Width="14" Height="14" Foreground="White" />
+                        <TextBlock Text="Escolher arquivo (PDF ou OFX)" Foreground="White" />
+                    </StackPanel>
+                </Button>
+                <TextBlock Classes="rotulo" TextWrapping="Wrap" FontSize="12" Margin="0,8,0,0"
+                           Text="No app do banco, procure Extrato › Exportar (ou Compartilhar) › OFX ou PDF e salve no celular (Downloads ou Google Drive)." />
+
+                <TextBlock Text="Importações" Classes="secao" Margin="0,18,0,8"
+                           IsVisible="{Binding !!Historico.Count}" />
+                <ItemsControl ItemsSource="{Binding Historico}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="ap:ResumoImportacao">
+                            <Border Classes="cartao" Padding="14,12" Margin="0,0,0,8">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{Binding Importacao.NomeArquivo}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="rotulo" FontSize="12" TextWrapping="Wrap">
+                                        <Run Text="{Binding Importacao.Destino}" /><Run Text=" · " /><Run Text="{Binding Aprovados}" /><Run Text=" aprovado(s), " /><Run Text="{Binding Pendentes}" /><Run Text=" pendente(s)" />
+                                    </TextBlock>
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progresso}" Height="6" CornerRadius="3"
+                                                 Background="{DynamicResource CorFundo}" />
+                                    <Grid ColumnDefinitions="*,8,*">
+                                        <Button Content="Excluir" Classes="perigo" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                                Command="{Binding #Raiz.((ap:ImportacoesViewModel)DataContext).ExcluirCommand}" CommandParameter="{Binding}" />
+                                        <Button Grid.Column="2" Classes="primario" Content="Abrir" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                                Command="{Binding #Raiz.((ap:ImportacoesViewModel)DataContext).AbrirCommand}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ============ 2. Prévia: para onde vai ============ -->
+        <ScrollViewer IsVisible="{Binding EmPrevia}">
+            <StackPanel Margin="16,12,16,16" Spacing="10">
+                <TextBlock Text="{Binding TituloDados}" Classes="titulo" />
+                <Border Classes="cartao" Padding="14,12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding NomeArquivo}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Classes="rotulo" FontSize="12" TextWrapping="Wrap"
+                                   Text="{Binding Arquivo.Extrato.Banco, FallbackValue=''}" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13">
+                            <Run Text="{Binding Arquivo.Extrato.Lancamentos.Count, FallbackValue=0}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding MensagemLeitura}" />
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding Arquivo.Inconsistencias, FallbackValue={x:Null}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="sys:String">
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource CorDespesa}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="cartao" Padding="14,12">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="É a fatura de um cartão" VerticalAlignment="Center" />
+                            <ToggleSwitch Grid.Column="1" OnContent="" OffContent="" IsChecked="{Binding DestinoCartao}" />
+                        </Grid>
+
+                        <!-- Extrato: conta -->
+                        <StackPanel Spacing="6" IsVisible="{Binding !DestinoCartao}">
+                            <TextBlock Text="Conta" Classes="rotulo" />
+                            <TextBlock Classes="rotulo" FontSize="12" Text="Conta reconhecida pelo número do extrato." IsVisible="{Binding ContaReconhecida}" />
+                            <CheckBox Content="Criar uma conta nova" IsChecked="{Binding CriarNovaConta}" />
+                            <TextBox Text="{Binding NomeNovaConta}" PlaceholderText="Nome da conta" IsVisible="{Binding CriarNovaConta}" />
+                            <ComboBox ItemsSource="{Binding Contas}" SelectedItem="{Binding ContaDestino}" HorizontalAlignment="Stretch"
+                                      PlaceholderText="Escolha a conta" IsVisible="{Binding !CriarNovaConta}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="e:Conta"><TextBlock Text="{Binding Nome}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <!-- Fatura: cartão e mês -->
+                        <StackPanel Spacing="6" IsVisible="{Binding DestinoCartao}">
+                            <TextBlock Text="Cartão" Classes="rotulo" />
+                            <TextBlock Classes="rotulo" FontSize="12" Text="Cartão reconhecido pelo final." IsVisible="{Binding CartaoReconhecido}" />
+                            <CheckBox Content="Criar um cartão novo" IsChecked="{Binding CriarNovoCartao}" />
+                            <TextBox Text="{Binding NomeNovoCartao}" PlaceholderText="Nome do cartão" IsVisible="{Binding CriarNovoCartao}" />
+                            <ComboBox ItemsSource="{Binding Cartoes}" SelectedItem="{Binding CartaoDestino}" HorizontalAlignment="Stretch"
+                                      PlaceholderText="Escolha o cartão" IsVisible="{Binding !CriarNovoCartao}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="e:CartaoCredito"><TextBlock Text="{Binding Nome}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="Fatura de" Classes="rotulo" Margin="0,4,0,0" />
+                            <ComboBox ItemsSource="{Binding MesesFatura}" SelectedItem="{Binding MesFatura}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="sys:DateOnly"><TextBlock Text="{Binding StringFormat={}{0:MMMM yyyy}}" /></DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Grid ColumnDefinitions="*,8,*">
+                    <Button Content="Cancelar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding CancelarPreviaCommand}" />
+                    <Button Grid.Column="2" Classes="primario" Content="Conferir" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Command="{Binding IniciarConferenciaCommand}" IsEnabled="{Binding !Ocupado}" />
+                </Grid>
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ============ 3. Conferência ============ -->
+        <DockPanel IsVisible="{Binding EmConferencia}">
+            <StackPanel DockPanel.Dock="Top" Margin="16,12,16,6" Spacing="6">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Button Classes="icone" Command="{Binding VoltarAoHistoricoCommand}" Margin="-8,0,4,0" VerticalAlignment="Center">
+                        <PathIcon Data="{StaticResource IconeAnterior}" Width="16" Height="16" />
+                    </Button>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding TituloConferencia}" Classes="secao" Margin="0" />
+                        <TextBlock Text="{Binding Importacao.Destino, FallbackValue=''}" Classes="rotulo" FontSize="12" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock FontSize="12" Classes="rotulo">
+                    <Run Text="{Binding QtdPendentes}" /><Run Text=" pendente(s) · " /><Run Text="{Binding QtdAprovados}" /><Run Text=" aprovado(s) · " /><Run Text="{Binding QtdIgnorados}" /><Run Text=" ignorado(s)" />
+                </TextBlock>
+                <TextBlock FontSize="12" TextWrapping="Wrap" IsVisible="{Binding ConferenciaSaldo.SaldoExtrato, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+                    <Run Text="Saldo no app: " /><Run Text="{Binding ConferenciaSaldo.SaldoSistema, StringFormat={}{0:C}, FallbackValue=''}" /><Run Text=" · no extrato: " /><Run Text="{Binding ConferenciaSaldo.SaldoExtrato, StringFormat={}{0:C}, FallbackValue=''}" />
+                </TextBlock>
+                <!-- Filtro -->
+                <Grid ColumnDefinitions="*,6,*,6,*,6,*">
+                    <Button Grid.Column="0" Content="Pendentes" Tag="Pendentes" Click="Filtrar" Padding="4,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" />
+                    <Button Grid.Column="2" Content="Aprovados" Tag="Aprovados" Click="Filtrar" Padding="4,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" />
+                    <Button Grid.Column="4" Content="Ignorados" Tag="Ignorados" Click="Filtrar" Padding="4,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" />
+                    <Button Grid.Column="6" Content="Todos" Tag="Todos" Click="Filtrar" Padding="4,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" />
+                </Grid>
+                <TextBlock FontSize="12" Classes="rotulo">
+                    <Run Text="Mostrando: " /><Run Text="{Binding FiltroStatus}" FontWeight="SemiBold" />
+                </TextBlock>
+            </StackPanel>
+
+            <!-- Ações nos marcados -->
+            <Border DockPanel.Dock="Bottom" Background="{DynamicResource CorCartao}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,1,0,0" Padding="12,8">
+                <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="*,6,*">
+                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding SelecionarTodosCommand}" Content="Marcar todos" />
+                        <Button Grid.Column="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding SalvarConferenciaCommand}" Content="Salvar e continuar depois" FontSize="12" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,6,*">
+                        <Button Classes="perigo" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding IgnorarSelecionadosCommand}">
+                            <TextBlock><Run Text="Ignorar (" /><Run Text="{Binding QtdSelecionados}" /><Run Text=")" /></TextBlock>
+                        </Button>
+                        <Button Grid.Column="2" Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding AprovarSelecionadosCommand}">
+                            <TextBlock Foreground="White"><Run Text="Aprovar (" /><Run Text="{Binding QtdSelecionados}" /><Run Text=")" /></TextBlock>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Grid>
+                <TextBlock Classes="rotulo" TextAlignment="Center" Margin="32,30,32,0" TextWrapping="Wrap"
+                           IsVisible="{Binding !ItensVisiveis.Count}" Text="Nenhum lançamento neste filtro." />
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding ItensVisiveis}" Margin="16,4,16,12">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ap:ItemConferenciaViewModel">
+                                <Border Classes="cartao" Padding="12,10" Margin="0,0,0,8">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <CheckBox IsChecked="{Binding Selecionado}" VerticalAlignment="Top" Margin="0,0,4,0" MinWidth="0" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="{Binding Descricao}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <TextBlock Classes="rotulo" FontSize="12">
+                                                    <Run Text="{Binding Data, StringFormat={}{0:dd/MM/yyyy}}" /><Run Text=" · " /><Run Text="{Binding Situacao}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{Binding Valor, StringFormat={}{0:C}}" FontWeight="SemiBold" Margin="8,0,0,0"
+                                                       Foreground="{Binding Valor, Converter={StaticResource ValorParaCor}}" />
+                                        </Grid>
+                                        <TextBlock Text="{Binding Dica}" Classes="rotulo" FontSize="11" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Spacing="6" IsVisible="{Binding Editavel}">
+                                            <TextBox Text="{Binding Descricao}" PlaceholderText="Descrição" />
+                                            <ComboBox ItemsSource="{Binding Categorias}" SelectedItem="{Binding Categoria}" HorizontalAlignment="Stretch" PlaceholderText="Categoria">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="e:Categoria"><TextBlock Text="{Binding Nome}" /></DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <ComboBox ItemsSource="{Binding Subcategorias}" SelectedItem="{Binding Subcategoria}" HorizontalAlignment="Stretch"
+                                                      PlaceholderText="Subcategoria" IsVisible="{Binding TemSubcategorias}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="e:Subcategoria"><TextBlock Text="{Binding Nome}" /></DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <Button Classes="primario" Content="Aprovar este" HorizontalAlignment="Right" Padding="14,6"
+                                                    Command="{Binding #Raiz.((ap:ImportacoesViewModel)DataContext).AprovarItemCommand}" CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </DockPanel>
+    </Grid>
+</UserControl>

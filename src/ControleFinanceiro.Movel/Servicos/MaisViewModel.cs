@@ -17,6 +17,7 @@ public sealed partial class MaisViewModel(INotificacao notificacao, ShellViewMod
     [
         typeof(OrcamentosViewModel), typeof(GraficosViewModel), typeof(RecorrenciasViewModel), typeof(MetasViewModel),
         typeof(EmprestimosViewModel), typeof(CategoriasViewModel),
+        typeof(RelatorioMesViewModel), typeof(ImportacoesViewModel),
         typeof(NotificacoesBancosViewModel), typeof(SincronizacaoMovelViewModel), typeof(BloqueioConfigViewModel), typeof(LembretesConfigViewModel), typeof(AparenciaViewModel),
     ];
 
@@ -24,6 +25,8 @@ public sealed partial class MaisViewModel(INotificacao notificacao, ShellViewMod
     {
         new("Orçamentos", "Quanto já foi gasto do limite de cada categoria no mês", "IconeOrcamento", typeof(OrcamentosViewModel)),
         new("Gráficos", "Receitas e despesas por mês e gastos por categoria", "IconeGrafico", typeof(GraficosViewModel)),
+        new("Relatório do mês", "Resumo do mês comparado com o anterior, com PDF para guardar ou mandar", "IconeRelatorio", typeof(RelatorioMesViewModel)),
+        new("Importar extrato", "Extrato OFX ou PDF e fatura do cartão baixados do app do banco", "IconeImportar", typeof(ImportacoesViewModel)),
         new("Recorrentes", "Contas fixas e assinaturas, lançadas sozinhas todo mês", "IconeRecorrente", typeof(RecorrenciasViewModel)),
         new("Metas", "Quanto já foi guardado e quanto falta para cada meta", "IconeMeta", typeof(MetasViewModel)),
         new("Empréstimos e dívidas", "O que você deve e o que te devem, parcela por parcela", "IconeEmprestimo", typeof(EmprestimosViewModel)),
@@ -32,7 +35,7 @@ public sealed partial class MaisViewModel(INotificacao notificacao, ShellViewMod
         App.AcessoNotificacoes is null
             ? null
             : new("Notificações dos bancos", "Movimentações avisadas pelos apps dos bancos, para lançar", "IconeSino", typeof(NotificacoesBancosViewModel)),
-        new("Sincronizar", "Pasta do Google Drive compartilhada com o computador", "IconeSincronizar", typeof(SincronizacaoMovelViewModel)),
+        new("Sincronizar", "Os mesmos dados no celular e no computador, pela conta do Google", "IconeSincronizar", typeof(SincronizacaoMovelViewModel)),
         new("Bloqueio do app", "Pedir digital ou PIN ao abrir o aplicativo", "IconeCadeado", typeof(BloqueioConfigViewModel)),
         new("Aparência", "Tema claro, escuro ou o mesmo do celular", "IconeTema", typeof(AparenciaViewModel)),
     }.OfType<ItemMais>().ToList();
