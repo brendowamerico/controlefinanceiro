@@ -22,6 +22,12 @@ public class Aplicacao : AvaloniaAndroidApplication<App>
 #if LER_NOTIFICACOES
         App.AcessoNotificacoes = () => OuvinteNotificacoes.AcessoLiberado(this);
         App.AbrirAcessoNotificacoes = () => OuvinteNotificacoes.AbrirConfiguracao(this);
+        App.ReconectarNotificacoes = () =>
+        {
+            VigiaLeitura.Agendar(this);
+            OuvinteNotificacoes.Reconectar(this);
+        };
+        App.EstadoLeituraNotificacoes = () => (OuvinteNotificacoes.Atual is not null, OuvinteNotificacoes.Estado(this));
 #endif
         App.DigitalDisponivel = () => Digital.Disponivel(this);
         App.PedirDigital = () => MainActivity.Atual is { } atividade ? Digital.PedirAsync(atividade) : Task.FromResult(false);

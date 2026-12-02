@@ -49,6 +49,13 @@ public partial class MainWindow : FluentWindow
         base.OnClosing(e);
     }
 
+    /// <summary>Voltou para a janela: busca na hora o que foi feito no celular (sem esperar o próximo ciclo).</summary>
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        if (App.Servicos?.GetService(typeof(Sincronizador)) is Sincronizador sincronizador) _ = sincronizador.VoltouAsync();
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);

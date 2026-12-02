@@ -127,9 +127,12 @@ public sealed class MontadorLancamentoTests
     }
 
     [Fact]
-    public void SemDescricaoUsaONomeDoApp()
+    public void SemDescricaoUsaOTipoEONomeDoBanco()
     {
-        var dados = new DadosNotificacao(10m, TipoTransacao.Despesa, "  ", "Banco Exemplo", Recebida, "1234");
-        Assert.Equal("Banco Exemplo", MontadorLancamento.Montar(dados, Cartoes, Contas, null, null, Categorias)?.Descricao);
+        var compra = new DadosNotificacao(10m, TipoTransacao.Despesa, "  ", "Banco Exemplo", Recebida, "1234", "Compra de R$ 10,00 no crédito");
+        Assert.Equal("Compra no cartão - Banco Exemplo", MontadorLancamento.Montar(compra, Cartoes, Contas, null, null, Categorias)?.Descricao);
+
+        var pix = new DadosNotificacao(150m, TipoTransacao.Receita, "", "Next", Recebida, null, "next — Você recebeu uma transação Pix de R$ 150,00.");
+        Assert.Equal("Pix recebido - Next", MontadorLancamento.Descricao(pix));
     }
 }

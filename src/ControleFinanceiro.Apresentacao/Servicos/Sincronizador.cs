@@ -42,7 +42,16 @@ public interface ICofreSincronizacao
 public sealed partial class Sincronizador(ISincronizacaoService servico, IArmazenamentosSync armazenamentos, ICofreSincronizacao cofre)
     : ObservableObject, IDisposable
 {
-    private static readonly TimeSpan Intervalo = TimeSpan.FromMinutes(5);
+    /// <summary>
+    /// De quanto em quanto tempo busca as alterações dos outros aparelhos, com o aplicativo aberto. No celular é menor
+    /// (a pessoa olha o app por pouco tempo); em segundo plano o ciclo para e volta a buscar ao reabrir.
+    /// </summary>
+    public TimeSpan Intervalo { get; set; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>Ao voltar ao aplicativo, só busca de novo se a última sincronização foi há mais que isto.</summary>
+    private static readonly TimeSpan MinimoAoVoltar = TimeSpan.FromSeconds(15);
+
+    private bool _emSegundoPlano;
 
     /// <summary>Depois de gravar algo, espera este tempo sem novas gravações e envia (várias gravações seguidas vão juntas).</summary>
     private static readonly TimeSpan EsperaAposGravar = TimeSpan.FromSeconds(4);
@@ -127,12 +136,31 @@ public sealed partial class Sincronizador(ISincronizacaoService servico, IArmaze
             while (true)
             {
                 await Task.Delay(Intervalo, cancelamento);
-                await SincronizarAsync(manual: false);
+                if (!_emSegundoPlano) await SincronizarAsync(manual: false);
             }
         }
         catch (OperationCanceledException)
         {
         }
+    }
+
+    /// <summary>O aplicativo foi para o fundo (celular) ou a janela foi escondida: o ciclo para de buscar.</summary>
+    public void FoiParaSegundoPlano() => _emSegundoPlano = true;
+
+    /// <summary>
+    /// O aplicativo voltou para a frente (ou a janela foi ativada): busca agora o que os outros aparelhos mandaram
+    /// e recomeça a contar o intervalo a partir daqui.
+    /// </summary>
+    public async Task VoltouAsync()
+    {
+        _emSegundoPlano = false;
+        if (!Ativa) return;
+        if (UltimaSincronizacao is { } ultima && DateTime.Now - ultima < MinimoAoVoltar) return;
+
+        _ciclo?.Cancel();
+        _ciclo = new CancellationTokenSource();
+        _ = CicloAsync(_ciclo.Token);
+        await SincronizarAsync(manual: false);
     }
 
     /// <summary>Sincroniza agora. Automática: um erro (ex.: sem internet) só fica registrado na tela.</summary>

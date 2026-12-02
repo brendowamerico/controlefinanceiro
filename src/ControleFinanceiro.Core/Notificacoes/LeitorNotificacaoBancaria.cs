@@ -108,6 +108,27 @@ public static partial class LeitorNotificacaoBancaria
                string.Empty;
     }
 
+    /// <summary>
+    /// Descrição de quando a notificação não diz o lugar nem a pessoa ("Você recebeu uma transação Pix de R$ 150,00"):
+    /// o tipo da movimentação, como "Pix recebido" ou "Compra no cartão".
+    /// </summary>
+    public static string Resumo(string? texto, TipoTransacao tipo)
+    {
+        var normal = Normalizar(texto ?? string.Empty);
+        bool Tem(string palavra) => Regex.IsMatch(normal, $@"\b{palavra}");
+        var receita = tipo == TipoTransacao.Receita;
+
+        if (receita && (Tem("estorn") || Tem("devolu") || Tem("reembols"))) return "Estorno";
+        if (Tem("pix")) return receita ? "Pix recebido" : "Pix enviado";
+        if (Tem("transf") || Tem("ted\\b") || Tem("doc\\b")) return receita ? "Transferência recebida" : "Transferência enviada";
+        if (receita) return Tem("deposito") ? "Depósito" : Tem("salario") ? "Salário" : "Recebimento";
+        if (Tem("saque") || Tem("sacou")) return "Saque";
+        if (Tem("boleto")) return "Pagamento de boleto";
+        if (Tem("compra"))
+            return Tem("debito") ? "Compra no débito" : Tem("credito") || Tem("cartao") ? "Compra no cartão" : "Compra";
+        return Tem("pag") ? "Pagamento" : "Despesa";
+    }
+
     /// <summary>O grupo "d" do padrão (achado no texto normalizado), recortado do texto original com a mesma posição.</summary>
     private static string? Trecho(string original, string normal, Regex padrao)
     {
@@ -149,7 +170,7 @@ public static partial class LeitorNotificacaoBancaria
     // Fim do trecho: pontuação, outra informação da notificação ou o fim do texto.
     // Palavras inteiras levam \b; prefixos (aprovad-a/o) e "R$" não (depois de "$" não há fronteira de palavra).
     private const string Fim =
-        @"(?=\s*(?:[.,;!|()\n]|\s-\s|$|\s(?:(?:para o|para a|com o|no cartao|cartao|final|foi|no valor|no dia|hoje|ontem|valor|via)\b" +
+        @"(?=\s*(?:[.,;!|()\n]|\s-\s|$|\s(?:(?:para o|para a|com o|com seu|com sua|no cartao|cartao|final|foi|no valor|no dia|hoje|ontem|valor|via)\b" +
         @"|em \d|as \d|de r\$|r\$|realizad|aprovad|confirmad|efetuad|concluid)))";
 
     [GeneratedRegex(@"r\$\s*-?\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?", RegexOptions.IgnoreCase)]
@@ -161,7 +182,8 @@ public static partial class LeitorNotificacaoBancaria
     [GeneratedRegex(@"(?:estabelecimento|na loja|no comercio|no comerciante|lojista)\s*:?\s+(?<d>.+?)" + Fim)]
     private static partial Regex Estabelecimento();
 
-    [GeneratedRegex(@"\b(?:em|no|na|com)\s+(?<d>(?!\d)(?!r\$)[^\s].+?)" + Fim)]
+    // "no débito em LOJA", "no crédito em LOJA": o lugar é o que vem depois (não "débito em LOJA").
+    [GeneratedRegex(@"\b(?:em|no|na|com)\s+(?!(?:debito|credito)\b)(?<d>(?!\d)(?!r\$)[^\s].+?)" + Fim)]
     private static partial Regex Local();
 
     [GeneratedRegex(@"r\$\s*[\d.,]+\s+-\s+(?<d>.+?)" + Fim)]

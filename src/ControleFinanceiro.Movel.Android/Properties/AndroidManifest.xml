@@ -7,5 +7,12 @@
 	<!-- Lembretes de contas a vencer: notificar e agendar de novo quando o celular liga -->
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+	<!-- Notificações dos bancos: ver o nome dos apps (no Android 11+ só os declarados aqui; os que aparecem na tela inicial) -->
+	<queries>
+		<intent>
+			<action android:name="android.intent.action.MAIN" />
+			<category android:name="android.intent.category.LAUNCHER" />
+		</intent>
+	</queries>
 	<application android:label="Controle Financeiro" android:icon="@drawable/icon" android:allowBackup="false" />
 </manifest>

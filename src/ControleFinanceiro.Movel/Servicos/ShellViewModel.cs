@@ -118,8 +118,16 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         if (e.PropertyName is "Editando" or "Pagando" or "Editor" or "EmEdicao" or "EditorTransferencia") AtualizarFaixas();
     }
 
+    private bool _recarregarAoTerminarEdicao;
+
     private void AtualizarFaixas()
     {
+        if (_recarregarAoTerminarEdicao && !EmEdicao && PaginaAtual is { } pagina)
+        {
+            _recarregarAoTerminarEdicao = false;
+            _ = pagina.CarregarAsync();
+        }
+
         OnPropertyChanged(nameof(EmEdicao));
         OnPropertyChanged(nameof(MostrarFaixaNotificacoes));
         OnPropertyChanged(nameof(MostrarFaixaVersao));
@@ -162,6 +170,7 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         {
             App.AgendarLembretes?.Invoke(false);
             App.VerificarLembretes?.Invoke();
+            App.ReconectarNotificacoes?.Invoke();
         }
         catch (Exception ex)
         {
@@ -186,7 +195,9 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         var sincronizador = servicos.GetRequiredService<Sincronizador>();
         sincronizador.DadosRecebidos += (_, _) =>
         {
-            if (PaginaAtual is not TransacoesViewModel { Editando: true }) _ = PaginaAtual?.CarregarAsync();
+            // No meio de um cadastro, recarregar perderia o digitado: recarrega quando ele terminar.
+            if (EmEdicao) _recarregarAoTerminarEdicao = true;
+            else _ = PaginaAtual?.CarregarAsync();
         };
         try
         {
@@ -410,7 +421,9 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         transacoes.NovaCommand.Execute(notificacao.Tipo == TipoTransacao.Receita ? "Receita" : "Despesa");
         if (transacoes.Editor is not { } editor) return;
 
-        editor.Descricao = notificacao.Descricao.Length > 0 ? notificacao.Descricao : notificacao.App;
+        var dados = new Core.Notificacoes.DadosNotificacao(notificacao.Valor, notificacao.Tipo, notificacao.Descricao, notificacao.App,
+            notificacao.RecebidaEm, notificacao.FinalCartao, notificacao.Texto);
+        editor.Descricao = Core.Notificacoes.MontadorLancamento.Descricao(dados);
         editor.Valor = notificacao.Valor;
         editor.Data = notificacao.RecebidaEm.Date;
         editor.Observacao = $"Lançado pela notificação do {notificacao.App}";
@@ -418,8 +431,6 @@ public sealed partial class ShellViewModel(IServiceProvider servicos) : Observab
         await using var db = await servicos.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync();
         // Mesmo critério do lançamento automático: Pix/débito na conta, compra no cartão (pelo final ou o último usado).
         var lembrada = CaixaNotificacoes.Origem(App.PastaDados, notificacao.Pacote);
-        var dados = new Core.Notificacoes.DadosNotificacao(notificacao.Valor, notificacao.Tipo, notificacao.Descricao, notificacao.App,
-            notificacao.RecebidaEm, notificacao.FinalCartao, notificacao.Texto);
         if (Core.Notificacoes.MontadorLancamento.EscolherOrigem(dados, await db.Cartoes.AsNoTracking().ToListAsync(),
                 await db.Contas.AsNoTracking().ToListAsync(), lembrada?.ContaId, lembrada?.CartaoId) is { } escolhida &&
             editor.Origens.FirstOrDefault(o => (escolhida.CartaoId is { } cartao && o.CartaoId == cartao) ||

@@ -148,6 +148,10 @@ public sealed class ReceptorInicio : BroadcastReceiver
 {
     public override void OnReceive(Context? context, Intent? intent)
     {
-        if (context is not null && intent?.Action == Intent.ActionBootCompleted) LembretesAndroid.Agendar(context);
+        if (context is null || intent?.Action != Intent.ActionBootCompleted) return;
+        LembretesAndroid.Agendar(context);
+#if LER_NOTIFICACOES
+        VigiaLeitura.Agendar(context);
+#endif
     }
 }

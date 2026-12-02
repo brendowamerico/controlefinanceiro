@@ -13,7 +13,9 @@ public sealed record ItemNotificacao(NotificacaoBancaria Notificacao)
 
     /// <summary>Com sinal, para a cor (verde entra, vermelho sai).</summary>
     public decimal ValorComSinal => EhReceita ? Notificacao.Valor : -Notificacao.Valor;
-    public string Titulo => Notificacao.Descricao.Length > 0 ? Notificacao.Descricao : EhReceita ? "Recebimento" : "Pagamento";
+    public string Titulo => Notificacao.Descricao.Length > 0
+        ? Notificacao.Descricao
+        : Core.Notificacoes.LeitorNotificacaoBancaria.Resumo(Notificacao.Texto, Notificacao.Tipo);
 
     public string Detalhe => $"{Notificacao.App} · {Notificacao.RecebidaEm:dd/MM 'às' HH:mm}" +
                              (Notificacao.FinalCartao is { } final ? $" · cartão final {final}" : string.Empty);
@@ -39,6 +41,46 @@ public sealed partial class NotificacoesBancosViewModel(
 
     [ObservableProperty] private bool _temAutomaticas;
     [ObservableProperty] private bool _temApps;
+
+    /// <summary>"Último aviso lido: Banco, hoje às 10:00 (movimentação)" — mostra que a leitura está funcionando.</summary>
+    [ObservableProperty] private string _ultimaLida = string.Empty;
+
+    /// <summary>"Leitura ligada..." ou "Leitura PARADA..." (o Android mostra o acesso liberado, mas não ligou o serviço).</summary>
+    [ObservableProperty] private string _estadoLeitura = string.Empty;
+
+    [ObservableProperty] private bool _leituraParada;
+
+    private void AtualizarEstadoLeitura()
+    {
+        if (App.EstadoLeituraNotificacoes?.Invoke() is not { } estado) return;
+        EstadoLeitura = estado.Texto;
+        LeituraParada = AcessoLiberado && !estado.Ligada;
+    }
+
+    /// <summary>Lê de novo as notificações abertas na barra (ou religa a leitura, se o Android a desligou).</summary>
+    [RelayCommand]
+    private async Task Procurar()
+    {
+        var estavaParada = LeituraParada;
+        App.ReconectarNotificacoes?.Invoke();
+        // Parada: o app pede para religar e, se não der, desliga e liga o serviço (leva alguns segundos).
+        await Task.Delay(estavaParada ? 5000 : 1500);
+        await CarregarAsync();
+        if (LeituraParada)
+            Notificacao.Aviso("Não consegui religar sozinho. Toque em \"Abrir o acesso às notificações\", desligue e ligue o Controle Financeiro.");
+        else if (estavaParada)
+            Notificacao.Sucesso("Leitura religada.");
+        else
+            Notificacao.Sucesso(Vazia ? "Procurei nas notificações abertas: nenhuma movimentação nova." : "Procurei nas notificações abertas.");
+    }
+
+    private static string DescreverUltimaLida()
+    {
+        if (CaixaNotificacoes.UltimaLida(App.PastaDados) is not { } lida)
+            return "Nenhum aviso lido ainda. Se já chegou notificação de banco depois de liberar o acesso, toque em Procurar.";
+        var dia = lida.Em.Date == DateTime.Today ? "hoje" : lida.Em.Date == DateTime.Today.AddDays(-1) ? "ontem" : $"{lida.Em:dd/MM}";
+        return $"Último aviso lido: {lida.App}, {dia} às {lida.Em:HH:mm}" + (lida.Movimentacao ? " (movimentação)." : " (não era movimentação).");
+    }
 
     [RelayCommand]
     private Task AlternarConfiavel(AppBanco? app)
@@ -81,6 +123,8 @@ public sealed partial class NotificacoesBancosViewModel(
     public override Task CarregarAsync()
     {
         AcessoLiberado = App.AcessoNotificacoes?.Invoke() == true;
+        UltimaLida = DescreverUltimaLida();
+        AtualizarEstadoLeitura();
         Itens.Clear();
         foreach (var item in CaixaNotificacoes.Pendentes(App.PastaDados)) Itens.Add(new ItemNotificacao(item));
         Vazia = Itens.Count == 0;

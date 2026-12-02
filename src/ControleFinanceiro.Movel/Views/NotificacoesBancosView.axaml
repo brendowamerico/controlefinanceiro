@@ -30,8 +30,21 @@
 
             <Border Classes="cartao" Background="{DynamicResource CorReceitaSuave}" BorderThickness="0"
                     IsVisible="{Binding AcessoLiberado}">
-                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource CorReceita}"
-                           Text="Acesso liberado: as próximas movimentações avisadas pelos bancos aparecem aqui." />
+                <StackPanel Spacing="8">
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource CorReceita}"
+                               Text="Acesso liberado: as próximas movimentações avisadas pelos bancos aparecem aqui." />
+                    <TextBlock TextWrapping="Wrap" FontSize="12" Text="{Binding UltimaLida}" />
+                    <TextBlock TextWrapping="Wrap" FontSize="12" Text="{Binding EstadoLeitura}" Classes.atrasada="{Binding LeituraParada}"
+                               IsVisible="{Binding EstadoLeitura, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Button Classes="primario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Content="Religar a leitura" Command="{Binding ProcurarCommand}" IsVisible="{Binding LeituraParada}" />
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                            Content="Abrir o acesso às notificações" Command="{Binding LiberarAcessoCommand}" IsVisible="{Binding LeituraParada}" />
+                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding ProcurarCommand}"
+                            Content="Procurar nas notificações abertas" IsVisible="{Binding !LeituraParada}" />
+                    <TextBlock TextWrapping="Wrap" FontSize="12" Classes="rotulo"
+                               Text="Para a leitura não parar na Xiaomi: em Configurações › Apps › Controle Financeiro, deixe a Economia de bateria em &quot;Sem restrições&quot; e ligue a Inicialização automática. Ajuda também travar o app nos recentes (segure o card dele e toque no cadeado). O app confere a leitura a cada meia hora e religa sozinho quando dá." />
+                </StackPanel>
             </Border>
 
             <!-- Lista -->

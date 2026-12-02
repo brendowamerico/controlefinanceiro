@@ -70,6 +70,7 @@ public static class CaixaNotificacoes
     public static NotificacaoBancaria? Registrar(string pasta, string pacote, string app, string? titulo, string? texto, DateTime quando)
     {
         if (LeitorNotificacaoBancaria.Ler(titulo, texto) is not { } lida) return null;
+        app = NomesBancos.Amigavel(pacote, app);
 
         var conteudo = $"{titulo?.Trim()} — {texto?.Trim()}".Trim(' ', '—');
         var chave = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{pacote}|{conteudo}")))[..24];
@@ -92,6 +93,39 @@ public static class CaixaNotificacoes
 
         Mudou?.Invoke();
         return nova;
+    }
+
+    // ---------- Diagnóstico: o último aviso lido pelo serviço ----------
+
+    /// <summary>O último aviso que o serviço leu (de qualquer app): só o nome do app, a hora e se parecia movimentação.</summary>
+    public sealed record AvisoLido(string App, DateTime Em, bool Movimentacao);
+
+    private static string CaminhoUltimaLida(string pasta) => Path.Combine(pasta, "ultimo-aviso-lido.json");
+
+    public static void RegistrarLida(string pasta, string app, bool movimentacao, DateTime quando)
+    {
+        try
+        {
+            // Notificação antiga relida da barra não muda "o último lido".
+            if (UltimaLida(pasta) is { } anterior && anterior.Em > quando) return;
+            File.WriteAllText(CaminhoUltimaLida(pasta), JsonSerializer.Serialize(new AvisoLido(app, quando, movimentacao), Json));
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    public static AvisoLido? UltimaLida(string pasta)
+    {
+        try
+        {
+            var caminho = CaminhoUltimaLida(pasta);
+            return File.Exists(caminho) ? JsonSerializer.Deserialize<AvisoLido>(File.ReadAllText(caminho), Json) : null;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException)
+        {
+            return null;
+        }
     }
 
     // ---------- Bancos confiáveis (lançar sozinho) ----------
@@ -222,7 +256,14 @@ public static class CaixaNotificacoes
         try
         {
             var caminho = Caminho(pasta);
-            if (File.Exists(caminho)) return JsonSerializer.Deserialize<Arquivo>(File.ReadAllText(caminho), Json) ?? new Arquivo();
+            if (File.Exists(caminho))
+            {
+                var arquivo = JsonSerializer.Deserialize<Arquivo>(File.ReadAllText(caminho), Json) ?? new Arquivo();
+                // Gravadas antes com o nome do pacote ("br.com.bradesco.next"): mostra o nome do banco.
+                foreach (var item in arquivo.Itens) item.App = NomesBancos.Amigavel(item.Pacote, item.App);
+                foreach (var pacote in arquivo.NomesApps.Keys.ToList()) arquivo.NomesApps[pacote] = NomesBancos.Amigavel(pacote, arquivo.NomesApps[pacote]);
+                return arquivo;
+            }
         }
         catch (Exception ex) when (ex is IOException or JsonException)
         {

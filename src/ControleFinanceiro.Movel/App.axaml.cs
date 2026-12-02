@@ -31,6 +31,12 @@ public partial class App : Application
     /// <summary>Abre a tela do Android para liberar o acesso às notificações.</summary>
     public static Action? AbrirAcessoNotificacoes { get; set; }
 
+    /// <summary>Lê as notificações abertas na barra (ou pede ao Android para religar a leitura, se ele a desligou).</summary>
+    public static Action? ReconectarNotificacoes { get; set; }
+
+    /// <summary>O serviço de leitura está ligado? E uma frase sobre ele (para a tela Notificações dos bancos).</summary>
+    public static Func<(bool Ligada, string Texto)>? EstadoLeituraNotificacoes { get; set; }
+
     /// <summary>Bloqueio: o celular tem digital (ou rosto) cadastrada? Nulo fora do Android.</summary>
     public static Func<bool>? DigitalDisponivel { get; set; }
 
@@ -142,18 +148,22 @@ public partial class App : Application
     /// </summary>
     private void AcompanharCicloDeVida(Sincronizador sincronizador, BloqueioViewModel bloqueio)
     {
+        // Com o app aberto no celular, busca as alterações do computador a cada minuto (no fundo, não busca).
+        sincronizador.Intervalo = TimeSpan.FromMinutes(1);
         if (this.TryGetFeature<IActivatableLifetime>() is not { } ciclo) return;
         ciclo.Deactivated += (_, e) =>
         {
             if (e.Kind != ActivationKind.Background) return;
             bloqueio.Saiu();
+            sincronizador.FoiParaSegundoPlano();
             _ = sincronizador.SincronizarAoSairAsync();
         };
         ciclo.Activated += (_, e) =>
         {
             if (e.Kind != ActivationKind.Background) return;
             bloqueio.Voltou();
-            _ = sincronizador.SincronizarAsync(manual: false);
+            ReconectarNotificacoes?.Invoke();
+            _ = sincronizador.VoltouAsync();
         };
     }
 

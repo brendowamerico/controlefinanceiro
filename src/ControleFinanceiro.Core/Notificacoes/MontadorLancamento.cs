@@ -64,6 +64,13 @@ public static partial class MontadorLancamento
         }
     }
 
+    /// <summary>
+    /// O lugar ou a pessoa lidos da notificação; quando o banco não informa (o Next manda só "Você recebeu uma transação
+    /// Pix de R$ 150,00"), o tipo da movimentação e o banco: "Pix recebido - Next".
+    /// </summary>
+    public static string Descricao(DadosNotificacao dados) =>
+        dados.Descricao.Trim() is { Length: > 0 } lida ? lida : $"{LeitorNotificacaoBancaria.Resumo(dados.Texto, dados.Tipo)} - {dados.App}";
+
     public static Transacao? Montar(
         DadosNotificacao dados,
         IReadOnlyList<CartaoCredito> cartoes,
@@ -76,7 +83,7 @@ public static partial class MontadorLancamento
         if (EscolherOrigem(dados, cartoes, contas, contaLembrada, cartaoLembrado) is not { } origem) return null;
         var (contaId, cartaoId) = origem;
 
-        var descricao = dados.Descricao.Trim().Length > 0 ? dados.Descricao.Trim() : dados.App;
+        var descricao = Descricao(dados);
         var sugestao = new Categorizador(categorias).Sugerir(descricao, dados.Tipo);
         return new Transacao
         {
