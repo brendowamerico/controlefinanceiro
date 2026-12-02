@@ -36,6 +36,15 @@ São escopos **não sensíveis**: o aplicativo só enxerga a área dele (oculta)
 
 ## 5. Publicar o aplicativo
 
+O Google só deixa publicar com a página inicial e a política de privacidade preenchidas:
+
+1. No menu da esquerda, **Branding**.
+2. **Página inicial do aplicativo:** `https://github.com/brendowamerico/controlefinanceiro`.
+3. **Link da Política de Privacidade:** `https://github.com/brendowamerico/controlefinanceiro/blob/main/PRIVACIDADE.md`.
+4. **Domínios autorizados:** `github.com` → **Salvar**.
+
+Depois:
+
 1. No menu da esquerda, **Público-alvo** (*Audience*).
 2. Em **Status de publicação**, clique em **Publicar app** → **Confirmar**. O status passa para **Em produção**.
 
