@@ -26,6 +26,8 @@ public static partial class LeitorNotificacaoBancaria
     private static readonly string[] PalavrasDespesa =
     [
         "compra", "pagamento", "pagou", "pago", "paga ", "debito", "debitad", "enviado", "enviada", "enviou", "voce fez um pix",
+        // "Você fez uma transação Pix de R$ ..." (Next), "Você fez uma transferência de R$ ...", "Você realizou um Pix de R$ ..."
+        "voce fez uma trans", "voce realizou um pix", "voce realizou uma trans", "pix realizado", "pix efetuado",
         "transferiu", "transferencia realizada", "transferencia enviada", "saque", "sacou",
     ];
 

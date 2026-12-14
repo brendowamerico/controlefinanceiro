@@ -76,13 +76,15 @@ public static class CaixaNotificacoes
         app = NomesBancos.Amigavel(pacote, app);
 
         var conteudo = $"{titulo?.Trim()} — {texto?.Trim()}".Trim(' ', '—');
-        var chave = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{pacote}|{conteudo}")))[..24];
+        // A hora entra na chave: dois Pix do mesmo valor têm o mesmo texto ("Você fez uma transação Pix de R$ 25,00"), e
+        // lançar, ignorar ou desfazer um não pode mexer no outro.
+        var chave = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{pacote}|{conteudo}|{quando:O}")))[..24];
         NotificacaoBancaria nova;
         lock (Trava)
         {
             var arquivo = Ler(pasta);
             // A mesma notificação de novo (atualizada pelo app) em até 10 minutos: é a mesma movimentação.
-            if (arquivo.Itens.Any(i => i.Chave == chave && Math.Abs((i.RecebidaEm - quando).TotalMinutes) < 10)) return null;
+            if (arquivo.Itens.Any(i => i.Pacote == pacote && i.Texto == conteudo && Math.Abs((i.RecebidaEm - quando).TotalMinutes) < 10)) return null;
 
             nova = new NotificacaoBancaria
             {

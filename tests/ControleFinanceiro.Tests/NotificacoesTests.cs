@@ -31,6 +31,10 @@ public sealed class NotificacoesTests
     [InlineData(null, "Você fez uma compra de R$ 25,90 no PADARIA SAO JOSE com seu cartão de débito.", "25.90", "Despesa", "PADARIA SAO JOSE", null)]
     // Next: Pix recebido sem o nome de quem mandou (a descrição fica para o resumo)
     [InlineData("next", "Você recebeu uma transação Pix de R$ 150,00.", "150.00", "Receita", "", null)]
+    // Next: Pix e transferência feitos pela pessoa, sem dizer para quem
+    [InlineData("Next", "Você fez uma transação Pix de R$ 25,00.", "25.00", "Despesa", "", null)]
+    [InlineData("Next", "Você fez uma transferência de R$ 25,00 para JOAO PEREIRA.", "25.00", "Despesa", "JOAO PEREIRA", null)]
+    [InlineData("Banco", "Você realizou um Pix de R$ 25,00 para JOAO PEREIRA.", "25.00", "Despesa", "JOAO PEREIRA", null)]
     public void EntendeMovimentacoes(string? titulo, string texto, string valor, string tipo, string descricao, string? final)
     {
         var lida = LeitorNotificacaoBancaria.Ler(titulo, texto);
@@ -54,6 +58,7 @@ public sealed class NotificacoesTests
     [Theory]
     [InlineData("next — Você recebeu uma transação Pix de R$ 150,00.", "Receita", "Pix recebido")]
     [InlineData("Pix de R$ 50,00 enviado", "Despesa", "Pix enviado")]
+    [InlineData("Next — Você fez uma transação Pix de R$ 25,00.", "Despesa", "Pix enviado")]
     [InlineData("Você fez uma compra de R$ 25,90 no crédito.", "Despesa", "Compra no cartão")]
     [InlineData("Compra aprovada no débito de R$ 10,00", "Despesa", "Compra no débito")]
     [InlineData("Estorno de R$ 50,00", "Receita", "Estorno")]
